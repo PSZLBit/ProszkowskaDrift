@@ -41,7 +41,11 @@ migration and is recorded in the decision log.
 - **Exit:** met. The team decided on 2026-12-09 (D-43). Owner and start date for
   the P1 spike are still to be recorded in the decision log.
 
-### P1 — Spike (D-18, up to one week)
+### P1 — Spike (waived by D-44)
+
+Waived 2026-12-09: the team starts MVP implementation directly at P2. The steps
+below are kept as the original plan; the measurements they describe are taken at
+P7 and in the target-laptop checks.
 
 - Branch `spike/phaser-car-physics`, throwaway. Four cars on the MFD map in
   Phaser, one car physics approach, a fullscreen page, and input from the
@@ -52,7 +56,7 @@ migration and is recorded in the decision log.
 - **Exit:** every measurement in ADR-0005's spike gate is recorded. Pass → P2
   starts; fail → a new dated D-43 entry (abandon or change the plan), Godot stays.
 
-### P2 — Scaffold (after the P1 spike passes)
+### P2 — Scaffold (starts now, D-44)
 
 - `game/` as a Vite + TypeScript project with strict mode, Vitest, and Playwright
   smoke. A Node CI job runs next to the Godot job.
