@@ -26,6 +26,19 @@ export function rectGrow(rect: Rect, amount: number): Rect {
   };
 }
 
+/**
+ * Same rule as Godot's Rect2.has_point: left and top edges are inside, right
+ * and bottom edges are outside.
+ */
+export function rectHasPoint(rect: Rect, point: Vec2): boolean {
+  return (
+    point.x >= rect.x &&
+    point.x < rect.x + rect.width &&
+    point.y >= rect.y &&
+    point.y < rect.y + rect.height
+  );
+}
+
 export function distance(a: Vec2, b: Vec2): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
