@@ -832,9 +832,10 @@ npm --prefix game test
 npm --prefix game run build
 ```
 
-Status (2026-12-09): the scaffold and the pure logic for the round clock, slot
-input store, and MFD score model are in place with Vitest tests. The protocol,
-task logic, parking detector, and the Playwright smoke are not yet ported.
+Status (2026-12-09): the scaffold and the pure logic are in place with Vitest
+tests (84 tests): round clock, slot input store, MFD score model, protocol
+parsing and validation, parking detector, task assignment, and task manager.
+The Playwright smoke and the network client are not yet ported.
 
 - Type check: `tsc --noEmit` with strict mode.
 - Unit tests: Vitest for pure logic (protocol, input store, round clock, score
