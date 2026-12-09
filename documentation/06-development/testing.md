@@ -823,6 +823,19 @@ Applies at cutover (P8). Until then, the Godot tests above are the current gate.
 
 Automated (after the scaffold, phase P2):
 
+Commands (run from the repository root; the scaffold is in `game/`):
+
+```powershell
+npm --prefix game ci
+npm --prefix game run typecheck
+npm --prefix game test
+npm --prefix game run build
+```
+
+Status (2026-12-09): the scaffold and the pure logic for the round clock, slot
+input store, and MFD score model are in place with Vitest tests. The protocol,
+task logic, parking detector, and the Playwright smoke are not yet ported.
+
 - Type check: `tsc --noEmit` with strict mode.
 - Unit tests: Vitest for pure logic (protocol, input store, round clock, score
   model, task logic, parking detector), written test-first.
