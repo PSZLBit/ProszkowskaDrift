@@ -1,11 +1,11 @@
 # Phaser Migration Plan
 
-Status: Draft
+Status: Decided
 Last updated: 2026-12-09
 
-This plan executes the proposal in
+This plan executes the decision in
 [ADR-0005](../05-architecture-decisions/adr-0005-phaser-game-client.md)
-(D-43). It is `Draft`. Until D-43 is `Decided`, the implemented game is the
+(D-43, Decided 2026-12-09). Until the cutover (P8), the implemented game is the
 Godot 4 project in `game/`, and the rest of the documentation describes it.
 
 Scope: the game client only (`game/`). Unchanged: `server/` (Go),
@@ -34,12 +34,12 @@ Non-goals:
 Each phase has an exit criterion. A phase that fails its criterion stops the
 migration and is recorded in the decision log.
 
-### P0 — Documentation and decision (this change)
+### P0 — Documentation and decision (done 2026-12-09)
 
-- ADR-0005 and this plan as `Draft`; D-43 entry in the decision log; Godot
-  references marked as current or proposed.
-- **Exit:** the team has read ADR-0005 and agrees to run the spike. Owner and
-  start date recorded in the decision log.
+- ADR-0005 and this plan are `Decided`; D-43 entry in the decision log; Godot
+  references marked as current until cutover.
+- **Exit:** met. The team decided on 2026-12-09 (D-43). Owner and start date for
+  the P1 spike are still to be recorded in the decision log.
 
 ### P1 — Spike (D-18, up to one week)
 
@@ -49,10 +49,10 @@ migration and is recorded in the decision log.
 - Measure render (FPS p50/p95, worst frame), input-to-visible latency, handling
   parity against `game/scripts/car.gd`, and kiosk behavior. Record results in
   the decision log, with the physics choice and the host shell choice.
-- **Exit:** every measurement in ADR-0005's spike gate is recorded. Pass → D-43
-  moves to `Decided`; fail → superseded or abandoned, Godot stays.
+- **Exit:** every measurement in ADR-0005's spike gate is recorded. Pass → P2
+  starts; fail → a new dated D-43 entry (abandon or change the plan), Godot stays.
 
-### P2 — Scaffold (after D-43 is Decided)
+### P2 — Scaffold (after the P1 spike passes)
 
 - `game/` as a Vite + TypeScript project with strict mode, Vitest, and Playwright
   smoke. A Node CI job runs next to the Godot job.
@@ -131,8 +131,8 @@ Port the pure modules first. Write the Vitest test before the implementation
   and serving approach.
 - Update every document in the list below in the same change.
 - **Exit:** CI is green without Godot; the supervisor starts and restarts the
-  new host; D-43 is `Decided`; ADR-0005 is `Decided`; ADR-0001 has a dated note
-  that its game-client part is superseded.
+  new host; D-43 is `Implemented`; ADR-0005 is `Implemented`; ADR-0001 has a
+  dated note that its game-client part is superseded.
 
 ## Module Map (GDScript → TypeScript, proposed)
 
@@ -214,7 +214,7 @@ Every item below is either updated in the cutover change or explicitly left
 as a historical record (for example, the Godot-era entries in the decision log
 and sprint reviews stay as history).
 
-- `05-architecture-decisions/decision-log.md`: D-43 → Decided; open items closed.
+- `05-architecture-decisions/decision-log.md`: D-43 → Implemented; open items closed.
 - `05-architecture-decisions/adr-0001-mvp-architecture.md`: dated note on the
   game-client part.
 - `05-architecture-decisions/tech-stack-options.md`: section 6 updated.

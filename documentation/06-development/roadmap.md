@@ -217,8 +217,9 @@ exit criteria, and risks are in [`sprint-reviews.md`](sprint-reviews.md).
 
 ### E3 — Game (Godot today; Phaser 3 proposed, D-43)
 
-Proposed (D-43, Draft): the client may move to Phaser 3 + TypeScript after a spike
-(see `phaser-migration-plan.md`, phases P0–P8). The scope of the items below does
+Decided (D-43, 2026-12-09): the client moves to Phaser 3 + TypeScript. The spike
+gates the scaffold, and the parity gate gates the cutover (see
+`phaser-migration-plan.md`, phases P0–P8). The scope of the items below does
 not change.
 
 - Project scaffold and fullscreen display.
