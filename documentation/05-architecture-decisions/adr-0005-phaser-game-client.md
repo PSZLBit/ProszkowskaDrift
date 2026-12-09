@@ -79,8 +79,9 @@ of this ADR. The next delivery target is not set here and is an open item.
 
 ## Decision
 
-Decided by the team on 2026-12-09. The spike gate below must pass before the
-scaffold (P2) starts; the parity gate (P7) must pass before the cutover (P8).
+Decided by the team on 2026-12-09. The spike gate below is waived by D-44, so
+the scaffold (P2) starts directly; the parity gate (P7) must pass before the
+cutover (P8).
 
 Decision content:
 
@@ -99,9 +100,12 @@ Decision content:
 - After the migration, the language set is Go, TypeScript, and Kotlin. GDScript
   is removed. Until then, the GDScript set in ADR-0001 stays in force.
 
-### Spike gate (D-18)
+### Spike gate (D-18), waived by D-44
 
-The spike is throwaway code on a branch named `spike/phaser-car-physics`. It is
+The spike is waived (D-44). Its measurements are taken instead at the P7 parity
+gate and the target-laptop checks in `testing.md`. The rest of this section
+describes the original plan and is kept for the record. The spike was to be
+throwaway code on a branch named `spike/phaser-car-physics`. It is
 not merged as production. It must measure, on the target laptop, in the
 fullscreen browser page:
 
