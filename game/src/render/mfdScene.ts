@@ -1,10 +1,11 @@
 /**
- * Phaser scene for the MFD map and the four cars (P5). Draws the map from the
- * pure layout module and steps the car simulation each frame. Input comes from
- * the server connection, or from the arrow keys for slot 1 when no server is set.
+ * Phaser scene for the MFD map, the four cars, and the round HUD (P5, P6).
+ * Draws the map from the pure layout module, steps the car simulation each
+ * frame, and feeds the round controller. Input comes from the server connection
+ * while a round is playing. Without a server, the F12 debug round drives P1 with
+ * the arrow keys.
  *
- * Rendering uses primitives, not the purchased art. The tileset swap (D-35) and
- * the round lifecycle (P6) come later.
+ * Rendering uses primitives, not the purchased art (D-35 swap comes later).
  */
 import Phaser from 'phaser';
 import { Car } from '../sim/car';
@@ -21,10 +22,16 @@ import {
   spotRect,
 } from '../map/mfdMap';
 import type { ServerConnection } from '../net/serverConnection';
+import { hostKeyCommand, type RoundController, type BoardRow } from '../round/roundController';
+import type { CarSample } from '../tasks/taskManager';
+import { formatBoardRow, formatRemaining } from '../ui/roundText';
 import { bayCells, bumpCells, cellKind, MAP_COLS, MAP_ROWS, MAP_OFFSET_Y, TILE, type CellKind } from './mfdLayout';
 
 export const SCREEN_WIDTH = 1920;
 export const SCREEN_HEIGHT = 1080;
+
+/** How long a notice such as "P1 parked!" stays on the state line (hud.gd NOTICE_SEC). */
+const NOTICE_MS = 2000;
 
 const CELL_COLORS: Record<CellKind, number> = {
   grass_a: 0x3f7d3a,
@@ -35,15 +42,31 @@ const CELL_COLORS: Record<CellKind, number> = {
   lot_b: 0x555555,
 };
 
+const HUD_FONT = 'monospace';
+
 export interface MfdSceneOptions {
-  /** Server connection to read input from, or null for keyboard debug driving. */
+  /** Server connection, or null for the local debug round. */
   connection: ServerConnection | null;
+  controller: RoundController;
+}
+
+interface CarEntry {
+  car: Car;
+  view: Phaser.GameObjects.Container;
 }
 
 export class MfdScene extends Phaser.Scene {
-  private readonly cars = new Map<number, { car: Car; view: Phaser.GameObjects.Container }>();
+  private readonly cars = new Map<number, CarEntry>();
   private cursors: Phaser.Types.Input.Keyboard.CursorKeys | null = null;
-  private status: Phaser.GameObjects.Text | null = null;
+
+  private timerText: Phaser.GameObjects.Text | null = null;
+  private stateText: Phaser.GameObjects.Text | null = null;
+  private boardText: Phaser.GameObjects.Text | null = null;
+  private resultsText: Phaser.GameObjects.Text | null = null;
+  private statusText: Phaser.GameObjects.Text | null = null;
+
+  private notice: string | null = null;
+  private noticeUntilMs = 0;
 
   constructor(private readonly options: MfdSceneOptions) {
     super('mfd');
@@ -52,29 +75,43 @@ export class MfdScene extends Phaser.Scene {
   create(): void {
     this.drawMap();
     this.createCars();
+    this.createHud();
     this.cursors = this.input.keyboard?.createCursorKeys() ?? null;
-    this.status = this.add.text(16, 16, '', {
-      fontFamily: 'monospace',
-      fontSize: '22px',
-      color: '#ffffff',
-      backgroundColor: '#00000088',
-    });
+    this.bindKeys();
+    this.options.controller.onNotice = (text) => {
+      this.notice = text;
+      this.noticeUntilMs = this.time.now + NOTICE_MS;
+    };
   }
 
   override update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs, 100) / 1000;
+    const controller = this.options.controller;
     this.options.connection?.tick(dt);
 
+    const samples = new Map<number, CarSample>();
     for (const [slot, entry] of this.cars) {
-      const car = entry.car;
-      car.step(dt, this.inputFor(slot), ENVIRONMENT_RECTS);
-      entry.view.setPosition(car.position.x, car.position.y);
-      entry.view.setRotation(car.rotation);
+      const result = entry.car.step(dt, this.inputFor(slot), ENVIRONMENT_RECTS);
+      if (result.collisionStarted) {
+        controller.handleCollision(slot);
+      }
+      entry.view.setPosition(entry.car.position.x, entry.car.position.y);
+      entry.view.setRotation(entry.car.rotation);
+      samples.set(slot, {
+        position: entry.car.position,
+        rotation: entry.car.rotation,
+        speed: entry.car.velocityLength(),
+      });
     }
-    this.updateStatus();
+    controller.update(dt, samples);
+    this.renderHud();
   }
 
   private inputFor(slot: number): CarInput {
+    const controller = this.options.controller;
+    if (!controller.drivable()) {
+      return { steer: 0, throttle: 0 };
+    }
     if (this.options.connection !== null) {
       const sample = this.options.connection.getInput(slot);
       return { steer: sample.steer, throttle: sample.throttle };
@@ -85,6 +122,33 @@ export class MfdScene extends Phaser.Scene {
     const steer = (this.cursors.right.isDown ? 1 : 0) - (this.cursors.left.isDown ? 1 : 0);
     const throttle = (this.cursors.up.isDown ? 1 : 0) - (this.cursors.down.isDown ? 1 : 0);
     return { steer, throttle };
+  }
+
+  private bindKeys(): void {
+    const keyboard = this.input.keyboard;
+    if (keyboard === null) return;
+
+    const hostKey = (key: 'Enter' | 'p' | 'r') => {
+      const command = hostKeyCommand(this.options.controller.phase, key);
+      const connection = this.options.connection;
+      // Host keys only reach the server; without a connection they do nothing (Godot parity).
+      if (command !== null && connection !== null && connection.isConnected()) {
+        connection.sendHostRequest(command);
+      }
+    };
+    keyboard.on('keydown-ENTER', () => hostKey('Enter'));
+    keyboard.on('keydown-P', () => hostKey('p'));
+    keyboard.on('keydown-R', () => hostKey('r'));
+    keyboard.on('keydown-F12', () => {
+      if (!this.options.controller.toggleDebugDrive()) {
+        this.showNotice('Disconnect from the server to use the debug round');
+      }
+    });
+  }
+
+  private showNotice(text: string): void {
+    this.notice = text;
+    this.noticeUntilMs = this.time.now + NOTICE_MS;
   }
 
   private drawMap(): void {
@@ -108,7 +172,7 @@ export class MfdScene extends Phaser.Scene {
       }
       this.add
         .text(rect.x + rect.width / 2, rect.y + rect.height / 2, SPOTS[spot]?.label ?? '', {
-          fontFamily: 'monospace',
+          fontFamily: HUD_FONT,
           fontSize: '28px',
           color: '#ffffff',
         })
@@ -141,7 +205,7 @@ export class MfdScene extends Phaser.Scene {
       const body = this.add.rectangle(0, 0, CAR_SIZE.width, CAR_SIZE.height, SLOT_COLORS[slot] ?? 0xffffff);
       body.setStrokeStyle(3, 0x000000, 0.6);
       const label = this.add
-        .text(0, 0, `P${slot}`, { fontFamily: 'monospace', fontSize: '18px', color: '#000000' })
+        .text(0, 0, `P${slot}`, { fontFamily: HUD_FONT, fontSize: '18px', color: '#000000' })
         .setOrigin(0.5);
       const view = this.add.container(car.position.x, car.position.y, [body, label]);
       view.setRotation(car.rotation);
@@ -149,16 +213,42 @@ export class MfdScene extends Phaser.Scene {
     }
   }
 
-  private updateStatus(): void {
-    if (this.status === null) return;
-    const conn = this.options.connection;
-    if (conn === null) {
-      this.status.setText('Debug: arrow keys drive P1 (no server)');
-      return;
+  private createHud(): void {
+    const style = { fontFamily: HUD_FONT, color: '#ffffff', backgroundColor: '#00000099' };
+    this.timerText = this.add.text(SCREEN_WIDTH - 24, 16, '', { ...style, fontSize: '64px' }).setOrigin(1, 0);
+    this.stateText = this.add.text(SCREEN_WIDTH / 2, 16, '', { ...style, fontSize: '32px' }).setOrigin(0.5, 0);
+    this.boardText = this.add.text(24, 16, '', { ...style, fontSize: '26px' });
+    this.statusText = this.add.text(24, SCREEN_HEIGHT - 40, '', { ...style, fontSize: '20px' });
+    this.resultsText = this.add
+      .text(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, '', { ...style, fontSize: '34px', align: 'center' })
+      .setOrigin(0.5)
+      .setVisible(false);
+  }
+
+  private renderHud(): void {
+    const controller = this.options.controller;
+    const connection = this.options.connection;
+
+    this.timerText?.setText(formatRemaining(controller.remainingMs()));
+
+    const notice = this.notice !== null && this.time.now < this.noticeUntilMs ? this.notice : null;
+    this.stateText?.setText(notice ?? controller.stateText());
+
+    this.boardText?.setText(controller.boardRows().map((row: BoardRow) => formatBoardRow(row)).join('\n'));
+
+    const showResults = controller.phase === 'results';
+    this.resultsText?.setVisible(showResults);
+    if (showResults) {
+      const lines = [`Round over`, controller.winnerLine(), '', ...controller.resultLines()];
+      this.resultsText?.setText(lines.join('\n'));
     }
-    this.status.setText(
-      `Server ${conn.isConnected() ? 'connected' : 'disconnected'} · phase ${conn.phase()} · slots ${conn.activeSlots().join(',') || '-'}`,
-    );
+
+    if (connection === null) {
+      this.statusText?.setText(controller.isDebugDrive() ? 'Debug round: arrows drive P1 · F12 stops' : 'No server · F12 starts a debug round');
+    } else {
+      const link = connection.isConnected() ? 'connected' : 'disconnected';
+      this.statusText?.setText(`Server ${link} · phase ${connection.phase()}`);
+    }
   }
 }
 
