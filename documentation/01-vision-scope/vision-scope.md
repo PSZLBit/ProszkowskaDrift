@@ -1,7 +1,7 @@
 # Vision and Scope
 
 Status: Decided
-Last updated: 2026-11-10
+Last updated: 2026-12-09
 
 ## Vision
 
@@ -26,7 +26,8 @@ spectators, and independent of internet access or accounts.
 - Tablets are controllers only. They send input and show simple feedback; they
   do not render the game.
 - The planned stack is Go for the session server, Godot 4 for the game and
-  display, and a minimal Kotlin Android controller (`05-architecture-decisions/adr-0001-mvp-architecture.md`).
+  display, and a minimal Kotlin Android controller (`05-architecture-decisions/adr-0001-mvp-architecture.md`). A proposed change of
+  the game client to Phaser 3 + TypeScript is recorded in D-43 and ADR-0005 (Draft).
 - No accounts, no personal profiles, no internet play. Session data is
   transient.
 - "Drift" and a racing mode are working-title ideas. They are post-MVP and must

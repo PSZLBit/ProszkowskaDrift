@@ -1,7 +1,7 @@
 # Game Domain Overview
 
 Status: Decided
-Last updated: 2026-11-10
+Last updated: 2026-12-09
 
 ## Concept
 
@@ -26,7 +26,7 @@ Three separate parts in one monorepo, plus the display:
 - `server/` — Go process on the laptop. Owns sessions, player slots, input
   validation, heartbeats, reconnects, host commands, and game process
   supervision (D-22).
-- `game/` — Godot 4 game module. Owns the simulation, collisions, parking
+- `game/` — Godot 4 game module (Phaser 3 + TypeScript proposed, D-43). Owns the simulation, collisions, parking
   detection, scoring, HUD, attract mode, and fullscreen display (D-22).
 - `Display / Screen` — TV or monitor connected to the laptop. Shows the game,
   scores, and results.

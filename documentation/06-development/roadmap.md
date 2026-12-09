@@ -1,7 +1,7 @@
 # Delivery Roadmap
 
 Status: Decided
-Last updated: 2026-11-10
+Last updated: 2026-12-09
 
 Festival: Tuesday 2026-11-24, confirmed with the organizers on 2026-10-21.
 Internal festival-ready target: Wednesday 2026-11-18. The days from 2026-11-19
@@ -215,7 +215,11 @@ exit criteria, and risks are in [`sprint-reviews.md`](sprint-reviews.md).
 - Kiosk-like behavior: home, immersive, keep awake, boot start.
 - APK build and install procedure.
 
-### E3 — Game (Godot)
+### E3 — Game (Godot today; Phaser 3 proposed, D-43)
+
+Proposed (D-43, Draft): the client may move to Phaser 3 + TypeScript after a spike
+(see `phaser-migration-plan.md`, phases P0–P8). The scope of the items below does
+not change.
 
 - Project scaffold and fullscreen display.
 - Map, spots, obstacles, spawn points, perimeter loop.
@@ -254,6 +258,7 @@ exit criteria, and risks are in [`sprint-reviews.md`](sprint-reviews.md).
 | Wi-Fi instability at venue | High | High | Dedicated router/hotspot; 2.4 GHz; AP isolation off; rehearsal; plan B | Backend |
 | No Android/game-dev experience | High | Medium | AI-assisted small increments; spikes; peer review; keep scope small | Team |
 | Godot↔Go integration friction | Medium | Medium | Thin protocol; fake clients; vertical slice early | Backend/Game |
+| Engine migration to Phaser (D-43) exceeds the delivery window | Medium | High | Spike first (D-18); Godot stays the client until the parity gate passes | Brzana (proposed) |
 | Scope creep (racing, drift, extra quests) | High | High | Scope tiers; Post-MVP list; PM gate | PM |
 | Five weeks vs seven-week plan | High | High | MFD committed, MVP stretch; weekly scope gate; cut scope, not dates; M3 target 2026-11-18 with 2026-11-19–23 buffer | PM |
 | Sprint 0 spikes not proven by 2026-10-25 | High | High | Run S0-03, S0-04, S0-05, and S0-06 in parallel; narrow to one controller→Go→Godot path; daily check; if unproven, skip M1 scope and go straight to MFD | Backend/Game/Controller |

@@ -1,7 +1,7 @@
 # ADR-0001: MVP Architecture and Stack
 
 Status: Decided
-Last updated: 2026-11-10
+Last updated: 2026-12-09
 Date: 2026-10-19
 Owner: Team
 
@@ -139,6 +139,16 @@ remains accepted; validation is carried over, not reopened.
 
 If a carried-over check fails, record a new dated decision and supersede the
 affected part of this ADR. Do not silently replace the stack.
+
+## Proposed Revision (2026-12-09)
+
+The game-client part of this ADR (`game/`, Godot 4) is proposed to change to
+Phaser 3 + TypeScript in a fullscreen browser page. See
+[ADR-0005](adr-0005-phaser-game-client.md) and D-43. Until D-43 is Decided and
+the migration lands, this ADR's Godot choice stands. The server, protocol,
+controller, and simulation boundary are not changed by the proposal. The
+rejection of option 3 (browser game) in this ADR is reopened by ADR-0005 and
+must be re-tested in the spike.
 
 ## Links
 
