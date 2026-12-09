@@ -223,6 +223,59 @@ describe('ServerConnection heartbeat and phase', () => {
   });
 });
 
+describe('ServerConnection phase gating, host_denied, and handshake timeout', () => {
+  it('stops reporting playing once the game says the round is not playing', () => {
+    let playing = true;
+    const sockets: FakeSocket[] = [];
+    let clock = 0;
+    const conn = new ServerConnection({
+      serverUrl: 'ws://test.local/ws/game',
+      gameToken: 'tok',
+      createSocket: (url) => {
+        const s = new FakeSocket(url);
+        sockets.push(s);
+        return s;
+      },
+      now: () => clock,
+      timeLeftMs: () => 0,
+      isRoundPlaying: () => playing,
+    });
+    conn.start();
+    const socket = sockets[0] as FakeSocket;
+    socket.open();
+    socket.receive({ v: 1, type: 'game_hello', data: { protocolVersion: 1 } });
+    socket.receive({ v: 1, type: 'config', data: { roundDurationMs: 180_000, tasksPerPlayer: 1, maxPlayers: 4 } });
+    socket.receive({ v: 1, type: 'host_command', data: { command: 'start', roundId: 1 } });
+    clock += 1_000;
+    conn.tick(1);
+    expect(sentOfType(socket, 'phase')).toHaveLength(1);
+    playing = false;
+    clock += 1_000;
+    conn.tick(1);
+    expect(sentOfType(socket, 'phase')).toHaveLength(1);
+  });
+
+  it('emits hostDenied for a host_denied message', () => {
+    const h = harness();
+    const socket = handshake(h);
+    const seen: unknown[] = [];
+    h.conn.on('hostDenied', (e) => seen.push(e));
+    socket.receive({ v: 1, type: 'host_denied', data: { command: 'start', code: 'not_ready', message: 'No players' } });
+    expect(seen).toEqual([{ command: 'start', code: 'not_ready', message: 'No players' }]);
+  });
+
+  it('reconnects when the handshake never completes', () => {
+    const h = harness();
+    h.conn.start();
+    h.sockets[0]?.open();
+    h.step(4_999);
+    expect(h.sockets).toHaveLength(1);
+    h.step(1);
+    h.step(1_000);
+    expect(h.sockets).toHaveLength(2);
+  });
+});
+
 describe('ServerConnection input', () => {
   it('stores the latest input per slot and drops stale sequences', () => {
     const h = harness();

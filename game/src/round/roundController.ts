@@ -136,6 +136,7 @@ export class RoundController {
         this.active.delete(slot);
         this.scores.unregister(slot);
         this.tasks.releaseSlot(slot);
+        this.checkEarlyFinish();
         return;
     }
   }

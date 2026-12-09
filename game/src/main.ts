@@ -30,6 +30,7 @@ function startGame(): void {
       createSocket: (url) => new WebSocket(url) as unknown as SocketLike,
       now: () => performance.now(),
       timeLeftMs: () => controller.remainingMs(),
+      isRoundPlaying: () => controller.phase === 'playing',
       log: (message) => console.info(message),
     });
     connection.on('config', (config) => controller.configure(config.roundDurationMs));

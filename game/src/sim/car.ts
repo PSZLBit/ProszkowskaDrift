@@ -90,7 +90,17 @@ export class Car {
     this.throttle = input.throttle;
 
     this.applyThrottle(dt);
+    const previousRotation = this.rotation;
     this.applySteering(dt);
+    // Turning in place must not push the car into an obstacle: from an
+    // overlapping pose no translation is free, so the car would be stuck.
+    if (
+      this.rotation !== previousRotation &&
+      carOverlapsAny(this.position, this.rotation, CAR_SIZE, obstacles) &&
+      !carOverlapsAny(this.position, previousRotation, CAR_SIZE, obstacles)
+    ) {
+      this.rotation = previousRotation;
+    }
 
     this.velocity = this.forward(this.speed);
     const move = this.moveWithSlide(
@@ -111,6 +121,18 @@ export class Car {
     const collisionStarted = touching && !this.wasTouching;
     this.wasTouching = touching;
     return { collisionStarted, bumpHit };
+  }
+
+  /** Puts the car back at a start pose, standing still. */
+  reset(position: Vec2, rotation: number): void {
+    this.position = { ...position };
+    this.rotation = rotation;
+    this.speed = 0;
+    this.velocity = { x: 0, y: 0 };
+    this.steer = 0;
+    this.throttle = 0;
+    this.wasTouching = false;
+    this.lastBump = -1;
   }
 
   /** Length of the velocity vector, px/s. */

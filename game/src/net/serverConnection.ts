@@ -57,6 +57,12 @@ export interface ServerConnectionOptions {
   devAutoStart?: boolean;
   /** Time left in the round, sent with the playing phase. Optional. */
   timeLeftMs?: () => number;
+  /**
+   * True while the game itself is running a round. The periodic playing phase
+   * report is skipped when this returns false, so a round that the game has
+   * already ended is not reported as playing again. Defaults to always true.
+   */
+  isRoundPlaying?: () => boolean;
   /** Diagnostic log. Defaults to silent. */
   log?: (message: string) => void;
 }
@@ -94,6 +100,7 @@ export class ServerConnection {
   private exiting = false;
   private fatalReason: string | null = null;
   private connectStartedMs = 0;
+  private openedMs = 0;
   private reconnectAtMs: number | null = null;
   private reconnectAttempt = 0;
 
@@ -285,6 +292,7 @@ export class ServerConnection {
 
   private onOpen(): void {
     this.connected = true;
+    this.openedMs = this.options.now();
     this.gotGameHello = false;
     this.gotConfig = false;
     this.gameReadySent = false;
@@ -351,9 +359,7 @@ export class ServerConnection {
         this.handleHostCommand(data);
         break;
       case 'host_denied':
-        this.log(
-          `host_denied command=${readString(data, 'command')} code=${readString(data, 'code')} message=${readString(data, 'message')}.`,
-        );
+        this.handleHostDenied(data);
         break;
       case 'error':
         this.handleError(data);
@@ -492,6 +498,16 @@ export class ServerConnection {
     this.emit('hostCommand', { command: hostCommand, slot, roundId: this.currentRoundId });
   }
 
+  private handleHostDenied(data: Record<string, unknown>): void {
+    const denied = {
+      command: readString(data, 'command'),
+      code: readString(data, 'code'),
+      message: readString(data, 'message'),
+    };
+    this.log(`host_denied command=${denied.command} code=${denied.code} message=${denied.message}.`);
+    this.emit('hostDenied', denied);
+  }
+
   private handleError(data: Record<string, unknown>): void {
     const code = readString(data, 'code');
     const message = readString(data, 'message');
@@ -504,6 +520,10 @@ export class ServerConnection {
 
   private tickTimers(deltaSec: number): void {
     if (!this.gameReadySent) {
+      // A server that accepts the socket but never completes the handshake.
+      if (this.options.now() - this.openedMs >= CONNECT_TIMEOUT_MS) {
+        this.scheduleReconnect('handshake timed out');
+      }
       return;
     }
     this.heartbeatAccumMs += deltaSec * 1000;
@@ -532,6 +552,9 @@ export class ServerConnection {
   /** Reports the playing phase with the authoritative time left, once a second. */
   private sendPlayingPhase(): void {
     if (this.currentPhase !== 'playing' || this.options.timeLeftMs === undefined) {
+      return;
+    }
+    if (this.options.isRoundPlaying !== undefined && !this.options.isRoundPlaying()) {
       return;
     }
     this.send('phase', {
