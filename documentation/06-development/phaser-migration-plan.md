@@ -40,8 +40,15 @@ tests: round clock, slot input store, MFD score model, protocol parsing and
 validation, parking detector, task assignment, and task manager (84 tests).
 Still open in P3: the pure-logic test list in the parity table is not complete
 (map layout and markers beyond the spot data, round lifecycle, HUD formatting).
-P4 (network client), P5 (render and car physics), and P6 are not started. The
-Godot client remains the implemented game until P7 and P8.
+
+P4 (network connection) is ported: handshake, heartbeat, reconnect with backoff,
+fatal errors, per-slot input, and host commands, with 25 unit tests. A gated
+integration test (`PD_SERVER_INTEGRATION=1`) passes against the Go server with
+four fake controllers: join, start, input, pause, resume, reset, and kick. The
+round orchestration that Godot's `server_input.gd` also does (task manager,
+scores, board, clock, early finish) moves to P6 and is not yet ported. P5
+(render and car physics) and the rest of P6 are not started. The Godot client
+remains the implemented game until P7 and P8.
 
 ### P0 — Documentation and decision (done 2026-12-09)
 
