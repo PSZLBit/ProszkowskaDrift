@@ -832,11 +832,13 @@ npm --prefix game test
 npm --prefix game run build
 ```
 
-Status (2026-12-09): the scaffold, the pure logic, and the server connection
-are in place with Vitest tests (109 unit tests): round clock, slot input store,
-MFD score model, protocol parsing and validation, parking detector, task
-assignment, task manager, and the server connection. The Playwright smoke is
-not yet ported.
+Status (2026-12-09): the scaffold, the pure logic, the server connection, and
+the P5 car model and MFD layout are in place with Vitest tests (137 unit tests):
+round clock, slot input store, MFD score model, protocol parsing and validation,
+parking detector, task assignment, task manager, server connection, car model,
+wall collision, and map layout. The Playwright smoke is not yet ported. The
+render scene has no automated test yet; it was checked by hand in the browser
+(`game/` dev server, P1 drives with the arrow keys and stops at the north wall).
 
 Integration against the Go server (P4 exit), skipped by default:
 
