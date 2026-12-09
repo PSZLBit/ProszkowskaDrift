@@ -1,7 +1,7 @@
 # Tooling and Quality Gate Plan
 
 Status: Draft
-Last updated: 2026-11-10
+Last updated: 2026-12-09
 
 Developer tooling for the project. A tool enters the repository only with a
 **trigger**, an **owner**, and — if it changes the stack or the merge gate — a
@@ -96,7 +96,8 @@ site activated the free-tier gates that do not need extra tooling:
    promoted (D-35). It sets up JDK 21 and Android compile SDK 37/build tools 37,
    caches Gradle through `gradle/actions/setup-gradle`, and uploads the debug
    APK.
-3. Godot job: headless import plus `game/tests/run_tests.gd` — active in
+3. Godot job (current; replaced by a Node job if D-43 is Decided, see
+   `phaser-migration-plan.md`): headless import plus `game/tests/run_tests.gd` — active in
    `.github/workflows/game.yml` since the game scaffold. It pins Godot 4.7.2 and
    downloads it in CI. Export only on tags if CI time becomes a problem.
 4. Docs job: `mkdocs build --strict` when documentation, the MkDocs config, or
