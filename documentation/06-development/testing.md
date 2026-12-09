@@ -832,10 +832,22 @@ npm --prefix game test
 npm --prefix game run build
 ```
 
-Status (2026-12-09): the scaffold and the pure logic are in place with Vitest
-tests (84 tests): round clock, slot input store, MFD score model, protocol
-parsing and validation, parking detector, task assignment, and task manager.
-The Playwright smoke and the network client are not yet ported.
+Status (2026-12-09): the scaffold, the pure logic, and the server connection
+are in place with Vitest tests (109 unit tests): round clock, slot input store,
+MFD score model, protocol parsing and validation, parking detector, task
+assignment, task manager, and the server connection. The Playwright smoke is
+not yet ported.
+
+Integration against the Go server (P4 exit), skipped by default:
+
+```powershell
+$env:PD_SERVER_INTEGRATION = "1"
+npm --prefix game test
+Remove-Item Env:PD_SERVER_INTEGRATION
+```
+
+It builds `server/cmd/server` and `server/cmd/fakecontroller` with Go, then runs
+handshake, four joins, start, input, pause, resume, reset, and kick (6 tests).
 
 - Type check: `tsc --noEmit` with strict mode.
 - Unit tests: Vitest for pure logic (protocol, input store, round clock, score
