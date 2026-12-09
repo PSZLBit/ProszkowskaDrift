@@ -1,25 +1,35 @@
 /**
- * Entry point for the Phaser client scaffold (D-43, phase P2).
+ * Entry point for the Phaser client (D-43).
  *
- * The server connection, the round lifecycle, and the Phaser scene arrive in
- * later phases. Until then this only proves that the bundle builds and loads.
+ * Modes:
+ *  - `?server=ws://host:port/ws/game&token=...` connects to the Go server and
+ *    drives the cars from the server input store (production path).
+ *  - No query: the arrow keys drive slot 1 with no server (local debug only;
+ *    the F12 debug round and the host keys come in P6).
  */
-import { RoundClock } from './round/roundClock';
-import { ScoreModel } from './scoring/scoreModel';
-import { SlotInputStore } from './input/slotInputStore';
+import Phaser from 'phaser';
+import { ServerConnection, type SocketLike } from './net/serverConnection';
+import { gameConfig, MfdScene } from './render/mfdScene';
 
-export function createGameState(): {
-  clock: RoundClock;
-  scores: ScoreModel;
-  input: SlotInputStore;
-} {
-  return {
-    clock: new RoundClock(),
-    scores: new ScoreModel(),
-    input: new SlotInputStore(),
-  };
+function startGame(): void {
+  const params = new URLSearchParams(window.location.search);
+  const serverUrl = params.get('server');
+  const token = params.get('token') ?? '';
+
+  let connection: ServerConnection | null = null;
+  if (serverUrl !== null && serverUrl.length > 0) {
+    connection = new ServerConnection({
+      serverUrl,
+      gameToken: token,
+      createSocket: (url) => new WebSocket(url) as unknown as SocketLike,
+      now: () => performance.now(),
+      log: (message) => console.info(message),
+    });
+    connection.start();
+  }
+
+  const scene = new MfdScene({ connection });
+  new Phaser.Game(gameConfig(scene, 'app'));
 }
 
-// Touch the state once so the bundle includes the pure modules in P2.
-const state = createGameState();
-document.documentElement.dataset.phase = String(state.clock.phase);
+startGame();
