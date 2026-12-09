@@ -833,10 +833,12 @@ npm --prefix game run build
 ```
 
 Status (2026-12-09): the scaffold, the pure logic, the server connection, and
-the P5 car model and MFD layout are in place with Vitest tests (137 unit tests):
-round clock, slot input store, MFD score model, protocol parsing and validation,
-parking detector, task assignment, task manager, server connection, car model,
-wall collision, and map layout. The Playwright smoke is not yet ported. The
+the P5 car model, MFD layout, and the P6 round controller are in place with
+Vitest tests (169 unit tests): round clock, slot input store, MFD score model,
+protocol parsing and validation, parking detector, task assignment, task manager,
+server connection, car model, wall collision, map layout, round lifecycle (start,
+pause with time excluded, reset, end, kick, early finish, expiry, connection
+loss, F12 debug round, host keys), and HUD text formats. The Playwright smoke is not yet ported. The
 render scene has no automated test yet; it was checked by hand in the browser
 (`game/` dev server, P1 drives with the arrow keys and stops at the north wall).
 
