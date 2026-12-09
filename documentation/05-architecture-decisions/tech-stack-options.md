@@ -1,7 +1,7 @@
 # Tech Stack Options — Analysis and Outcome
 
 Status: Draft
-Last updated: 2026-11-09
+Last updated: 2026-12-09
 
 This file preserves the analysis that led to D-22 and ADR-0001. The decision is
 recorded there; the options below are context, not open choices.
@@ -137,3 +137,23 @@ Local-only MVP: no cloud host, no container orchestrator.
   `Draft` and will be updated after playtests.
 - Laptop/TV specifications and budget — needed for the operations plan. The
   festival date is confirmed: 2026-11-24.
+
+## 6. Game client revision (2026-12-09, D-43)
+
+Status of this section: Draft. It records the comparison behind
+[ADR-0005](adr-0005-phaser-game-client.md). The Godot choice in sections 1–5
+stays the implemented decision until D-43 is Decided.
+
+| Criterion | Godot 4 (GDScript), current | Phaser 3 + TypeScript (proposed) | Unity (C#) |
+|---|---|---|---|
+| Agent feedback loop (headless check, test, build) | `--import` step, headless tests, editor-driven parts | `tsc`, Vitest, Vite build, Playwright screenshots | Editor or batch mode; slower |
+| Language training signal and static checks | Lower; GDScript typing is partial | High; strict TypeScript | High; C# typing |
+| Scene and map files | Text `.tscn`/`.tres` with `.uid`/`.import` side files | Tiled JSON or code | YAML scenes, hard to edit by hand |
+| Existing work to port | About 2,000 lines of scripts, 1,600 lines of tests | Port required | Port required |
+| 2D render and physics | Built in; mature 2D pipeline | Browser render loop; physics library needed | Built in |
+| Festival runtime | Godot export on the laptop | Fullscreen browser page (host shell open) | Build on the laptop; heavy install |
+| Team fit | Known to the current code | TypeScript skill assumed; confirm | Not evaluated |
+
+Selected for the proposal: Phaser 3 + TypeScript, subject to the spike gate in
+ADR-0005. Rejected: Unity (editor-centred, heavy runtime for a festival kiosk)
+and Rust engines (excluded by the working guidelines).

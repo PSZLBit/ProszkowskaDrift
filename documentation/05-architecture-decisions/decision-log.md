@@ -1,7 +1,7 @@
 # Decision Log
 
 Status: Decided
-Last updated: 2026-11-19
+Last updated: 2026-12-09
 
 Register of all team decisions. Newest entries on top.
 For larger decisions, create an ADR file in this folder using `_templates/adr.md`
@@ -10,6 +10,9 @@ and link it here. The ADR threshold is defined in
 
 | Date       | ID   | Decision                                                                                                                                  | Status  | Owner |
 | ---------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
+| 2026-12-09 | D-43 | Proposed: the game client (`game/`) moves from Godot 4 (GDScript) to Phaser 3 + TypeScript (strict), built with Vite, tested with Vitest and Playwright, and run as a fullscreen browser page on the laptop. The Go server, the WebSocket + JSON protocol, the Kotlin controller, session rules, and server authority are unchanged. Godot stays the implemented client until the spike (four cars at 60 FPS, ≤100 ms input-to-visible, handling parity, kiosk behavior on the target laptop, D-18) and the parity gate pass; this entry becomes Decided only then. Host shell, bundle serving, physics approach, tooling pins, and map authoring are open items. Partly supersedes the Godot choice in D-22 once Decided. See [ADR-0005](adr-0005-phaser-game-client.md) and [`phaser-migration-plan.md`](../06-development/phaser-migration-plan.md). | Draft | Brzana |
+| 2026-11-25 | D-42 | Parking detection is softened after the 2026-11-25 playtest: the hold drops from 0.5 s to 0.3 s, the speed gate rises from 40 px/s to 60 px/s, and corners are tested against the spot grown by 8 px per side. The 73.75 px car in a 96 px spot left only ~11 px lateral margin, so visually-parked cars failed to complete on coarse tablet controls. Scoring and spot geometry are unchanged. | Decided | Team  |
+| 2026-11-25 | D-41 | Speed bumps are an MFD mechanic on the ring road; D-38 bay, spawn, and planter positions are unchanged. Six 96×96 data-driven strips (`mfd_map.gd`, three per side road) slow a fast entry (over 150 px/s) to 80 px/s, kick the heading ±12° to a random side, and count one hit through the shared collision penalty (−10, cap −30); slow crossings are free. Strips are painted with the B-01 hazard-stripe tile by `mfd_tilemap.gd`. Requested with a photo of the real lot (central parking, road around); the fixed single-map rule (D-19) still holds. | Decided | Team  |
 | 2026-11-19 | D-40 | The MFD visual map is committed as `game/scenes/map/mfd_tilemap.tscn` + `game/scripts/mfd_tilemap.gd`: it paints the 40×22 `proszkowska-mfd-1` layout (kerb, ring road, lot, grass islands, four 2×3 bays) from the generated placeholder TileSet at runtime, with markers matching `mfd_map.gd`. No TileSet or baked tile data is committed (D-34, D-39); detection stays authoritative and target beacons highlight spots. A 16px-grid `game/tile_map.tscn` draft referencing the local-only TileSet was not committed. | Decided | Team  |
 | 2026-11-10 | D-39 | The game keeps committed placeholder atlases for the purchased parking-lot tileset (brought in via the #47 branch; renumbered from D-35 to resolve a collision with the merged controller-scaffold D-35). Placeholders match the purchased sheets' pixel dimensions and 48×48 grid, and `ParkingLotTilesetBuilder` generates the TileSet on demand: `game/tilesets/parking_lot.tres` (gitignored) from the placeholders, plus `parking_lot.local.tres` (gitignored) from the purchased sheets when they are installed. The map and tests regenerate the committed-path TileSet when it is missing, and CI runs the generator before tests. No TileSet is committed (D-34). | Decided | Team  |
 | 2026-11-10 | D-38 | The Minimum Festival Demo gameplay baseline is Decided: the fixed map `proszkowska-mfd-1` has four 96×144 parking bays (`A-01`–`A-04`) and four spawns; one task per player is assigned exclusively in rotating spot order; a task completes with all four car corners inside the spot, speed ≤40 px/s, and a 0.5 s hold; the 180 s round ends early when all connected players finish; scoring is time 100→10 over 30 s plus center/angle precision 0–40 and −10 per collision (max −30), with no MFD finish bonus; the MFD shows a minimal display HUD and host-started results. Five tasks, auto-skip, finish bonus, controller feedback, countdown, pause/reset, and the 24-spot map remain MVP; D-19 is unchanged ([game design](../02-game-domain/game-design.md), [ADR-0004](adr-0004-host-command-roundid.md)). | Decided | Team  |
@@ -79,6 +82,12 @@ undecided. Hardware checks stay pending until they are run on the real devices.
 | Gamepad fallback input (last resort) | ZofiaDan | Xbox 360/PC gamepad is the identified last-resort option only; do not implement without a decision, because the server accepts controller WebSocket connections only | #49 |
 | Latency measurement (D-23) | ZofiaDan | Measure p50/p95 in #14 and record the evidence in `testing.md` | #14 |
 | Protocol task/score messages | GreenDude5 + Brzana | Implement with #46/#47; update protocol coverage and tests | #46, #47 |
+| Game client host shell: kiosk browser or Electron (D-43) | Brzana (proposed; confirm) | Decide in the spike (P1); record here and in ADR-0005 | to create |
+| Serving the game bundle: Go static handler or separate server; supervisor impact (D-43, D-37) | Brzana (proposed; confirm) | Decide with the host shell; update the supervisor plan in P8 | to create |
+| Car physics approach for the Phaser client (D-43) | Brzana (proposed; confirm) | Compare Arcade Physics, Matter.js, and a custom model in the spike | to create |
+| Frontend toolchain pins: Node LTS, TypeScript, Vite, Vitest, Playwright (D-43) | Brzana (proposed; confirm) | Pin only after ADR-0005 is Decided (dependency rule) | to create |
+| Map authoring tool: Tiled JSON or code-only maps (D-43) | Brzana (proposed; confirm) | Decide in P5 | to create |
+| Delivery date after the 2026-11-24 festival entry (D-31) | Brzana (proposed; confirm) | Confirm the next delivery target before scheduling P2–P8 | to create |
 
 The second host control device is Post-MVP (D-26) and is not an open item.
 

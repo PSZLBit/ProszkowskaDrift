@@ -1,6 +1,6 @@
 # Proszkowska Drift
 
-Last updated: 2026-11-09
+Last updated: 2026-12-09
 
 Working title for a local multiplayer arcade parking game. One to four players
 use Android tablets as controllers; a laptop runs the game and shows it on a TV
@@ -42,7 +42,8 @@ Drift and a racing mode are post-MVP ideas. The MVP is the parking core.
 
 ## Technology Direction
 
-- Go server, Godot 4 game, minimal Kotlin controller.
+- Go server, Godot 4 game, minimal Kotlin controller. A game-client change to
+  Phaser 3 + TypeScript is proposed (D-43); Godot remains the current client.
 - WebSocket + JSON for controller↔server and server↔game.
 - In-memory state only: no database, accounts, or personal data.
 - Android 4.4.2 (API 19) compatibility: no Compose, no OkHttp 4, and no
@@ -84,7 +85,7 @@ See [`documentation/06-development/roadmap.md`](documentation/06-development/roa
 - Git. On Windows, install Git for Windows. Git Bash is optional for setup; the
   `pre-push` hook runs through Git's bundled shell.
 - Go 1.23 or newer for the `server/` component.
-- Godot 4.7.2 for the `game/` component.
+- Godot 4.7.2 for the `game/` component (current; proposed change in D-43).
 - Android SDK (compile SDK 37, build tools 37) and JDK 17 or newer for the
   `controller-android/` component. Set `sdk.dir` in
   `controller-android/local.properties` or `ANDROID_HOME`.

@@ -1,7 +1,7 @@
 # Testing Strategy
 
 Status: Draft
-Last updated: 2026-11-11
+Last updated: 2026-12-09
 
 The test-plan update is tracked in issue #17. The controller WebSocket client is
 promoted after cleanup (D-35) and covered by host-JVM fake-server tests and a
@@ -225,6 +225,9 @@ heartbeat check are documented in `server/README.md` and summarized in
 [Manual Server Checks](#manual-server-checks).
 
 ## Godot Tests
+
+This is the current suite for the Godot client. If D-43 is Decided, it is
+replaced at cutover by the Vitest plan in the Planned Game Tests section below.
 
 The game scaffold uses a small headless GDScript runner
 (`game/tests/run_tests.gd`) with no addon dependency. It covers:
@@ -812,3 +815,28 @@ tablet model, and whether it reproduces on hardware.
 
 Use fake tokens, fake slot labels, and no real names. Do not commit logs or
 screenshots containing personal data. Session test data is ephemeral.
+
+## Planned Game Tests (D-43, Draft)
+
+Applies only if D-43 is Decided. Until then, the Godot tests above are the
+current gate. The full migration plan and parity table are in
+[`phaser-migration-plan.md`](phaser-migration-plan.md).
+
+Automated (after the scaffold, phase P2):
+
+- Type check: `tsc --noEmit` with strict mode.
+- Unit tests: Vitest for pure logic (protocol, input store, round clock, score
+  model, task logic, parking detector), written test-first.
+- Browser smoke: Playwright loads the page, checks four cars render, reports no
+  console errors, and compares one screenshot with a reference made from
+  placeholders only.
+
+Manual, recorded with date, browser version, laptop OS, and commit:
+
+| ID | Check | Pass criterion |
+|---|---|---|
+| M-P1-01 | Spike render: four cars and the MFD map at 1920×1080 fullscreen | p50 and p95 frame time and worst frame recorded; 60 FPS average |
+| M-P1-02 | Spike latency with four controllers (method of #14) | Input-to-visible ≤100 ms, p50 and p95 recorded |
+| M-P1-03 | Kiosk: fullscreen, no browser UI, host key capture | Host keys reach the server; no tab or address bar visible |
+| M-P7-01 | Parity replay on Godot and Phaser | Per-slot task status, collisions, completion order, and scores match, or each difference is explained |
+| M-P7-02 | Reconnect during a round | Slot is reserved and reclaimed; car resumes as in the Godot client |

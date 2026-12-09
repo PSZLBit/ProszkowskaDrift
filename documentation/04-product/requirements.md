@@ -1,7 +1,7 @@
 # Product Requirements
 
 Status: Draft
-Last updated: 2026-11-10
+Last updated: 2026-12-09
 
 Implementation status is summarized by area below. Per-item reconciliation is
 tracked in [#67](https://github.com/PSZLBit/ProszkowskaDrift/issues/67); items
@@ -54,7 +54,8 @@ reset/kick flows, and crash recovery — remain MVP.
 
 ## Server (`server/`, Go)
 
-- `FR-S01` Session startup: load configuration, start the Godot game process,
+- `FR-S01` Session startup: load configuration, start the game process (Godot
+  today; browser host proposed in D-43),
   expose controller and game WebSocket endpoints, and enter `Attract`.
 - `FR-S02` Slots: assign one of four slots and a color to each connected device
   token, reject duplicate active tokens, and let the host kick a slot.
@@ -65,7 +66,8 @@ reset/kick flows, and crash recovery — remain MVP.
   slots, notify the game, and accept a reconnect with the same device token.
 - `FR-S05` Host commands: start, pause, resume, reset, end, and kick. Enforce
   every command server-side and reflect it on the display and controllers.
-- `FR-S06` Game supervision: launch and restart the Godot process, pass a
+- `FR-S06` Game supervision: launch and restart the game process (Godot today;
+  the host changes if D-43 is Decided), pass a
   per-launch game token, log exits, and return to `Attract` after a crash.
 - `FR-S07` Session end: discard slots, connection handles, game state, and
   scores. Do not write personal data or persistent profiles.
@@ -74,7 +76,7 @@ reset/kick flows, and crash recovery — remain MVP.
 - `FR-S09` Offline operation: work entirely on the local network with no
   internet access, cloud service, or database.
 
-## Game (`game/`, Godot 4)
+## Game (`game/`, Godot 4 today; Phaser 3 + TypeScript proposed in D-43)
 
 - `FR-G01` Map and display: one fixed top-down map, whole map visible at once,
   fullscreen on the connected TV/monitor, 1920×1080 reference resolution.
