@@ -223,6 +223,19 @@ describe('pause, resume, reset, end, kick', () => {
   });
 });
 
+describe('kick during a round', () => {
+  it('ends the round early when the remaining joined slots have all parked', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.slotJoined(2);
+    h.c.hostCommand('start', 0, 1);
+    h.c.update(0.5, parkedCars(h.c, [1]));
+    expect(h.c.phase).toBe('playing');
+    h.c.hostCommand('kick', 2, 0);
+    expect(h.c.phase).toBe('results');
+  });
+});
+
 describe('scoreboard', () => {
   it('counts live collisions on an unfinished task', () => {
     const h = harness();

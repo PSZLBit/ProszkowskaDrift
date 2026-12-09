@@ -125,6 +125,31 @@ describe('speed bumps (D-41)', () => {
   });
 });
 
+describe('car turning next to a wall', () => {
+  // Placed in open road, away from the bump strips.
+  const wall = { x: 0, y: 840, width: 2000, height: 50 };
+
+  it('does not turn into an obstacle, so the car keeps moving', () => {
+    // Flush against the wall's top edge, moving along it.
+    const car = carAt(960, 840 - CAR_SIZE.height / 2, 0);
+    car.speed = 200;
+    car.step(1 / 60, { steer: 1, throttle: 1 }, [wall]);
+    expect(car.rotation).toBe(0);
+    expect(car.position.x).toBeGreaterThan(960);
+    expect(car.speed).toBeGreaterThan(0);
+  });
+
+  it('reset puts the car back at rest on the given pose', () => {
+    const car = carAt(10, 10, 1);
+    car.speed = 300;
+    car.reset({ x: 50, y: 60 }, 2);
+    expect(car.position).toEqual({ x: 50, y: 60 });
+    expect(car.rotation).toBe(2);
+    expect(car.speed).toBe(0);
+    expect(car.velocityLength()).toBe(0);
+  });
+});
+
 describe('environment collisions', () => {
   it('a car pushed into the west planter is stopped, slowed, and counted once per episode', () => {
     // West planter spans x 192..288. Heading west (rotation 0 is east, so reverse).

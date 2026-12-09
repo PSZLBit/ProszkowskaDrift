@@ -22,7 +22,7 @@ import {
   spotRect,
 } from '../map/mfdMap';
 import type { ServerConnection } from '../net/serverConnection';
-import { hostKeyCommand, type RoundController, type BoardRow } from '../round/roundController';
+import { hostKeyCommand, type RoundController, type BoardRow, type RoundPhase } from '../round/roundController';
 import type { CarSample } from '../tasks/taskManager';
 import { formatBoardRow, formatRemaining } from '../ui/roundText';
 import { bayCells, bumpCells, cellKind, MAP_COLS, MAP_ROWS, MAP_OFFSET_Y, TILE, type CellKind } from './mfdLayout';
@@ -65,6 +65,7 @@ export class MfdScene extends Phaser.Scene {
   private resultsText: Phaser.GameObjects.Text | null = null;
   private statusText: Phaser.GameObjects.Text | null = null;
 
+  private lastPhase: RoundPhase = 'attract';
   private notice: string | null = null;
   private noticeUntilMs = 0;
 
@@ -78,6 +79,9 @@ export class MfdScene extends Phaser.Scene {
     this.createHud();
     this.cursors = this.input.keyboard?.createCursorKeys() ?? null;
     this.bindKeys();
+    this.options.connection?.on('hostDenied', ({ command, message, code }) => {
+      this.showNotice(`Host ${command} denied: ${message !== '' ? message : code}`);
+    });
     this.options.controller.onNotice = (text) => {
       this.notice = text;
       this.noticeUntilMs = this.time.now + NOTICE_MS;
@@ -88,6 +92,7 @@ export class MfdScene extends Phaser.Scene {
     const dt = Math.min(deltaMs, 100) / 1000;
     const controller = this.options.controller;
     this.options.connection?.tick(dt);
+    this.respawnOnRoundChange();
 
     const samples = new Map<number, CarSample>();
     for (const [slot, entry] of this.cars) {
@@ -105,6 +110,21 @@ export class MfdScene extends Phaser.Scene {
     }
     controller.update(dt, samples);
     this.renderHud();
+  }
+
+  /** Cars return to their spawn points when a round starts or is reset (not on resume). */
+  private respawnOnRoundChange(): void {
+    const phase = this.options.controller.phase;
+    const previous = this.lastPhase;
+    this.lastPhase = phase;
+    if (phase === previous) return;
+    const starting = phase === 'playing' && previous !== 'paused';
+    if (!starting && phase !== 'ready' && phase !== 'ended') return;
+    for (const [slot, entry] of this.cars) {
+      const spawn = SPAWNS[slot];
+      if (spawn === undefined) continue;
+      entry.car.reset(spawn.pos, (spawn.facingDeg * Math.PI) / 180);
+    }
   }
 
   private inputFor(slot: number): CarInput {
@@ -128,7 +148,9 @@ export class MfdScene extends Phaser.Scene {
     const keyboard = this.input.keyboard;
     if (keyboard === null) return;
 
-    const hostKey = (key: 'Enter' | 'p' | 'r') => {
+    const hostKey = (key: 'Enter' | 'p' | 'r', event?: KeyboardEvent) => {
+      // Holding a key repeats keydown; send one request per press.
+      if (event?.repeat === true) return;
       const command = hostKeyCommand(this.options.controller.phase, key);
       const connection = this.options.connection;
       // Host keys only reach the server; without a connection they do nothing (Godot parity).
@@ -136,9 +158,9 @@ export class MfdScene extends Phaser.Scene {
         connection.sendHostRequest(command);
       }
     };
-    keyboard.on('keydown-ENTER', () => hostKey('Enter'));
-    keyboard.on('keydown-P', () => hostKey('p'));
-    keyboard.on('keydown-R', () => hostKey('r'));
+    keyboard.on('keydown-ENTER', (event: KeyboardEvent) => hostKey('Enter', event));
+    keyboard.on('keydown-P', (event: KeyboardEvent) => hostKey('p', event));
+    keyboard.on('keydown-R', (event: KeyboardEvent) => hostKey('r', event));
     keyboard.on('keydown-F12', () => {
       if (!this.options.controller.toggleDebugDrive()) {
         this.showNotice('Disconnect from the server to use the debug round');
