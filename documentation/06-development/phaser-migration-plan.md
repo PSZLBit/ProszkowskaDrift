@@ -35,10 +35,13 @@ Each phase has an exit criterion. A phase that fails its criterion stops the
 migration and is recorded in the decision log.
 
 **Progress (2026-12-09, branch `feat/game-phaser-scaffold`):** P2 scaffold
-(Vite, strict TypeScript, Vitest) is in `game/`. P3 has started: round clock,
-slot input store, and MFD score model are ported with tests. Protocol, task
-logic, parking detector, and the rest of P3 are still open. The Godot client
-remains the implemented game until P7 and P8.
+(Vite, strict TypeScript, Vitest) is in `game/`. P3 pure logic is ported with
+tests: round clock, slot input store, MFD score model, protocol parsing and
+validation, parking detector, task assignment, and task manager (84 tests).
+Still open in P3: the pure-logic test list in the parity table is not complete
+(map layout and markers beyond the spot data, round lifecycle, HUD formatting).
+P4 (network client), P5 (render and car physics), and P6 are not started. The
+Godot client remains the implemented game until P7 and P8.
 
 ### P0 — Documentation and decision (done 2026-12-09)
 
