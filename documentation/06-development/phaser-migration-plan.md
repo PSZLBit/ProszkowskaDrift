@@ -55,8 +55,19 @@ the Phaser scene draws the map and four cars. Car physics is decided by D-45. Ve
 by hand in the browser: the map renders, and P1 drives north from its spawn and
 stops at the wall. Not yet verified: speed-bump behavior on screen, handling
 parity with Godot (playtest, P7), the purchased tileset swap (D-35), and the
-laptop/TV checks. The rest of P6 is not started. The Godot client remains the
-implemented game until P7 and P8.
+laptop/TV checks.
+
+P6 (round lifecycle and HUD) is ported in code: `RoundController` handles start,
+pause, resume, reset, end, kick, early finish, expiry, connection loss, and the
+F12 debug round, and it sends task_result and round_result. The HUD (D-46) shows
+the timer, state line, scoreboard, results panel, and notices, and the host keys
+Enter, P, and R send host requests. Unit tests cover the lifecycle (169 tests in
+total). Checked by hand: F12 starts a round and the HUD shows it. Not yet checked:
+a full round with four real controllers against the Go server, the results panel
+on screen, and the disconnect behavior with the server. Open: while the connection
+is lost, the round clock keeps counting down on the client until the server
+pauses or ends the round. The Godot client remains the implemented game until P7
+and P8.
 
 ### P0 — Documentation and decision (done 2026-12-09)
 
