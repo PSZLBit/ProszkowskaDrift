@@ -46,9 +46,17 @@ fatal errors, per-slot input, and host commands, with 25 unit tests. A gated
 integration test (`PD_SERVER_INTEGRATION=1`) passes against the Go server with
 four fake controllers: join, start, input, pause, resume, reset, and kick. The
 round orchestration that Godot's `server_input.gd` also does (task manager,
-scores, board, clock, early finish) moves to P6 and is not yet ported. P5
-(render and car physics) and the rest of P6 are not started. The Godot client
-remains the implemented game until P7 and P8.
+scores, board, clock, early finish) moves to P6 and is not yet ported.
+
+P5 (map, render, and car) is ported in code, with primitive art: the car model
+(throttle, brake, coast, steering, speed bumps D-41, wall and planter contact
+with per-axis slide) and the MFD layout are unit-tested (137 tests in total), and
+the Phaser scene draws the map and four cars. Car physics is decided by D-45. Verified
+by hand in the browser: the map renders, and P1 drives north from its spawn and
+stops at the wall. Not yet verified: speed-bump behavior on screen, handling
+parity with Godot (playtest, P7), the purchased tileset swap (D-35), and the
+laptop/TV checks. The rest of P6 is not started. The Godot client remains the
+implemented game until P7 and P8.
 
 ### P0 — Documentation and decision (done 2026-12-09)
 
