@@ -67,7 +67,7 @@ reset/kick flows, and crash recovery — remain MVP.
 - `FR-S05` Host commands: start, pause, resume, reset, end, and kick. Enforce
   every command server-side and reflect it on the display and controllers.
 - `FR-S06` Game supervision: launch and restart the game process (Godot today;
-  the host changes if D-43 is Decided), pass a
+  the host changes at the D-43 cutover), pass a
   per-launch game token, log exits, and return to `Attract` after a crash.
 - `FR-S07` Session end: discard slots, connection handles, game state, and
   scores. Do not write personal data or persistent profiles.

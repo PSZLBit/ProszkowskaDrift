@@ -1,13 +1,14 @@
 # ADR-0005: Game Client Moves to Phaser 3 and TypeScript
 
-Status: Draft
+Status: Decided
 Last updated: 2026-12-09
 Date: 2026-12-09
 Owner: Brzana
 
-This ADR proposes a change to the game client named in ADR-0001 and D-22.
-Until it is `Decided` and the migration lands, the implemented game client is
-still Godot 4 (`game/`). Docs that describe the current code keep saying Godot.
+This ADR records the team decision (D-43, 2026-12-09) to change the game client
+named in ADR-0001 and D-22. Until the migration cutover (phase P8 in the
+migration plan) the implemented game client is still Godot 4 (`game/`). Docs
+that describe the current code keep saying Godot.
 
 ## Context
 
@@ -60,8 +61,8 @@ of this ADR. The next delivery target is not set here and is an open item.
    Git). *Pros:* no migration; existing code and tests keep working. *Cons:*
    weaker training signal for GDScript; editor-driven import; more generated
    files.
-2. **Phaser 3 + TypeScript in a fullscreen browser page (selected, pending the
-   spike).** *Pros:* strict types; headless tests and build; text-only maps;
+2. **Phaser 3 + TypeScript in a fullscreen browser page (selected; spike and
+   parity gates apply).** *Pros:* strict types; headless tests and build; text-only maps;
    Playwright visual checks; no engine editor in the agent loop. *Cons:* about
    2,000 lines and 1,600 lines of tests to port; a physics approach is needed
    (Arcade Physics has no tyre-slip model out of the box); browser fullscreen and
@@ -78,7 +79,10 @@ of this ADR. The next delivery target is not set here and is an open item.
 
 ## Decision
 
-Proposed, to become `Decided` only after the spike gate passes:
+Decided by the team on 2026-12-09. The spike gate below must pass before the
+scaffold (P2) starts; the parity gate (P7) must pass before the cutover (P8).
+
+Decision content:
 
 - `game/` moves from Godot 4 to **Phaser 3 + TypeScript** (strict mode),
   bundled with **Vite**, unit-tested with **Vitest** (pure logic first), and
@@ -146,8 +150,9 @@ client. This ADR is then superseded.
   browser versions; this must be checked on the target laptop. The migration can
   slip; Godot stays the working client until the parity gate passes.
 - **Process:** the change touches the stack, so it needs a dated decision
-  (D-43) and this ADR (D-36). AGENTS.md currently lists the MVP stack as fixed
-  until such a decision exists; this ADR is that decision request.
+  (D-43) and this ADR (D-36). D-43 is now Decided, which is the decision AGENTS.md
+  requires for a new game engine. AGENTS.md still names Godot in the MVP stack
+  and is updated at cutover, not before.
 
 ## Links
 

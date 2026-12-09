@@ -96,7 +96,7 @@ site activated the free-tier gates that do not need extra tooling:
    promoted (D-35). It sets up JDK 21 and Android compile SDK 37/build tools 37,
    caches Gradle through `gradle/actions/setup-gradle`, and uploads the debug
    APK.
-3. Godot job (current; replaced by a Node job if D-43 is Decided, see
+3. Godot job (current; replaced by a Node job at the D-43 cutover, see
    `phaser-migration-plan.md`): headless import plus `game/tests/run_tests.gd` — active in
    `.github/workflows/game.yml` since the game scaffold. It pins Godot 4.7.2 and
    downloads it in CI. Export only on tags if CI time becomes a problem.

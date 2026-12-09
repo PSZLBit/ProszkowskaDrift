@@ -226,7 +226,7 @@ heartbeat check are documented in `server/README.md` and summarized in
 
 ## Godot Tests
 
-This is the current suite for the Godot client. If D-43 is Decided, it is
+This is the current suite for the Godot client. Per D-43 (Decided), it is
 replaced at cutover by the Vitest plan in the Planned Game Tests section below.
 
 The game scaffold uses a small headless GDScript runner
@@ -816,10 +816,9 @@ tablet model, and whether it reproduces on hardware.
 Use fake tokens, fake slot labels, and no real names. Do not commit logs or
 screenshots containing personal data. Session test data is ephemeral.
 
-## Planned Game Tests (D-43, Draft)
+## Planned Game Tests (D-43, Decided)
 
-Applies only if D-43 is Decided. Until then, the Godot tests above are the
-current gate. The full migration plan and parity table are in
+Applies at cutover (P8). Until then, the Godot tests above are the current gate. The full migration plan and parity table are in
 [`phaser-migration-plan.md`](phaser-migration-plan.md).
 
 Automated (after the scaffold, phase P2):
