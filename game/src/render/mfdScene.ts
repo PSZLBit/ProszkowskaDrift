@@ -97,9 +97,7 @@ export class MfdScene extends Phaser.Scene {
     const samples = new Map<number, CarSample>();
     for (const [slot, entry] of this.cars) {
       const result = entry.car.step(dt, this.inputFor(slot), ENVIRONMENT_RECTS);
-      if (result.collisionStarted) {
-        controller.handleCollision(slot);
-      }
+      controller.handleCarStep(slot, result);
       entry.view.setPosition(entry.car.position.x, entry.car.position.y);
       entry.view.setRotation(entry.car.rotation);
       samples.set(slot, {
@@ -269,7 +267,8 @@ export class MfdScene extends Phaser.Scene {
       this.statusText?.setText(controller.isDebugDrive() ? 'Debug round: arrows drive P1 · F12 stops' : 'No server · F12 starts a debug round');
     } else {
       const link = connection.isConnected() ? 'connected' : 'disconnected';
-      this.statusText?.setText(`Server ${link} · phase ${connection.phase()}`);
+      // The round phase, not the connection's: the connection's phase is not updated when the round ends locally.
+      this.statusText?.setText(`Server ${link} · phase ${controller.phase}`);
     }
   }
 }

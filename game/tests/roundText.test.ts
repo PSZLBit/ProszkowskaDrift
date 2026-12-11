@@ -19,8 +19,14 @@ describe('formatRemaining (MM:SS truncation)', () => {
 
 describe('formatBoardRow', () => {
   it('shows slot, score, status, and hits', () => {
-    expect(formatBoardRow({ slot: 1, score: 120.9, status: 'Parked', hits: 1 })).toBe('P1   120   Parked   1 hit');
-    expect(formatBoardRow({ slot: 2, score: 0, status: 'A-02', hits: 3 })).toBe('P2   0   A-02   3 hits');
+    expect(formatBoardRow({ slot: 1, score: 120.9, status: 'Parked', hits: 1 })).toBe('P1   120   Parked       1 hit');
+    expect(formatBoardRow({ slot: 2, score: 0, status: 'A-02', hits: 3 })).toBe('P2   0   A-02         3 hits');
+  });
+
+  it('pads the status to 10 characters, as hud.gd %-10s does, so the columns line up', () => {
+    const short = formatBoardRow({ slot: 1, score: 0, status: 'A-02', hits: 0 });
+    const long = formatBoardRow({ slot: 2, score: 0, status: 'Parked', hits: 0 });
+    expect(short.indexOf('0 hits')).toBe(long.indexOf('0 hits'));
   });
 });
 
