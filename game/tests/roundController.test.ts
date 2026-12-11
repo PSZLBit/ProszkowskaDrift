@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hostKeyCommand, RoundController } from '../src/round/roundController';
 import type { CarSample } from '../src/tasks/taskManager';
 import { rectCenter } from '../src/geometry/geometry';
+import { DEFAULT_ROUND_LENGTH_MS } from '../src/round/roundClock';
 
 interface Sent {
   type: string;
@@ -275,14 +276,76 @@ describe('scoreboard', () => {
 });
 
 describe('connection loss', () => {
-  it('treats every slot as left and marks its task as reconnecting', () => {
+  it('returns to attract and clears the round, as the server does', () => {
     const h = harness();
     h.c.slotJoined(1);
     h.c.slotJoined(2);
-    h.c.hostCommand('start', 0, 1);
+    h.c.hostCommand('start', 0, 5);
     h.c.connectionLost();
+    expect(h.c.phase).toBe('attract');
+    expect(h.c.roundId).toBe(0);
     expect(h.c.activeSlots()).toEqual([]);
-    expect(h.c.boardRows().every((r) => r.status === 'Reconnecting')).toBe(true);
+    expect(h.c.tasks.taskCount()).toBe(0);
+    expect(h.c.boardRows()).toEqual([]);
+    expect(h.c.remainingMs()).toBe(DEFAULT_ROUND_LENGTH_MS);
+  });
+
+  it('does not send stale results when the old clock would have expired', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 5);
+    h.c.connectionLost();
+    h.sent.length = 0;
+    h.c.update(DEFAULT_ROUND_LENGTH_MS / 1000 + 1, new Map());
+    expect(h.sent.filter((m) => m.type === 'round_result' || m.type === 'phase')).toEqual([]);
+    expect(h.c.phase).toBe('attract');
+  });
+
+  it('accepts a new round after the server reconnects', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 5);
+    h.c.connectionLost();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 7);
+    expect(h.c.phase).toBe('playing');
+    expect(h.c.roundId).toBe(7);
+    expect(h.c.tasks.taskCount()).toBe(1);
+  });
+
+  it('keeps an ended session ended, as the server does', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 5);
+    h.c.hostCommand('end', 0, 5);
+    h.c.connectionLost();
+    expect(h.c.phase).toBe('ended');
+  });
+});
+
+describe('car collisions', () => {
+  it('counts a fast bump hit as one collision', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.handleCarStep(1, { collisionStarted: false, bumpHit: true });
+    expect(h.c.tasks.getTask(1)?.collisions).toBe(1);
+  });
+
+  it('counts a contact and a bump in the same frame as two collisions', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.handleCarStep(1, { collisionStarted: true, bumpHit: true });
+    expect(h.c.tasks.getTask(1)?.collisions).toBe(2);
+  });
+
+  it('counts nothing when the step has no hit', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.handleCarStep(1, { collisionStarted: false, bumpHit: false });
+    expect(h.c.tasks.getTask(1)?.collisions).toBe(0);
   });
 });
 
