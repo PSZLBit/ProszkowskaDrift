@@ -45,6 +45,12 @@ function startGame(): void {
 
   const scene = new MfdScene({ connection, controller });
   new Phaser.Game(gameConfig(scene, 'app'));
+
+  // Read-only view for the browser smoke test (tests/e2e). It exposes no controls.
+  window.__pdSmoke = {
+    phase: () => controller.phase,
+    carCount: () => scene.carCount(),
+  };
 }
 
 startGame();
