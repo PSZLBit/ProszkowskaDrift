@@ -95,11 +95,11 @@ optional Go supervisor, PR #59 / D-37; server restart and launcher remain
 S0-07), assign tasks, score, implement late join, or provide a production
 controller UI. Those remain later sprint items.
 
-## Planned Game Client Change (D-43, Draft)
+## Planned Game Client Change (D-43, Decided)
 
-The game client may move from Godot 4 to Phaser 3 + TypeScript in a fullscreen
-browser page (ADR-0005). Until D-43 is Decided and the migration lands, the
-sections below describe the Godot client. Under the proposal, the server's
+The team decided to move the game client from Godot 4 to Phaser 3 + TypeScript
+in a fullscreen browser page (ADR-0005). Until the migration cutover (P8) lands,
+the sections below describe the implemented Godot client. Under the decision, the server's
 supervisor (D-37) starts and watches the chosen host shell instead of Godot, and
 the bundle is served by Go or a separate static server (open item). The WebSocket
 protocol, slot rules, and server authority do not change. Migration phases and

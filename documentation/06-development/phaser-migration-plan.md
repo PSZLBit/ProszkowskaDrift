@@ -1,11 +1,11 @@
 # Phaser Migration Plan
 
-Status: Draft
-Last updated: 2026-12-09
+Status: Decided
+Last updated: 2026-12-11
 
-This plan executes the proposal in
+This plan executes the decision in
 [ADR-0005](../05-architecture-decisions/adr-0005-phaser-game-client.md)
-(D-43). It is `Draft`. Until D-43 is `Decided`, the implemented game is the
+(D-43, Decided 2026-12-09). Until the cutover (P8), the implemented game is the
 Godot 4 project in `game/`, and the rest of the documentation describes it.
 
 Scope: the game client only (`game/`). Unchanged: `server/` (Go),
@@ -34,14 +34,54 @@ Non-goals:
 Each phase has an exit criterion. A phase that fails its criterion stops the
 migration and is recorded in the decision log.
 
-### P0 — Documentation and decision (this change)
+**Progress (2026-12-09, branch `feat/game-phaser-scaffold`):** P2 scaffold
+(Vite, strict TypeScript, Vitest) is in `game/`. P3 pure logic is ported with
+tests: round clock, slot input store, MFD score model, protocol parsing and
+validation, parking detector, task assignment, and task manager (84 tests).
+Still open in P3: the pure-logic test list in the parity table is not complete
+(map layout and markers beyond the spot data, round lifecycle, HUD formatting).
 
-- ADR-0005 and this plan as `Draft`; D-43 entry in the decision log; Godot
-  references marked as current or proposed.
-- **Exit:** the team has read ADR-0005 and agrees to run the spike. Owner and
-  start date recorded in the decision log.
+P4 (network connection) is ported: handshake, heartbeat, reconnect with backoff,
+fatal errors, per-slot input, and host commands, with 25 unit tests. A gated
+integration test (`PD_SERVER_INTEGRATION=1`) passes against the Go server with
+four fake controllers: join, start, input, pause, resume, reset, and kick. The
+round orchestration that Godot's `server_input.gd` also does (task manager,
+scores, board, clock, early finish) moves to P6 and is not yet ported.
 
-### P1 — Spike (D-18, up to one week)
+P5 (map, render, and car) is ported in code, with primitive art: the car model
+(throttle, brake, coast, steering, speed bumps D-41, wall and planter contact
+with per-axis slide) and the MFD layout are unit-tested (137 tests in total), and
+the Phaser scene draws the map and four cars. Car physics is decided by D-45. Verified
+by hand in the browser: the map renders, and P1 drives north from its spawn and
+stops at the wall. Not yet verified: speed-bump behavior on screen, handling
+parity with Godot (playtest, P7), the purchased tileset swap (D-35), and the
+laptop/TV checks.
+
+P6 (round lifecycle and HUD) is ported in code: `RoundController` handles start,
+pause, resume, reset, end, kick, early finish, expiry, connection loss, and the
+F12 debug round, and it sends task_result and round_result. The HUD (D-46) shows
+the timer, state line, scoreboard, results panel, and notices, and the host keys
+Enter, P, and R send host requests. Unit tests cover the lifecycle (182 unit tests
+in total; the 6 integration tests run with `PD_SERVER_INTEGRATION=1`). Checked by
+hand: F12 starts a round and the HUD shows it. Not yet checked: a full round with
+four real controllers against the Go server, the results panel on screen, and the
+disconnect behavior with the real server. Connection loss returns the round to
+attract, as the Go server and the Godot client do: the clock stops, the scores and
+tasks are cleared, and no results are sent for the old round. The Godot client
+remains the implemented game until P7 and P8.
+
+### P0 — Documentation and decision (done 2026-12-09)
+
+- ADR-0005 and this plan are `Decided`; D-43 entry in the decision log; Godot
+  references marked as current until cutover.
+- **Exit:** met. The team decided on 2026-12-09 (D-43). Owner and start date for
+  the P1 spike are still to be recorded in the decision log.
+
+### P1 — Spike (waived by D-44)
+
+Waived 2026-12-09: the team starts MVP implementation directly at P2. The steps
+below are kept as the original plan; the measurements they describe are taken at
+P7 and in the target-laptop checks.
 
 - Branch `spike/phaser-car-physics`, throwaway. Four cars on the MFD map in
   Phaser, one car physics approach, a fullscreen page, and input from the
@@ -49,16 +89,18 @@ migration and is recorded in the decision log.
 - Measure render (FPS p50/p95, worst frame), input-to-visible latency, handling
   parity against `game/scripts/car.gd`, and kiosk behavior. Record results in
   the decision log, with the physics choice and the host shell choice.
-- **Exit:** every measurement in ADR-0005's spike gate is recorded. Pass → D-43
-  moves to `Decided`; fail → superseded or abandoned, Godot stays.
+- **Exit:** every measurement in ADR-0005's spike gate is recorded. Pass → P2
+  starts; fail → a new dated D-43 entry (abandon or change the plan), Godot stays.
 
-### P2 — Scaffold (after D-43 is Decided)
+### P2 — Scaffold (starts now, D-44)
 
 - `game/` as a Vite + TypeScript project with strict mode, Vitest, and Playwright
   smoke. A Node CI job runs next to the Godot job.
 - Tooling versions pinned and recorded in `tooling-plan.md`.
 - **Exit:** type check, unit tests (empty suite passes), build, and a Playwright
-  "page loads" smoke run in CI.
+  "page loads" smoke run in CI. Status (2026-12-11): the Node job and the smoke
+  (page loads, four cars, F12 round, no console errors) are in place; the screenshot
+  comparison is still open.
 
 ### P3 — Pure logic, test-first
 
@@ -131,8 +173,8 @@ Port the pure modules first. Write the Vitest test before the implementation
   and serving approach.
 - Update every document in the list below in the same change.
 - **Exit:** CI is green without Godot; the supervisor starts and restarts the
-  new host; D-43 is `Decided`; ADR-0005 is `Decided`; ADR-0001 has a dated note
-  that its game-client part is superseded.
+  new host; D-43 is `Implemented`; ADR-0005 is `Implemented`; ADR-0001 has a
+  dated note that its game-client part is superseded.
 
 ## Module Map (GDScript → TypeScript, proposed)
 
@@ -144,8 +186,8 @@ as of 2026-12-09.
 | `scripts/server_input.gd` | 935 | `src/net/serverInput.ts` | WebSocket client, heartbeat, reconnect, token. Largest port. |
 | `scripts/score_model.gd` | 263 | `src/scoring/scoreModel.ts` | Keep the MFD formula unchanged. |
 | `scripts/task_manager.gd` | 224 | `src/tasks/taskManager.ts` | Auto-skip and exclusive assignment. |
-| `scripts/hud.gd` | 175 | `src/ui/hud.ts` | Phaser text or a DOM overlay; decided in P6. |
-| `scripts/car.gd` | 167 | `src/sim/car.ts` | Physics approach from the spike. |
+| `scripts/hud.gd` | 175 | `src/ui/roundText.ts` (text rules); HUD objects in `src/render/mfdScene.ts` | Phaser text objects (D-46). |
+| `scripts/car.gd` | 167 | `src/sim/car.ts` | Custom arcade model with SAT overlap (D-45). |
 | `scripts/game_protocol.gd` | 163 | `src/protocol/messages.ts` | Same error classes; fixtures shared with Go tests. |
 | `scripts/mfd_tilemap.gd` | 158 | `src/render/mfdTilemap.ts` | Phaser tilemap from the layout. |
 | `scripts/mfd_map.gd` | 117 | `src/map/mfdMap.ts` | Layout, spots, spawns, bumps (D-38, D-41). |
@@ -170,15 +212,15 @@ Every row must have a Vitest test before the Godot counterpart is removed.
 | Protocol envelope, version, payload, fatal errors | `protocol.test.ts` | `game_hello`, `config` validation |
 | Slot-keyed input, timeouts, sequence reset | `slotInputStore.test.ts` | per-slot timeout |
 | Car throttle, brake, coast, steering | `car.test.ts` | handling parity (spike gate) |
-| Map layout and markers | `mfdMap.test.ts` | 40×22 layout, four spawns, four bays |
+| Map layout and markers | `mfdLayout.test.ts` | 40×22 layout, four spawns, four bays |
 | Round clock | `roundClock.test.ts` | phase transitions, expiry |
 | Score model | `scoreModel.test.ts` | worked examples, tie order |
 | Task assignment and manager | `taskManager.test.ts` | exclusive rotation, auto-skip |
 | Parking detection | `parkingDetector.test.ts` | D-42 hold and margins |
-| HUD formatting and stale results | `hud.test.ts` | timer format, results on expiry |
-| Round lifecycle | `roundLifecycle.test.ts` | start/park/reset/expiry/disconnect |
+| HUD text formats | `roundText.test.ts` | timer format, board and result rows |
+| Round lifecycle | `roundController.test.ts` | start/park/reset/expiry/connection loss |
 | Art swap with missing pack | `artSwap.test.ts` | placeholders remain when pack absent |
-| Local quit / host keys | `hostKeys.test.ts` | key repeat and release ignored |
+| Host keys | `roundController.test.ts` | `hostKeyCommand` mapping; key repeat is checked by hand in the scene |
 
 ## Checks Added by This Plan
 
@@ -214,7 +256,7 @@ Every item below is either updated in the cutover change or explicitly left
 as a historical record (for example, the Godot-era entries in the decision log
 and sprint reviews stay as history).
 
-- `05-architecture-decisions/decision-log.md`: D-43 → Decided; open items closed.
+- `05-architecture-decisions/decision-log.md`: D-43 → Implemented; open items closed.
 - `05-architecture-decisions/adr-0001-mvp-architecture.md`: dated note on the
   game-client part.
 - `05-architecture-decisions/tech-stack-options.md`: section 6 updated.
@@ -242,7 +284,6 @@ Also listed in the open register in `decision-log.md`:
 
 - Host shell: kiosk browser or Electron.
 - Serving the bundle: Go static handler or separate server; supervisor impact.
-- Car physics approach.
 - Tooling pins (Node, TypeScript, Vite, Vitest, Playwright).
 - Map authoring tool (Tiled JSON or code-only).
 - Delivery date after the 2026-11-24 festival entry in D-31.

@@ -1,7 +1,7 @@
 # Documentation — Source of Truth
 
 Status: Decided
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 ![Proszkowska Drift banner](assets/banner.png)
 
@@ -69,8 +69,8 @@ Superseded decisions stay in the log. Do not delete history.
 ## Current Decisions at a Glance
 
 - Game: top-down 2D parking time attack (D-19).
-- Stack: Go server + Godot 4 game + minimal Kotlin controller (D-22). Proposed
-  game-client change to Phaser 3 + TypeScript: D-43, [ADR-0005](05-architecture-decisions/adr-0005-phaser-game-client.md) (Draft); plan in
+- Stack: Go server + Godot 4 game + minimal Kotlin controller (D-22). Game-client
+  change to Phaser 3 + TypeScript: D-43 (Decided 2026-12-09), [ADR-0005](05-architecture-decisions/adr-0005-phaser-game-client.md); plan in
   [`phaser-migration-plan.md`](06-development/phaser-migration-plan.md).
 - Controller: Android 4.4.2, API 19, no Compose/OkHttp 4, AndroidX only if
   proven compatible (D-20).

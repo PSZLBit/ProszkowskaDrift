@@ -1,7 +1,7 @@
 # Tech Stack Options — Analysis and Outcome
 
 Status: Draft
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 This file preserves the analysis that led to D-22 and ADR-0001. The decision is
 recorded there; the options below are context, not open choices.
@@ -140,11 +140,11 @@ Local-only MVP: no cloud host, no container orchestrator.
 
 ## 6. Game client revision (2026-12-09, D-43)
 
-Status of this section: Draft. It records the comparison behind
-[ADR-0005](adr-0005-phaser-game-client.md). The Godot choice in sections 1–5
-stays the implemented decision until D-43 is Decided.
+Status of this section: Decided (team decision 2026-12-09, D-43). It records the
+comparison behind [ADR-0005](adr-0005-phaser-game-client.md). The Godot choice in
+sections 1–5 remains the implemented client until the migration cutover (P8).
 
-| Criterion | Godot 4 (GDScript), current | Phaser 3 + TypeScript (proposed) | Unity (C#) |
+| Criterion | Godot 4 (GDScript), current | Phaser 3 + TypeScript (decided) | Unity (C#) |
 |---|---|---|---|
 | Agent feedback loop (headless check, test, build) | `--import` step, headless tests, editor-driven parts | `tsc`, Vitest, Vite build, Playwright screenshots | Editor or batch mode; slower |
 | Language training signal and static checks | Lower; GDScript typing is partial | High; strict TypeScript | High; C# typing |
@@ -154,6 +154,6 @@ stays the implemented decision until D-43 is Decided.
 | Festival runtime | Godot export on the laptop | Fullscreen browser page (host shell open) | Build on the laptop; heavy install |
 | Team fit | Known to the current code | TypeScript skill assumed; confirm | Not evaluated |
 
-Selected for the proposal: Phaser 3 + TypeScript, subject to the spike gate in
-ADR-0005. Rejected: Unity (editor-centred, heavy runtime for a festival kiosk)
+Selected and Decided (D-43): Phaser 3 + TypeScript. The spike in ADR-0005 is
+waived (D-44): the scaffold (P2) started directly, and the parity gate gates cutover (P8). Rejected: Unity (editor-centred, heavy runtime for a festival kiosk)
 and Rust engines (excluded by the working guidelines).

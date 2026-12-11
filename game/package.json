@@ -1,0 +1,24 @@
+{
+  "name": "proszkowska-drift-game",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Game client for Proszkowska Drift (Phaser 3 + TypeScript, D-43).",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "3.2.7"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  }
+}

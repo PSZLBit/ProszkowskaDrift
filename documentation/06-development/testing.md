@@ -1,7 +1,7 @@
 # Testing Strategy
 
 Status: Draft
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 The test-plan update is tracked in issue #17. The controller WebSocket client is
 promoted after cleanup (D-35) and covered by host-JVM fake-server tests and a
@@ -226,7 +226,7 @@ heartbeat check are documented in `server/README.md` and summarized in
 
 ## Godot Tests
 
-This is the current suite for the Godot client. If D-43 is Decided, it is
+This is the current suite for the Godot client. Per D-43 (Decided), it is
 replaced at cutover by the Vitest plan in the Planned Game Tests section below.
 
 The game scaffold uses a small headless GDScript runner
@@ -816,20 +816,51 @@ tablet model, and whether it reproduces on hardware.
 Use fake tokens, fake slot labels, and no real names. Do not commit logs or
 screenshots containing personal data. Session test data is ephemeral.
 
-## Planned Game Tests (D-43, Draft)
+## Planned Game Tests (D-43, Decided)
 
-Applies only if D-43 is Decided. Until then, the Godot tests above are the
-current gate. The full migration plan and parity table are in
+Applies at cutover (P8). Until then, the Godot tests above are the current gate. The full migration plan and parity table are in
 [`phaser-migration-plan.md`](phaser-migration-plan.md).
 
 Automated (after the scaffold, phase P2):
 
+Commands (run from the repository root; the scaffold is in `game/`):
+
+```powershell
+npm --prefix game ci
+npm --prefix game run typecheck
+npm --prefix game test
+npm --prefix game run build
+```
+
+Status (2026-12-11): the scaffold, the pure logic, the server connection, and
+the P5 car model, MFD layout, and the P6 round controller are in place with
+Vitest tests (182 unit tests; 6 integration tests run with `PD_SERVER_INTEGRATION=1`): round clock, slot input store, MFD score model,
+protocol parsing and validation, parking detector, task assignment, task manager,
+server connection, car model, wall collision, map layout, round lifecycle (start,
+pause with time excluded, reset, end, kick, early finish, expiry, connection
+loss, F12 debug round, host keys), and HUD text formats. The Playwright smoke (`game/tests/e2e`) checks that the page loads, four cars
+render, F12 starts a round, and no console errors are logged; it runs in CI. The
+screenshot comparison is not yet added. The
+render scene has no automated test yet; it was checked by hand in the browser
+(`game/` dev server, P1 drives with the arrow keys and stops at the north wall).
+
+Integration against the Go server (P4 exit), skipped by default:
+
+```powershell
+$env:PD_SERVER_INTEGRATION = "1"
+npm --prefix game test
+Remove-Item Env:PD_SERVER_INTEGRATION
+```
+
+It builds `server/cmd/server` and `server/cmd/fakecontroller` with Go, then runs
+handshake, four joins, start, input, pause, resume, reset, and kick (6 tests).
+
 - Type check: `tsc --noEmit` with strict mode.
 - Unit tests: Vitest for pure logic (protocol, input store, round clock, score
   model, task logic, parking detector), written test-first.
-- Browser smoke: Playwright loads the page, checks four cars render, reports no
-  console errors, and compares one screenshot with a reference made from
-  placeholders only.
+- Browser smoke: Playwright loads the page, checks four cars render, starts the
+  F12 round, and reports no console errors (automated, in CI). A screenshot
+  comparison with a reference made from placeholders only is not yet added.
 
 Manual, recorded with date, browser version, laptop OS, and commit:
 
