@@ -88,6 +88,11 @@ export class MfdScene extends Phaser.Scene {
     };
   }
 
+  /** Number of cars drawn on the map (one per slot). Read by the browser smoke test. */
+  carCount(): number {
+    return this.cars.size;
+  }
+
   override update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs, 100) / 1000;
     const controller = this.options.controller;
