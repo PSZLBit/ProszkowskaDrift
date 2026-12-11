@@ -1,7 +1,7 @@
 # Phaser Migration Plan
 
 Status: Decided
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 This plan executes the decision in
 [ADR-0005](../05-architecture-decisions/adr-0005-phaser-game-client.md)
@@ -61,13 +61,14 @@ P6 (round lifecycle and HUD) is ported in code: `RoundController` handles start,
 pause, resume, reset, end, kick, early finish, expiry, connection loss, and the
 F12 debug round, and it sends task_result and round_result. The HUD (D-46) shows
 the timer, state line, scoreboard, results panel, and notices, and the host keys
-Enter, P, and R send host requests. Unit tests cover the lifecycle (169 tests in
-total). Checked by hand: F12 starts a round and the HUD shows it. Not yet checked:
-a full round with four real controllers against the Go server, the results panel
-on screen, and the disconnect behavior with the server. Open: while the connection
-is lost, the round clock keeps counting down on the client until the server
-pauses or ends the round. The Godot client remains the implemented game until P7
-and P8.
+Enter, P, and R send host requests. Unit tests cover the lifecycle (182 unit tests
+in total; the 6 integration tests run with `PD_SERVER_INTEGRATION=1`). Checked by
+hand: F12 starts a round and the HUD shows it. Not yet checked: a full round with
+four real controllers against the Go server, the results panel on screen, and the
+disconnect behavior with the real server. Connection loss returns the round to
+attract, as the Go server and the Godot client do: the clock stops, the scores and
+tasks are cleared, and no results are sent for the old round. The Godot client
+remains the implemented game until P7 and P8.
 
 ### P0 — Documentation and decision (done 2026-12-09)
 
@@ -183,8 +184,8 @@ as of 2026-12-09.
 | `scripts/server_input.gd` | 935 | `src/net/serverInput.ts` | WebSocket client, heartbeat, reconnect, token. Largest port. |
 | `scripts/score_model.gd` | 263 | `src/scoring/scoreModel.ts` | Keep the MFD formula unchanged. |
 | `scripts/task_manager.gd` | 224 | `src/tasks/taskManager.ts` | Auto-skip and exclusive assignment. |
-| `scripts/hud.gd` | 175 | `src/ui/hud.ts` | Phaser text or a DOM overlay; decided in P6. |
-| `scripts/car.gd` | 167 | `src/sim/car.ts` | Physics approach from the spike. |
+| `scripts/hud.gd` | 175 | `src/ui/roundText.ts` (text rules); HUD objects in `src/render/mfdScene.ts` | Phaser text objects (D-46). |
+| `scripts/car.gd` | 167 | `src/sim/car.ts` | Custom arcade model with SAT overlap (D-45). |
 | `scripts/game_protocol.gd` | 163 | `src/protocol/messages.ts` | Same error classes; fixtures shared with Go tests. |
 | `scripts/mfd_tilemap.gd` | 158 | `src/render/mfdTilemap.ts` | Phaser tilemap from the layout. |
 | `scripts/mfd_map.gd` | 117 | `src/map/mfdMap.ts` | Layout, spots, spawns, bumps (D-38, D-41). |
@@ -209,15 +210,15 @@ Every row must have a Vitest test before the Godot counterpart is removed.
 | Protocol envelope, version, payload, fatal errors | `protocol.test.ts` | `game_hello`, `config` validation |
 | Slot-keyed input, timeouts, sequence reset | `slotInputStore.test.ts` | per-slot timeout |
 | Car throttle, brake, coast, steering | `car.test.ts` | handling parity (spike gate) |
-| Map layout and markers | `mfdMap.test.ts` | 40×22 layout, four spawns, four bays |
+| Map layout and markers | `mfdLayout.test.ts` | 40×22 layout, four spawns, four bays |
 | Round clock | `roundClock.test.ts` | phase transitions, expiry |
 | Score model | `scoreModel.test.ts` | worked examples, tie order |
 | Task assignment and manager | `taskManager.test.ts` | exclusive rotation, auto-skip |
 | Parking detection | `parkingDetector.test.ts` | D-42 hold and margins |
-| HUD formatting and stale results | `hud.test.ts` | timer format, results on expiry |
-| Round lifecycle | `roundLifecycle.test.ts` | start/park/reset/expiry/disconnect |
+| HUD text formats | `roundText.test.ts` | timer format, board and result rows |
+| Round lifecycle | `roundController.test.ts` | start/park/reset/expiry/connection loss |
 | Art swap with missing pack | `artSwap.test.ts` | placeholders remain when pack absent |
-| Local quit / host keys | `hostKeys.test.ts` | key repeat and release ignored |
+| Host keys | `roundController.test.ts` | `hostKeyCommand` mapping; key repeat is checked by hand in the scene |
 
 ## Checks Added by This Plan
 
@@ -281,7 +282,6 @@ Also listed in the open register in `decision-log.md`:
 
 - Host shell: kiosk browser or Electron.
 - Serving the bundle: Go static handler or separate server; supervisor impact.
-- Car physics approach.
 - Tooling pins (Node, TypeScript, Vite, Vitest, Playwright).
 - Map authoring tool (Tiled JSON or code-only).
 - Delivery date after the 2026-11-24 festival entry in D-31.

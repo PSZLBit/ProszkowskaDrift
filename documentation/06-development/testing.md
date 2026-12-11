@@ -1,7 +1,7 @@
 # Testing Strategy
 
 Status: Draft
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 The test-plan update is tracked in issue #17. The controller WebSocket client is
 promoted after cleanup (D-35) and covered by host-JVM fake-server tests and a
@@ -832,9 +832,9 @@ npm --prefix game test
 npm --prefix game run build
 ```
 
-Status (2026-12-09): the scaffold, the pure logic, the server connection, and
+Status (2026-12-11): the scaffold, the pure logic, the server connection, and
 the P5 car model, MFD layout, and the P6 round controller are in place with
-Vitest tests (169 unit tests): round clock, slot input store, MFD score model,
+Vitest tests (182 unit tests; 6 integration tests run with `PD_SERVER_INTEGRATION=1`): round clock, slot input store, MFD score model,
 protocol parsing and validation, parking detector, task assignment, task manager,
 server connection, car model, wall collision, map layout, round lifecycle (start,
 pause with time excluded, reset, end, kick, early finish, expiry, connection
