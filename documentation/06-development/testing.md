@@ -838,7 +838,9 @@ Vitest tests (182 unit tests; 6 integration tests run with `PD_SERVER_INTEGRATIO
 protocol parsing and validation, parking detector, task assignment, task manager,
 server connection, car model, wall collision, map layout, round lifecycle (start,
 pause with time excluded, reset, end, kick, early finish, expiry, connection
-loss, F12 debug round, host keys), and HUD text formats. The Playwright smoke is not yet ported. The
+loss, F12 debug round, host keys), and HUD text formats. The Playwright smoke (`game/tests/e2e`) checks that the page loads, four cars
+render, F12 starts a round, and no console errors are logged; it runs in CI. The
+screenshot comparison is not yet added. The
 render scene has no automated test yet; it was checked by hand in the browser
 (`game/` dev server, P1 drives with the arrow keys and stops at the north wall).
 
@@ -856,9 +858,9 @@ handshake, four joins, start, input, pause, resume, reset, and kick (6 tests).
 - Type check: `tsc --noEmit` with strict mode.
 - Unit tests: Vitest for pure logic (protocol, input store, round clock, score
   model, task logic, parking detector), written test-first.
-- Browser smoke: Playwright loads the page, checks four cars render, reports no
-  console errors, and compares one screenshot with a reference made from
-  placeholders only.
+- Browser smoke: Playwright loads the page, checks four cars render, starts the
+  F12 round, and reports no console errors (automated, in CI). A screenshot
+  comparison with a reference made from placeholders only is not yet added.
 
 Manual, recorded with date, browser version, laptop OS, and commit:
 
