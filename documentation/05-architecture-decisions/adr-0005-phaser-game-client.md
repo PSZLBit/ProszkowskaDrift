@@ -1,7 +1,7 @@
 # ADR-0005: Game Client Moves to Phaser 3 and TypeScript
 
 Status: Decided
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 Date: 2026-12-09
 Owner: Brzana
 
@@ -155,8 +155,8 @@ client. This ADR is then superseded.
   slip; Godot stays the working client until the parity gate passes.
 - **Process:** the change touches the stack, so it needs a dated decision
   (D-43) and this ADR (D-36). D-43 is now Decided, which is the decision AGENTS.md
-  requires for a new game engine. AGENTS.md still names Godot in the MVP stack
-  and is updated at cutover, not before.
+  requires for a new game engine. AGENTS.md already records D-43 and D-44 and
+  the layout; it still names Godot as the implemented client until cutover (P8).
 
 ## Links
 

@@ -1,7 +1,7 @@
 # Tech Stack Options — Analysis and Outcome
 
 Status: Draft
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 This file preserves the analysis that led to D-22 and ADR-0001. The decision is
 recorded there; the options below are context, not open choices.
@@ -154,6 +154,6 @@ sections 1–5 remains the implemented client until the migration cutover (P8).
 | Festival runtime | Godot export on the laptop | Fullscreen browser page (host shell open) | Build on the laptop; heavy install |
 | Team fit | Known to the current code | TypeScript skill assumed; confirm | Not evaluated |
 
-Selected and Decided (D-43): Phaser 3 + TypeScript. The spike gate in ADR-0005
-must pass before the scaffold (P2), and the parity gate before cutover (P8). Rejected: Unity (editor-centred, heavy runtime for a festival kiosk)
+Selected and Decided (D-43): Phaser 3 + TypeScript. The spike in ADR-0005 is
+waived (D-44): the scaffold (P2) started directly, and the parity gate gates cutover (P8). Rejected: Unity (editor-centred, heavy runtime for a festival kiosk)
 and Rust engines (excluded by the working guidelines).
