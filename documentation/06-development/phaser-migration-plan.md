@@ -98,7 +98,9 @@ P7 and in the target-laptop checks.
   smoke. A Node CI job runs next to the Godot job.
 - Tooling versions pinned and recorded in `tooling-plan.md`.
 - **Exit:** type check, unit tests (empty suite passes), build, and a Playwright
-  "page loads" smoke run in CI.
+  "page loads" smoke run in CI. Status (2026-12-11): the Node job and the smoke
+  (page loads, four cars, F12 round, no console errors) are in place; the screenshot
+  comparison is still open.
 
 ### P3 — Pure logic, test-first
 
