@@ -1,7 +1,7 @@
 # Delivery Roadmap
 
 Status: Decided
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 
 Festival: Tuesday 2026-11-24, confirmed with the organizers on 2026-10-21.
 Internal festival-ready target: Wednesday 2026-11-18. The days from 2026-11-19
@@ -215,10 +215,11 @@ exit criteria, and risks are in [`sprint-reviews.md`](sprint-reviews.md).
 - Kiosk-like behavior: home, immersive, keep awake, boot start.
 - APK build and install procedure.
 
-### E3 — Game (Godot today; Phaser 3 proposed, D-43)
+### E3 — Game (Godot today; Phaser 3, D-43)
 
-Proposed (D-43, Draft): the client may move to Phaser 3 + TypeScript after a spike
-(see `phaser-migration-plan.md`, phases P0–P8). The scope of the items below does
+Decided (D-43, 2026-12-09): the client moves to Phaser 3 + TypeScript. The spike
+is waived (D-44), and the parity gate gates the cutover (see
+`phaser-migration-plan.md`, phases P0–P8). The scope of the items below does
 not change.
 
 - Project scaffold and fullscreen display.

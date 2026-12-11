@@ -9,8 +9,9 @@ complete a sequence of parking tasks in three-minute rounds and score points for
 speed, precision, and clean driving. No accounts, no internet play, no personal
 data. Drift and racing are post-MVP.
 
-Monorepo layout (D-07): `server/` (Go), `game/` (Godot 4),
-`controller-android/` (minimal Kotlin, API 19), `documentation/`.
+Monorepo layout (D-07): `server/` (Go), `game/` (TypeScript + Phaser 3 per
+D-43; Godot 4 until the D-43 cutover), `controller-android/` (minimal Kotlin,
+API 19), `documentation/`.
 
 ## Current Decisions
 
@@ -21,8 +22,9 @@ Monorepo layout (D-07): `server/` (Go), `game/` (Godot 4),
   compatibility is a Sprint 0 gate, with a minimal Java app as fallback.
 - D-21: fixed tablets auto-connect to a configured server and reclaim slots with
   a random device token; QR/manual address is only a setup fallback.
-- D-22: Go server + Godot 4 game + minimal Kotlin controller; WebSocket + JSON;
+- D-22: Go server + game client + minimal Kotlin controller; WebSocket + JSON;
   server owns session/input authority, game owns simulation/scoring; in-memory.
+  The game client is changed by D-43 (see below).
 - D-23: 60 FPS display, 20–30 Hz input, ≤100 ms input-to-visible target.
 - D-24: a disconnected car stops and its slot is reserved; all-disconnected
   pauses; late join is between rounds; game/server crashes restart to `Attract`.
@@ -36,6 +38,13 @@ Monorepo layout (D-07): `server/` (Go), `game/` (Godot 4),
   merging, and opening a PR still require an explicit request.
 - D-30: project docs are published as a read-only MkDocs site on GitHub Pages;
   `documentation/` remains the source of truth.
+- D-43: the game client moves from Godot 4 (GDScript) to Phaser 3 + TypeScript
+  (strict), built with Vite, tested with Vitest and Playwright, run as a
+  fullscreen browser page on the laptop. Godot stays the implemented client
+  until the cutover (migration plan P8); see ADR-0005.
+- D-44: the Phaser spike is waived; MVP implementation of the Phaser client
+  starts directly, gated by the P7 parity gate before cutover and by the
+  target-laptop checks (D-23).
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on the real tablets. Do not hard-code a scheme as final.
 
@@ -144,7 +153,8 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
   hosting platform, or major library. The MVP stack is fixed by D-22 and
   ADR-0001. A change requires a new dated decision/ADR.
 - Do not introduce Rust, Next.js runtime code, a cloud service, or a database
-  into the MVP. Keep the stack to Go, GDScript, and Kotlin.
+  into the MVP. Keep the stack to Go, TypeScript (game client, D-43), and Kotlin.
+  GDScript is only the legacy client until the D-43 cutover.
 - Respect Android 4.4.2 (API 19). Check every Android dependency against API 19;
   prefer no dependency over a risky one. See ADR-0002.
 - The server is authoritative for session actions and input authenticity. The
@@ -160,7 +170,8 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
   panel) without a new decision. Keep the perimeter loop in the map, but do not
   build racing.
 - Use a timeboxed spike (D-18) only to resolve a specific TBD; spike code is
-  throwaway and is not merged as production.
+  throwaway and is not merged as production. The Phaser spike planned in
+  ADR-0005 is waived (D-44).
 - Add or update focused tests for behavior changes. Check the repository for its
   current test and build commands before running verification; report any checks
   that could not be run.
