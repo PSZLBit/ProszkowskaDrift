@@ -162,7 +162,12 @@ export class MfdScene extends Phaser.Scene {
       if (event?.repeat === true) return;
       const command = hostKeyCommand(this.options.controller.phase, key);
       const connection = this.options.connection;
-      // Host keys only reach the server; without a connection they do nothing (Godot parity).
+      // Without a server, Enter only restarts a finished debug round.
+      if (connection === null && command === 'start') {
+        this.options.controller.restartDebugRound();
+        return;
+      }
+      // Otherwise host keys only reach the server; without a connection they do nothing (Godot parity).
       if (command !== null && connection !== null && connection.isConnected()) {
         connection.sendHostRequest(command);
       }
@@ -275,7 +280,7 @@ export class MfdScene extends Phaser.Scene {
     }
 
     if (connection === null) {
-      this.statusText?.setText(controller.isDebugDrive() ? 'Debug round: arrows drive P1 · F12 stops' : 'No server · F12 starts a debug round');
+      this.statusText?.setText(controller.isDebugDrive() ? 'Debug round: arrows drive P1 · Enter restarts after the results · F12 stops' : 'No server · F12 starts a debug round');
     } else {
       const link = connection.isConnected() ? 'connected' : 'disconnected';
       this.statusText?.setText(`Server ${link} · phase ${connection.phase()}`);

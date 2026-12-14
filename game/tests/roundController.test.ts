@@ -433,6 +433,28 @@ describe('debug drive (F12)', () => {
   });
 });
 
+describe('debug round restart (Enter)', () => {
+  it('starts the next debug round from the results with a new round id', () => {
+    const h = harness({ connected: false });
+    h.c.toggleDebugDrive();
+    h.c.update(0.5, parkedCars(h.c, [1]));
+    expect(h.c.phase).toBe('results');
+    expect(h.c.restartDebugRound()).toBe(true);
+    expect(h.c.phase).toBe('playing');
+    expect(h.c.roundId).toBe(2);
+    expect(h.c.tasks.getTask(1)?.state).toBe('assigned');
+    expect(h.c.scores.tasksCompleted(1)).toBe(0);
+  });
+
+  it('does nothing while the debug round is still playing or off', () => {
+    const h = harness({ connected: false });
+    expect(h.c.restartDebugRound()).toBe(false);
+    h.c.toggleDebugDrive();
+    expect(h.c.restartDebugRound()).toBe(false);
+    expect(h.c.roundId).toBe(1);
+  });
+});
+
 describe('host keys (Enter, P, R)', () => {
   it('Enter starts from attract, ready, and results, and resumes when paused', () => {
     expect(hostKeyCommand('attract', 'Enter')).toBe('start');
