@@ -708,7 +708,9 @@ server or controller. Run the game without starting the server and press
 results, and the timer all run locally; server sends are skipped while
 disconnected. Press `F12` again to return to the lobby. `F12` is refused while
 connected, so it can never hijack a real round. Covered by the
-`_test_debug_drive` headless test; not an MFD acceptance path.
+`_test_debug_drive` headless test; not an MFD acceptance path. The Phaser
+client works the same way and also lets `Enter` start the next debug round from
+the results (Vitest: `roundController.test.ts`).
 
 ## CI Plan
 
@@ -834,12 +836,13 @@ npm --prefix game run build
 
 Status (2026-12-14): the scaffold, the pure logic, the server connection, and
 the P5 car model, MFD layout, and the P6 round controller are in place with
-Vitest tests (188 unit tests): round clock, slot input store, MFD score model,
+Vitest tests (196 unit tests): round clock, slot input store, MFD score model,
 protocol parsing and validation, parking detector, task assignment, task manager,
 server connection, car model, wall collision, map layout, round lifecycle (start,
 pause with time excluded, reset, end, kick, early finish, expiry, connection
 loss abandoning the round, mid-round join, collisions ignored outside play,
-F12 debug round, host keys), and HUD text formats. The Playwright smoke is not yet ported. The
+completion time on the round clock, car presence, F12 debug round and its Enter
+restart, host keys), and HUD text formats. The Playwright smoke is not yet ported. The
 render scene has no automated test yet; it was checked by hand in the browser
 (`game/` dev server, P1 drives with the arrow keys and stops at the north wall).
 
@@ -869,5 +872,6 @@ Manual, recorded with date, browser version, laptop OS, and commit:
 | M-P1-02 | Spike latency with four controllers (method of #14) | Input-to-visible ≤100 ms, p50 and p95 recorded |
 | M-P1-03 | Kiosk: fullscreen, no browser UI, host key capture | Host keys reach the server; no tab or address bar visible |
 | M-P6-01 | Cars hold still outside play (F12 debug round, then with the server: pause and results) | A moving car stops at once on pause or when the results show; no hit is added after the results |
+| M-P6-02 | Absent slots with the server: disconnect one tablet mid-round, then kick another | The disconnected car stops at once and is drawn half-faded; the kicked car returns to its spawn and is drawn faded |
 | M-P7-01 | Parity replay on Godot and Phaser | Per-slot task status, collisions, completion order, and scores match, or each difference is explained |
 | M-P7-02 | Reconnect during a round | Slot is reserved and reclaimed; car resumes as in the Godot client |

@@ -172,7 +172,8 @@ Map rules:
   exactly once. A completed task cannot score again if the car leaves and
   re-enters the spot.
 - On completion, record:
-  - completion time in milliseconds from round start;
+  - completion time in milliseconds from round start, measured on the round
+    clock (the same clock as the HUD timer, so paused time is excluded);
   - center offset: Euclidean distance from the car center to the spot center;
   - angle difference: absolute smallest difference between the car heading and
     the spot's preferred facing, 0–180°;
@@ -185,6 +186,11 @@ Map rules:
   ends the round, and its speed is reduced on contact.
 - A disconnected car stops (input timeout or `player_left`); the task stays
   assigned. On reconnect, the same task and timer continue.
+- Cars of slots that are not joined are drawn faded: half opacity for a
+  reserved slot that left mid-round, lower for an empty slot. A kicked slot's
+  car returns to its spawn.
+- After the host ends the session, the state line reads "Session ended. Restart
+  the server", because the server rejects any start after a session end.
 - No completion is detected while paused or in results.
 - Outside `Playing` (paused, results, lobby) the cars hold still and
   environment hits are not counted, so the results cannot change after the
