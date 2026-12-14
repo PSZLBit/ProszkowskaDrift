@@ -236,6 +236,9 @@ export class RoundController {
             if (joined) status = task.spotLabel;
           }
           if (status === '' && !joined) status = 'Reconnecting';
+          // Late join is between rounds (D-24): a slot that joined mid-round has
+          // no task and plays from the next start.
+          if (task === undefined && joined && this.roundInProgress()) status = 'Next round';
         }
         return { slot, score: this.scores.total(slot), status, hits };
       });
@@ -311,15 +314,26 @@ export class RoundController {
     this.checkEarlyFinish();
   }
 
-  /** Ends the round early when at least one slot is joined and all joined slots have parked. */
+  /** A round has started and its results are not cleared yet. */
+  private roundInProgress(): boolean {
+    return this.phase === 'playing' || this.phase === 'paused' || this.phase === 'results';
+  }
+
+  /**
+   * Ends the round early when at least one joined slot has a task and every
+   * joined slot with a task has parked. A slot that joined mid-round has no
+   * task (D-24) and neither blocks nor triggers the early finish.
+   */
   private checkEarlyFinish(): void {
     if (this.phase !== 'playing') return;
-    const slots = this.activeSlots();
-    if (slots.length === 0) return;
-    for (const slot of slots) {
-      if (this.tasks.getTask(slot)?.state !== 'completed') return;
+    let withTask = 0;
+    for (const slot of this.active) {
+      const task = this.tasks.getTask(slot);
+      if (task === undefined) continue;
+      if (task.state !== 'completed') return;
+      withTask += 1;
     }
-    this.endRound();
+    if (withTask > 0) this.endRound();
   }
 
   /** Stops detection, freezes the scores, and publishes the results. */
