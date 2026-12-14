@@ -155,6 +155,35 @@ describe('task completion and early finish', () => {
     expect(h.c.boardRows().find((r) => r.slot === 1)?.hits).toBe(0);
   });
 
+  it('a slot that joins mid-round does not block the early finish', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.slotJoined(2);
+    h.c.update(0.5, parkedCars(h.c, [1]));
+    expect(h.c.phase).toBe('results');
+  });
+
+  it('a mid-round joiner alone does not end the round', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.slotJoined(2);
+    h.c.slotLeft(1);
+    expect(h.c.phase).toBe('playing');
+  });
+
+  it('a mid-round joiner gets a task at the next start', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.slotJoined(2);
+    expect(h.c.tasks.getTask(2)).toBeUndefined();
+    h.c.update(0.5, parkedCars(h.c, [1]));
+    h.c.hostCommand('start', 0, 2);
+    expect(h.c.tasks.getTask(2)).toBeDefined();
+  });
+
   it('round_result lists the winner from completed tasks', () => {
     const h = harness();
     h.c.slotJoined(1);
@@ -278,6 +307,22 @@ describe('scoreboard', () => {
     h.c.hostCommand('start', 0, 1);
     h.c.slotLeft(1);
     expect(h.c.boardRows().find((r) => r.slot === 1)?.status).toBe('Reconnecting');
+  });
+
+  it('shows Next round for a slot that joined mid-round', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.slotJoined(2);
+    expect(h.c.boardRows().find((r) => r.slot === 2)?.status).toBe('Next round');
+    h.c.hostCommand('pause', 0, 1);
+    expect(h.c.boardRows().find((r) => r.slot === 2)?.status).toBe('Next round');
+  });
+
+  it('shows an empty status for a joined slot in the lobby', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    expect(h.c.boardRows().find((r) => r.slot === 1)?.status).toBe('');
   });
 
   it('shows Parked after completion', () => {
