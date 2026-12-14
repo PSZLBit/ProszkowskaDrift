@@ -24,7 +24,6 @@ export interface BoardRow {
 }
 
 export interface RoundControllerOptions {
-  now: () => number;
   /** Sends one message to the server. Returns false when it cannot be sent. */
   send: (type: string, data: Record<string, unknown>) => boolean;
   /** True while a server connection is open; the debug round is refused then. */
@@ -120,12 +119,12 @@ export class RoundController {
         return;
       case 'pause':
         this.phase = 'paused';
-        this.tasks.setRunning(false, this.options.now());
+        this.tasks.setRunning(false, this.roundTimeMs());
         this.clock.pause();
         return;
       case 'resume':
         this.phase = 'playing';
-        this.tasks.setRunning(true, this.options.now());
+        this.tasks.setRunning(true, this.roundTimeMs());
         this.clock.resume();
         return;
       case 'reset':
@@ -161,7 +160,7 @@ export class RoundController {
    */
   update(deltaSec: number, cars: ReadonlyMap<number, CarSample>): void {
     this.clock.tick(deltaSec);
-    this.tasks.updateTasks(deltaSec, cars, this.options.now());
+    this.tasks.updateTasks(deltaSec, cars, this.roundTimeMs());
   }
 
   /**
@@ -267,7 +266,6 @@ export class RoundController {
   }
 
   private startRound(): void {
-    const now = this.options.now();
     this.phase = 'playing';
     const slots = this.activeSlots();
     this.scores.resetRound();
@@ -276,6 +274,7 @@ export class RoundController {
     }
     this.clock.configure(this.roundDurationMs);
     this.clock.start();
+    const now = this.roundTimeMs();
     this.tasks.startRound(slots, this.roundId, this.roundDurationMs, now);
     this.tasks.setRunning(true, now);
     this.options.send('phase', {
@@ -294,7 +293,7 @@ export class RoundController {
   }
 
   private clearRound(): void {
-    this.tasks.setRunning(false, this.options.now());
+    this.tasks.setRunning(false, this.roundTimeMs());
     this.tasks.clearRound();
   }
 
@@ -315,6 +314,15 @@ export class RoundController {
       this.onNotice?.(`P${result.slot} parked!`);
     }
     this.checkEarlyFinish();
+  }
+
+  /**
+   * Round time in ms: how much of the round the clock has run. Task completion
+   * times use it, so they always agree with the HUD timer, exclude paused time,
+   * and do not jump when a slow frame is capped.
+   */
+  private roundTimeMs(): number {
+    return this.clock.roundLengthMs - this.clock.remainingMs;
   }
 
   /** A round has started and its results are not cleared yet. */
@@ -343,7 +351,7 @@ export class RoundController {
   private endRound(): void {
     if (this.phase !== 'playing') return;
     this.phase = 'results';
-    this.tasks.setRunning(false, this.options.now());
+    this.tasks.setRunning(false, this.roundTimeMs());
     this.syncCollisions();
     this.clock.showResults();
     this.options.send('phase', { phase: 'results', roundId: this.roundId, timeLeftMs: 0 });

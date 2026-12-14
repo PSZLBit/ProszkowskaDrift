@@ -11,10 +11,8 @@ interface Sent {
 function harness(options: { connected?: boolean } = {}) {
   const sent: Sent[] = [];
   const notices: string[] = [];
-  const clock = { now: 0 };
   const connected = options.connected ?? true;
   const controller = new RoundController({
-    now: () => clock.now,
     send: (type, data) => {
       sent.push({ type, data });
       return connected;
@@ -26,9 +24,6 @@ function harness(options: { connected?: boolean } = {}) {
     c: controller,
     sent,
     notices,
-    at: (ms: number) => {
-      clock.now = ms;
-    },
   };
 }
 
@@ -210,7 +205,7 @@ describe('task completion and early finish', () => {
     const h = harness();
     h.c.slotJoined(1);
     h.c.hostCommand('start', 0, 1);
-    h.at(4_000);
+    h.c.update(3.5, new Map());
     h.c.update(0.5, parkedCars(h.c, [1]));
     expect(h.c.resultLines()[0]).toMatch(/^1\. P1 {3}\d+ {3}Parked {3}0 hits {3}4\.0 s$/);
   });
@@ -220,15 +215,22 @@ describe('pause, resume, reset, end, kick', () => {
   it('excludes paused time from the completion time', () => {
     const h = harness();
     h.c.slotJoined(1);
-    h.at(0);
     h.c.hostCommand('start', 0, 1);
-    h.at(10_000);
+    h.c.update(10, new Map());
     h.c.hostCommand('pause', 0, 0);
-    h.at(30_000);
     h.c.hostCommand('resume', 0, 0);
-    h.at(31_000);
     h.c.update(0.5, parkedCars(h.c, [1]));
-    expect(h.c.scores.completionTimeMs(1)).toBe(11_000);
+    expect(h.c.scores.completionTimeMs(1)).toBe(10_500);
+  });
+
+  it('measures the completion time on the round clock, not the wall clock', () => {
+    // A frame hitch: seconds of wall time pass, but the capped frame delta is 0.5 s.
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.update(0.5, parkedCars(h.c, [1]));
+    expect(h.c.scores.completionTimeMs(1)).toBe(500);
+    expect(h.c.scores.completionTimeMs(1)).toBe(180_000 - h.c.remainingMs());
   });
 
   it('pausing stops task progress until resume', () => {

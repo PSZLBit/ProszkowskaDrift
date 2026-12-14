@@ -18,7 +18,6 @@ function startGame(): void {
 
   let connection: ServerConnection | null = null;
   const controller = new RoundController({
-    now: () => performance.now(),
     send: (type, data) => connection?.send(type, data) ?? false,
     isConnected: () => connection?.isConnected() ?? false,
   });
