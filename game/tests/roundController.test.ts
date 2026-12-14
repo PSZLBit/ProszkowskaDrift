@@ -131,6 +131,30 @@ describe('task completion and early finish', () => {
     expect(h.c.phase).toBe('results');
   });
 
+  it('collisions after the round ends do not change the results', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.slotJoined(2);
+    h.c.hostCommand('start', 0, 1);
+    h.c.handleCollision(2);
+    h.c.update(0.5, parkedCars(h.c, [1]));
+    h.c.slotLeft(2);
+    expect(h.c.phase).toBe('results');
+    const before = h.c.resultLines();
+    h.c.handleCollision(2);
+    expect(h.c.scores.collisions(2)).toBe(1);
+    expect(h.c.resultLines()).toEqual(before);
+  });
+
+  it('collisions while paused are not counted', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.hostCommand('pause', 0, 1);
+    h.c.handleCollision(1);
+    expect(h.c.boardRows().find((r) => r.slot === 1)?.hits).toBe(0);
+  });
+
   it('round_result lists the winner from completed tasks', () => {
     const h = harness();
     h.c.slotJoined(1);
