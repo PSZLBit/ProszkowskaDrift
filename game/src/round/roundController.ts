@@ -213,6 +213,9 @@ export class RoundController {
         return 'Paused';
       case 'results':
         return 'Round over';
+      case 'ended':
+        // The server rejects every reconnect after a session end.
+        return 'Session ended. Restart the server';
       default:
         return 'Press Enter to start';
     }
