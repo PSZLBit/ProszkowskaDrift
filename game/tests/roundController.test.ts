@@ -341,6 +341,13 @@ describe('scoreboard', () => {
     h.c.hostCommand('start', 0, 1);
     expect(h.c.stateText()).toBe('Drive to your spot');
   });
+
+  it('tells the host to restart the server after the session ends', () => {
+    const h = harness();
+    h.c.hostCommand('end', 0, 0);
+    expect(h.c.stateText()).toBe('Session ended. Restart the server');
+    expect(hostKeyCommand('ended', 'Enter')).toBeNull();
+  });
 });
 
 describe('connection loss', () => {
