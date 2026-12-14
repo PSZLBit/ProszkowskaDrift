@@ -93,11 +93,20 @@ export class RoundController {
     this.checkEarlyFinish();
   }
 
-  /** The server connection dropped: every slot is reserved and its task pauses. */
+  /**
+   * The server connection dropped. The server resets its session to attract
+   * when it loses the game (protocol.md), so the game abandons the round to
+   * match: no task, score, or result survives, and a reconnect re-sends
+   * player_joined for the connected slots. An ended session stays ended.
+   */
   connectionLost(): void {
-    for (const slot of this.activeSlots()) {
-      this.slotLeft(slot);
-    }
+    this.active.clear();
+    if (this.phase === 'ended') return;
+    this.phase = 'attract';
+    this.roundId = 0;
+    this.clearRound();
+    this.clock.reset();
+    this.scores.resetRound();
   }
 
   /** Applies a host command the server has accepted. */

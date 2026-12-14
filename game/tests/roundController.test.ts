@@ -299,14 +299,63 @@ describe('scoreboard', () => {
 });
 
 describe('connection loss', () => {
-  it('treats every slot as left and marks its task as reconnecting', () => {
+  // The server resets the session to attract when the game connection drops
+  // (protocol.md), so the game abandons its round to match.
+  it('abandons a running round and returns to attract', () => {
     const h = harness();
     h.c.slotJoined(1);
     h.c.slotJoined(2);
+    h.c.hostCommand('start', 0, 3);
+    h.c.handleCollision(1);
+    h.c.connectionLost();
+    expect(h.c.phase).toBe('attract');
+    expect(h.c.roundId).toBe(0);
+    expect(h.c.activeSlots()).toEqual([]);
+    expect(h.c.boardRows()).toEqual([]);
+    expect(h.c.tasks.taskCount()).toBe(0);
+    expect(h.c.clock.phase).toBe(0);
+    expect(h.c.remainingMs()).toBe(180_000);
+  });
+
+  it('does not end the round or send results while offline', () => {
+    const h = harness();
+    h.c.slotJoined(1);
     h.c.hostCommand('start', 0, 1);
     h.c.connectionLost();
+    h.sent.length = 0;
+    h.c.update(200, new Map());
+    expect(h.c.phase).toBe('attract');
+    expect(h.sent).toEqual([]);
+  });
+
+  it('a new start after reconnecting runs a fresh round', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.hostCommand('pause', 0, 1);
+    h.c.connectionLost();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    expect(h.c.phase).toBe('playing');
+    expect(h.c.tasks.taskCount()).toBe(1);
+    h.c.update(0.5, parkedCars(h.c, [1]));
+    expect(h.c.phase).toBe('results');
+  });
+
+  it('an ended session stays ended', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('end', 0, 0);
+    h.c.connectionLost();
+    expect(h.c.phase).toBe('ended');
+  });
+
+  it('leaves the lobby as it is when no round was running', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.connectionLost();
+    expect(h.c.phase).toBe('attract');
     expect(h.c.activeSlots()).toEqual([]);
-    expect(h.c.boardRows().every((r) => r.status === 'Reconnecting')).toBe(true);
   });
 });
 
