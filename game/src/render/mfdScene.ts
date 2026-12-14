@@ -118,14 +118,17 @@ export class MfdScene extends Phaser.Scene {
     this.renderHud();
   }
 
-  /** Cars return to their spawn points when a round starts or is reset (not on resume). */
+  /**
+   * Cars return to their spawn points when a round starts, is reset, ends the
+   * session, or is abandoned after a lost connection (not on resume).
+   */
   private respawnOnRoundChange(): void {
     const phase = this.options.controller.phase;
     const previous = this.lastPhase;
     this.lastPhase = phase;
     if (phase === previous) return;
     const starting = phase === 'playing' && previous !== 'paused';
-    if (!starting && phase !== 'ready' && phase !== 'ended') return;
+    if (!starting && phase !== 'ready' && phase !== 'ended' && phase !== 'attract') return;
     for (const [slot, entry] of this.cars) {
       const spawn = SPAWNS[slot];
       if (spawn === undefined) continue;
