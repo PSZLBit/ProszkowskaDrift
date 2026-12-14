@@ -185,6 +185,20 @@ export class RoundController {
     return true;
   }
 
+  /**
+   * Starts the next debug round from the results (Enter in the debug round), so
+   * a tester does not need F12 twice. Returns false outside the debug results.
+   */
+  restartDebugRound(): boolean {
+    if (!this.debugDrive || this.phase !== 'results' || this.options.isConnected()) {
+      return false;
+    }
+    this.debugRoundId += 1;
+    this.roundId = this.debugRoundId;
+    this.startRound();
+    return true;
+  }
+
   isDebugDrive(): boolean {
     return this.debugDrive;
   }
