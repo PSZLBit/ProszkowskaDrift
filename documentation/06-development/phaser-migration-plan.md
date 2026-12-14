@@ -1,7 +1,7 @@
 # Phaser Migration Plan
 
 Status: Decided
-Last updated: 2026-12-09
+Last updated: 2026-12-14
 
 This plan executes the decision in
 [ADR-0005](../05-architecture-decisions/adr-0005-phaser-game-client.md)
@@ -61,12 +61,13 @@ P6 (round lifecycle and HUD) is ported in code: `RoundController` handles start,
 pause, resume, reset, end, kick, early finish, expiry, connection loss, and the
 F12 debug round, and it sends task_result and round_result. The HUD (D-46) shows
 the timer, state line, scoreboard, results panel, and notices, and the host keys
-Enter, P, and R send host requests. Unit tests cover the lifecycle (169 tests in
+Enter, P, and R send host requests. Unit tests cover the lifecycle (188 tests in
 total). Checked by hand: F12 starts a round and the HUD shows it. Not yet checked:
 a full round with four real controllers against the Go server, the results panel
-on screen, and the disconnect behavior with the server. Open: while the connection
-is lost, the round clock keeps counting down on the client until the server
-pauses or ends the round. The Godot client remains the implemented game until P7
+on screen, and the disconnect behavior with the server. Fixed 2026-12-14: a lost
+server connection now abandons the round (the server resets to `attract`),
+cars hold still and hits are not counted outside `playing`, and a slot that
+joins mid-round no longer blocks the early finish. The Godot client remains the implemented game until P7
 and P8.
 
 ### P0 — Documentation and decision (done 2026-12-09)
