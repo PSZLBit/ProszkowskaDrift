@@ -1,7 +1,7 @@
 # Testing Strategy
 
 Status: Draft
-Last updated: 2026-12-09
+Last updated: 2026-12-14
 
 The test-plan update is tracked in issue #17. The controller WebSocket client is
 promoted after cleanup (D-35) and covered by host-JVM fake-server tests and a
@@ -832,13 +832,14 @@ npm --prefix game test
 npm --prefix game run build
 ```
 
-Status (2026-12-09): the scaffold, the pure logic, the server connection, and
+Status (2026-12-14): the scaffold, the pure logic, the server connection, and
 the P5 car model, MFD layout, and the P6 round controller are in place with
-Vitest tests (169 unit tests): round clock, slot input store, MFD score model,
+Vitest tests (188 unit tests): round clock, slot input store, MFD score model,
 protocol parsing and validation, parking detector, task assignment, task manager,
 server connection, car model, wall collision, map layout, round lifecycle (start,
 pause with time excluded, reset, end, kick, early finish, expiry, connection
-loss, F12 debug round, host keys), and HUD text formats. The Playwright smoke is not yet ported. The
+loss abandoning the round, mid-round join, collisions ignored outside play,
+F12 debug round, host keys), and HUD text formats. The Playwright smoke is not yet ported. The
 render scene has no automated test yet; it was checked by hand in the browser
 (`game/` dev server, P1 drives with the arrow keys and stops at the north wall).
 
@@ -867,5 +868,6 @@ Manual, recorded with date, browser version, laptop OS, and commit:
 | M-P1-01 | Spike render: four cars and the MFD map at 1920×1080 fullscreen | p50 and p95 frame time and worst frame recorded; 60 FPS average |
 | M-P1-02 | Spike latency with four controllers (method of #14) | Input-to-visible ≤100 ms, p50 and p95 recorded |
 | M-P1-03 | Kiosk: fullscreen, no browser UI, host key capture | Host keys reach the server; no tab or address bar visible |
+| M-P6-01 | Cars hold still outside play (F12 debug round, then with the server: pause and results) | A moving car stops at once on pause or when the results show; no hit is added after the results |
 | M-P7-01 | Parity replay on Godot and Phaser | Per-slot task status, collisions, completion order, and scores match, or each difference is explained |
 | M-P7-02 | Reconnect during a round | Slot is reserved and reclaimed; car resumes as in the Godot client |
