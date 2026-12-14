@@ -30,6 +30,12 @@ export interface RoundControllerOptions {
   isConnected: () => boolean;
 }
 
+/**
+ * How a slot's car takes part: `driving` for a joined slot, `reserved` for a
+ * slot that left mid-round and keeps its task (D-24), `empty` otherwise.
+ */
+export type CarPresence = 'driving' | 'reserved' | 'empty';
+
 export type HostKeyCommand = 'start' | 'pause' | 'resume' | 'reset';
 
 /**
@@ -210,6 +216,12 @@ export class RoundController {
 
   remainingMs(): number {
     return this.clock.remainingMs;
+  }
+
+  carPresence(slot: number): CarPresence {
+    if (this.active.has(slot)) return 'driving';
+    if (this.tasks.getTask(slot) !== undefined || this.scores.hasPlayer(slot)) return 'reserved';
+    return 'empty';
   }
 
   /** Sorted slots currently joined. */
