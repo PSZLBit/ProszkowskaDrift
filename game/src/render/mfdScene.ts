@@ -22,13 +22,16 @@ import {
   spotRect,
 } from '../map/mfdMap';
 import type { ServerConnection } from '../net/serverConnection';
-import { hostKeyCommand, type RoundController, type BoardRow, type RoundPhase } from '../round/roundController';
+import { hostKeyCommand, type CarPresence, type RoundController, type BoardRow, type RoundPhase } from '../round/roundController';
 import type { CarSample } from '../tasks/taskManager';
 import { formatBoardRow, formatRemaining } from '../ui/roundText';
 import { bayCells, bumpCells, cellKind, MAP_COLS, MAP_ROWS, MAP_OFFSET_Y, TILE, type CellKind } from './mfdLayout';
 
 export const SCREEN_WIDTH = 1920;
 export const SCREEN_HEIGHT = 1080;
+
+/** Car opacity by slot presence: absent cars stay visible but faded. */
+const PRESENCE_ALPHA: Record<CarPresence, number> = { driving: 1, reserved: 0.5, empty: 0.25 };
 
 /** How long a notice such as "P1 parked!" stays on the state line (hud.gd NOTICE_SEC). */
 const NOTICE_MS = 2000;
@@ -53,6 +56,7 @@ export interface MfdSceneOptions {
 interface CarEntry {
   car: Car;
   view: Phaser.GameObjects.Container;
+  presence: CarPresence;
 }
 
 export class MfdScene extends Phaser.Scene {
@@ -97,13 +101,20 @@ export class MfdScene extends Phaser.Scene {
     const drivable = controller.drivable();
     const samples = new Map<number, CarSample>();
     for (const [slot, entry] of this.cars) {
-      if (drivable) {
+      const presence = controller.carPresence(slot);
+      if (presence !== entry.presence) {
+        // A kicked or departed slot's car goes back to its spawn.
+        if (presence === 'empty') this.respawn(slot, entry);
+        entry.view.setAlpha(PRESENCE_ALPHA[presence]);
+        entry.presence = presence;
+      }
+      if (drivable && presence === 'driving') {
         const result = entry.car.step(dt, this.inputFor(slot), ENVIRONMENT_RECTS);
         if (result.collisionStarted) {
           controller.handleCollision(slot);
         }
       } else {
-        // Paused, results, or lobby: cars hold still instead of coasting on.
+        // Paused, results, lobby, or a disconnected slot (D-24): the car holds still.
         entry.car.stop();
       }
       entry.view.setPosition(entry.car.position.x, entry.car.position.y);
@@ -130,10 +141,14 @@ export class MfdScene extends Phaser.Scene {
     const starting = phase === 'playing' && previous !== 'paused';
     if (!starting && phase !== 'ready' && phase !== 'ended' && phase !== 'attract') return;
     for (const [slot, entry] of this.cars) {
-      const spawn = SPAWNS[slot];
-      if (spawn === undefined) continue;
-      entry.car.reset(spawn.pos, (spawn.facingDeg * Math.PI) / 180);
+      this.respawn(slot, entry);
     }
+  }
+
+  private respawn(slot: number, entry: CarEntry): void {
+    const spawn = SPAWNS[slot];
+    if (spawn === undefined) return;
+    entry.car.reset(spawn.pos, (spawn.facingDeg * Math.PI) / 180);
   }
 
   private inputFor(slot: number): CarInput {
@@ -245,7 +260,8 @@ export class MfdScene extends Phaser.Scene {
         .setOrigin(0.5);
       const view = this.add.container(car.position.x, car.position.y, [body, label]);
       view.setRotation(car.rotation);
-      this.cars.set(slot, { car, view });
+      view.setAlpha(PRESENCE_ALPHA.empty);
+      this.cars.set(slot, { car, view, presence: 'empty' });
     }
   }
 

@@ -455,6 +455,42 @@ describe('debug round restart (Enter)', () => {
   });
 });
 
+describe('car presence', () => {
+  it('a joined slot drives and an unknown slot is empty', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    expect(h.c.carPresence(1)).toBe('driving');
+    expect(h.c.carPresence(2)).toBe('empty');
+  });
+
+  it('a slot that left mid-round stays reserved until the round is cleared', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.slotJoined(2);
+    h.c.hostCommand('start', 0, 1);
+    h.c.slotLeft(2);
+    expect(h.c.carPresence(2)).toBe('reserved');
+    h.c.hostCommand('reset', 0, 0);
+    expect(h.c.carPresence(2)).toBe('empty');
+  });
+
+  it('a kicked slot is empty at once', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.slotJoined(2);
+    h.c.hostCommand('start', 0, 1);
+    h.c.hostCommand('kick', 2, 1);
+    expect(h.c.carPresence(2)).toBe('empty');
+  });
+
+  it('a slot that leaves in the lobby is empty', () => {
+    const h = harness();
+    h.c.slotJoined(3);
+    h.c.slotLeft(3);
+    expect(h.c.carPresence(3)).toBe('empty');
+  });
+});
+
 describe('host keys (Enter, P, R)', () => {
   it('Enter starts from attract, ready, and results, and resumes when paused', () => {
     expect(hostKeyCommand('attract', 'Enter')).toBe('start');
