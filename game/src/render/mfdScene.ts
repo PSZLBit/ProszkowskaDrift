@@ -94,11 +94,17 @@ export class MfdScene extends Phaser.Scene {
     this.options.connection?.tick(dt);
     this.respawnOnRoundChange();
 
+    const drivable = controller.drivable();
     const samples = new Map<number, CarSample>();
     for (const [slot, entry] of this.cars) {
-      const result = entry.car.step(dt, this.inputFor(slot), ENVIRONMENT_RECTS);
-      if (result.collisionStarted) {
-        controller.handleCollision(slot);
+      if (drivable) {
+        const result = entry.car.step(dt, this.inputFor(slot), ENVIRONMENT_RECTS);
+        if (result.collisionStarted) {
+          controller.handleCollision(slot);
+        }
+      } else {
+        // Paused, results, or lobby: cars hold still instead of coasting on.
+        entry.car.stop();
       }
       entry.view.setPosition(entry.car.position.x, entry.car.position.y);
       entry.view.setRotation(entry.car.rotation);

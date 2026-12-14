@@ -139,6 +139,19 @@ describe('car turning next to a wall', () => {
     expect(car.speed).toBeGreaterThan(0);
   });
 
+  it('stop halts the car where it is and a later step does not move it', () => {
+    const car = carAt(500, 500, 1);
+    car.speed = 300;
+    car.step(0.1, { steer: 0, throttle: 1 }, []);
+    const pose = { ...car.position };
+    car.stop();
+    expect(car.speed).toBe(0);
+    expect(car.velocityLength()).toBe(0);
+    car.step(0.1, { steer: 1, throttle: 0 }, []);
+    expect(car.position).toEqual(pose);
+    expect(car.rotation).toBe(1);
+  });
+
   it('reset puts the car back at rest on the given pose', () => {
     const car = carAt(10, 10, 1);
     car.speed = 300;
