@@ -1,7 +1,7 @@
 # Phaser Migration Plan
 
 Status: Decided
-Last updated: 2026-12-11
+Last updated: 2026-12-15
 
 This plan executes the decision in
 [ADR-0005](../05-architecture-decisions/adr-0005-phaser-game-client.md)
@@ -137,7 +137,9 @@ Port the pure modules first. Write the Vitest test before the implementation
   (`mfd_tilemap.gd`), car physics on the chosen approach, speed bumps (D-41),
   and the art swap for the purchased tileset when the local folder exists.
 - Tileset generation moves to a Node build step, or is replaced by Tiled JSON
-  (open item in ADR-0005). Placeholders stay committed (D-39 pattern); the
+  (open item in ADR-0005). Implemented instead (D-47): no generated tileset;
+  sheets are picked at build time with `import.meta.glob`, tiles are drawn per
+  cell, and markings are painted on the map rects. Placeholders stay committed (D-39 pattern); the
   purchased pack stays local (D-34).
 - Playwright screenshot checks against committed reference images created from
   placeholders only.
@@ -219,7 +221,7 @@ Every row must have a Vitest test before the Godot counterpart is removed.
 | Parking detection | `parkingDetector.test.ts` | D-42 hold and margins |
 | HUD text formats | `roundText.test.ts` | timer format, board and result rows |
 | Round lifecycle | `roundController.test.ts` | start/park/reset/expiry/connection loss |
-| Art swap with missing pack | `artSwap.test.ts` | placeholders remain when pack absent |
+| Art swap with missing pack | `artSheets.test.ts` | purchased sheet per file when installed, else the placeholder; frames on the 48 px grid (D-47) |
 | Host keys | `roundController.test.ts` | `hostKeyCommand` mapping; key repeat is checked by hand in the scene |
 
 ## Checks Added by This Plan
