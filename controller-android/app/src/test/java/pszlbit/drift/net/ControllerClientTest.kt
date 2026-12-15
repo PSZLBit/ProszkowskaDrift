@@ -149,33 +149,31 @@ class ControllerClientTest {
     fun protocolMismatchIsFatalAndDoesNotReconnect() = assertFatalError("protocol_mismatch")
 
     @Test
-    fun stopsAfterThreeFailedReconnectAttempts() {
-        // A non-101 response fails the WebSocket upgrade immediately.
-        repeat(4) {
+    fun keepsRetryingPastTheOldThreeAttemptBudget() {
+        // The old client stopped after one initial attempt plus three retries.
+        repeat(5) {
             server.enqueue(MockResponse().setResponseCode(404))
         }
+        val fake = FakeControllerServer()
+        server.enqueue(MockResponse().withWebSocketUpgrade(fake))
 
         startClient(backoffMs = 20L)
 
-        val deadline = System.currentTimeMillis() + 5_000L
-        while (listener.state != ConnectionState.RETRY_EXHAUSTED &&
-            System.currentTimeMillis() < deadline
-        ) {
-            scheduler.advanceBy(20L)
-            Thread.sleep(20L)
-        }
-        awaitState(ConnectionState.RETRY_EXHAUSTED, 1_000L)
-
-        // One initial attempt plus exactly three reconnect attempts.
-        assertEquals(4, server.requestCount)
-        assertEquals(
-            3,
-            listener.states.count { it == ConnectionState.RECONNECTING },
+        awaitRequestCount(6)
+        assertTrue(
+            "Expected more than the old three retries, saw ${server.requestCount} requests.",
+            server.requestCount >= 6,
+        )
+        assertTrue(
+            "Expected at least five reconnects, saw ${listener.states}.",
+            listener.states.count { it == ConnectionState.RECONNECTING } >= 5,
         )
 
-        scheduler.advanceBy(100L)
-        Thread.sleep(100L)
-        assertEquals("No requests after the retry budget is spent.", 4, server.requestCount)
+        fake.awaitOpen()
+        fake.awaitMessage("hello")
+        fake.sendWelcome(slot = 1, phase = "ready")
+        awaitState(ConnectionState.CONNECTED)
+        assertEquals(6, server.requestCount)
     }
 
     @Test
@@ -392,7 +390,7 @@ class ControllerClientTest {
 
         scheduler.advanceBy(1_000L)
         assertEquals(1, server.requestCount)
-        assertFalse(listener.states.contains(ConnectionState.RETRY_EXHAUSTED))
+        assertFalse(listener.states.contains(ConnectionState.RECONNECTING))
     }
 
     private fun startClient(
@@ -414,6 +412,20 @@ class ControllerClientTest {
         )
         client = newClient
         newClient.start()
+    }
+
+    private fun awaitRequestCount(expected: Int, timeoutMs: Long = 10_000L) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (server.requestCount < expected) {
+            if (System.currentTimeMillis() > deadline) {
+                throw AssertionError(
+                    "Expected $expected server requests, got ${server.requestCount} " +
+                        "(history: ${listener.states}).",
+                )
+            }
+            scheduler.advanceBy(20L)
+            Thread.sleep(20L)
+        }
     }
 
     private fun awaitState(expected: ConnectionState, timeoutMs: Long = 5_000L) {

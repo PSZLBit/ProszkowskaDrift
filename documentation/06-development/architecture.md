@@ -53,16 +53,16 @@ controller WebSocket spike is promoted after cleanup (D-35) and merged in
 PR #63. It implements `connect` to `/ws/controller` (a bare host address is
 expanded to that path), the `hello` device-token handshake, `input` at 25 Hz
 while the phase is `playing`, a 2 s application `ping` with a bounded pong
-watchdog, and reconnect with capped exponential backoff. A duplicate token is
-reported as `token_in_use` and retried; `auth_failed` stays permanent.
+watchdog, and reconnect with exponential backoff capped at 10 s. A duplicate
+token is reported as `token_in_use` and retried; `auth_failed` stays permanent.
 `game_unavailable` keeps the socket open and the following `attract` phase
-gates input. Reconnect is bounded to three attempts (D-47); after that the
-controller stops, clears the configured server address, and returns to the
-idle main screen. Host-JVM tests use OkHttp MockWebServer as the fake server
-and an injected scheduler and clock for deterministic timing. Real-tablet
-validation has been recorded for one tablet for startup and bounded retry;
-the production controller and remaining hardware checks are issue #48 and
-#11.
+gates input. Reconnect is not bounded (D-47): it keeps retrying until the app
+is stopped or a fatal error arrives, and it never clears the configured server
+address, so a fixed tablet recovers without manual setup. Host-JVM tests use
+OkHttp MockWebServer as the fake server and an injected scheduler and clock for
+deterministic timing. Real-tablet validation has been recorded for one tablet
+for startup; the retry-policy change still needs the tablet re-check. The
+production controller and remaining hardware checks are issue #48 and #11.
 
 ## Server Slice
 

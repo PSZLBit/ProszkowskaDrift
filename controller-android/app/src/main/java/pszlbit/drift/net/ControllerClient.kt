@@ -24,7 +24,6 @@ enum class ConnectionState {
     CONNECTING,
     CONNECTED,
     RECONNECTING,
-    RETRY_EXHAUSTED,
     FATAL,
 }
 
@@ -97,10 +96,10 @@ private class ExecutorScheduler : TaskScheduler {
  *
  * Responsibilities: handshake with `hello`, input at [DEFAULT_INPUT_HZ] while
  * the server phase is `playing`, a 2 s application `ping`, a bounded pong
- * watchdog, and bounded reconnect with exponential backoff using the same
- * device token (protocol.md, Reconnect). After
- * [DEFAULT_MAX_RECONNECT_ATTEMPTS] failures the client emits
- * [ConnectionState.RETRY_EXHAUSTED] and stops.
+ * watchdog, and reconnect with exponential backoff capped at [backoffCapMs]
+ * using the same device token (protocol.md, Reconnect). Retries continue until
+ * [stop] or a fatal error, so a server restart, a Wi-Fi blip, or a laptop
+ * reboot does not need a tablet restart.
  *
  * The server counts input outside `playing` as an invalid message and closes
  * the connection after repeated violations, so input is gated on phase. A
@@ -127,7 +126,6 @@ class ControllerClient internal constructor(
     private val pongTimeoutMs: Long = 6_000L,
     private val backoffBaseMs: Long = 500L,
     private val backoffCapMs: Long = 10_000L,
-    private val maxReconnectAttempts: Int = DEFAULT_MAX_RECONNECT_ATTEMPTS,
     private val schedulerFactory: () -> TaskScheduler = { ExecutorScheduler() },
 ) {
     interface Listener {
@@ -368,12 +366,9 @@ class ControllerClient internal constructor(
         // OkHttp can report a failed connection through both onClosed and
         // onFailure; schedule only one retry per drop.
         if (!reconnectScheduled.compareAndSet(false, true)) return
+        // No attempt budget: D-21/D-24 expect a fixed tablet to reclaim its
+        // slot without anyone restarting the app or retyping the address.
         lastError = reason
-        if (attempt >= maxReconnectAttempts) {
-            reconnectScheduled.set(false)
-            failReconnects(reason)
-            return
-        }
         val delay = Backoff.delayMs(attempt, backoffBaseMs, backoffCapMs)
         attempt++
         reconnects++
@@ -399,19 +394,6 @@ class ControllerClient internal constructor(
             pendingReconnect = null
             reconnectScheduled.set(false)
         }
-    }
-
-    private fun failReconnects(reason: String) {
-        if (!started.compareAndSet(true, false)) return
-        running.set(false)
-        fatal = true
-        lastError = reason
-        shutdownResources("reconnect attempts exhausted")
-        state = ConnectionState.RETRY_EXHAUSTED
-        listener.onStateChanged(
-            state,
-            "$maxReconnectAttempts reconnect attempts failed",
-        )
     }
 
     private fun handleMessage(text: String) {
@@ -535,9 +517,6 @@ class ControllerClient internal constructor(
     companion object {
         /** D-23 allows 20–30 Hz; 25 Hz leaves headroom on the old tablets. */
         const val DEFAULT_INPUT_HZ = 25
-
-        /** After this many failed reconnects the client stops and asks for setup. */
-        const val DEFAULT_MAX_RECONNECT_ATTEMPTS = 3
 
         private const val CLOSE_NORMAL = 1000
         private const val CLOSE_GOING_AWAY = 1001

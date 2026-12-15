@@ -5,7 +5,6 @@
   <string name="status_connecting">Connecting…</string>
   <string name="status_connected">Connected</string>
   <string name="status_reconnecting">Reconnecting</string>
-  <string name="status_reconnect_failed">Server unreachable</string>
   <string name="status_stopped">Stopped</string>
 
   <string name="server_unset">Server not set — long-press to configure</string>
@@ -17,7 +16,6 @@
   <string name="slot_none">—</string>
   <string name="phase_format">Phase: %1$s</string>
   <string name="phase_time_format">Phase: %1$s · %2$d s</string>
-  <string name="phase_waiting_for_server">Waiting for server</string>
   <string name="task_none">Task: —</string>
   <string name="task_format">Task %1$s (%2$s) · %3$s</string>
   <string name="score_format">Score: %1$d</string>
@@ -27,6 +25,13 @@
 
   <string name="debug_button">Debug</string>
   <string name="debug_dialog_title">Diagnostics</string>
+  <string name="debug_connection_state">Connection state</string>
+  <string name="debug_phase">Phase</string>
+  <string name="debug_slot">Slot</string>
+  <string name="debug_server">Server</string>
+  <string name="debug_status">Status</string>
+  <string name="debug_stats">Stats</string>
+  <string name="debug_input_enabled">Input enabled</string>
 
   <string name="overlay_connecting">Connecting…</string>
   <string name="overlay_reconnecting">Reconnecting…</string>

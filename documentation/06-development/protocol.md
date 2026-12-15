@@ -318,10 +318,10 @@ Controller            Server                         Game
    still running.
 6. Controller resumes sending input. The game applies the latest input.
 
-The controller retries a failed connection or retryable server error at most
-three times, using exponential backoff. When the retry budget is exhausted, it
-stops reconnecting, clears the configured server address, and returns to the
-idle controller screen for manual setup. `auth_failed`, `kicked`, and
+The controller keeps retrying a failed connection or retryable server error
+with exponential backoff capped at 10 s (D-47). It never clears the configured
+server address, so a fixed tablet reconnects without manual setup after a
+server restart, Wi-Fi blip, or laptop reboot. `auth_failed`, `kicked`, and
 `protocol_mismatch` remain fatal without retry.
 
 Slots remain reserved for the session. The host can kick a slot to clear a lost
