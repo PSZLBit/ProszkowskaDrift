@@ -234,26 +234,7 @@ class ControllerClient internal constructor(
     fun stop() {
         if (!started.compareAndSet(true, false)) return
         running.set(false)
-        reconnectScheduled.set(false)
-        pendingReconnect?.cancel()
-        pendingReconnect = null
-        generation.incrementAndGet()
-
-        val current = socket
-        if (current != null) {
-            current.send(Protocol.leave())
-            socket = null
-            current.close(CLOSE_NORMAL, "client stopped")
-        }
-
-        scheduler?.shutdownNow()
-        scheduler = null
-        httpClient?.let { client ->
-            client.dispatcher().executorService().shutdown()
-            client.connectionPool().evictAll()
-        }
-        httpClient = null
-
+        shutdownResources("client stopped", sendLeave = true)
         state = ConnectionState.IDLE
         listener.onStateChanged(state, "stopped")
     }
@@ -354,7 +335,7 @@ class ControllerClient internal constructor(
         current?.close(code, reason)
     }
 
-    private fun shutdownResources(closeReason: String) {
+    private fun shutdownResources(closeReason: String, sendLeave: Boolean = false) {
         reconnectScheduled.set(false)
         pendingReconnect?.cancel()
         pendingReconnect = null
@@ -363,6 +344,7 @@ class ControllerClient internal constructor(
         val current = socket
         if (current != null) {
             socket = null
+            if (sendLeave) current.send(Protocol.leave())
             current.close(CLOSE_NORMAL, closeReason)
         }
 
