@@ -1,13 +1,20 @@
 # Product Requirements
 
 Status: Draft
-Last updated: 2026-12-09
+Last updated: 2026-12-15
 
 Implementation status is summarized by area below. Per-item reconciliation is
 tracked in [#67](https://github.com/PSZLBit/ProszkowskaDrift/issues/67); items
 are planned unless the summary or the item says otherwise. Game rules and tuning
 values are in `02-game-domain/game-design.md`; architecture and protocol are in
 `06-development/architecture.md` and `06-development/protocol.md`.
+
+> **Planned change (D-47, Decided 2026-12-15):** the controller, server, and
+> offline requirements below are replaced at the cutover (H8) by the hosted
+> platform in
+> [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md) and
+> [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md).
+> Requirements for the new components are written with phases H1–H6.
 
 ## Implementation Status (2026-11-10)
 

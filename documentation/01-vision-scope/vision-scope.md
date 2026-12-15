@@ -1,7 +1,7 @@
 # Vision and Scope
 
 Status: Decided
-Last updated: 2026-12-09
+Last updated: 2026-12-15
 
 ## Vision
 
@@ -15,6 +15,14 @@ clean driving.
 The game is built for a student team and a science-club festival stand. It must
 be easy to understand in seconds, playable in short rounds, readable to
 spectators, and independent of internet access or accounts.
+
+> **Planned change (D-47, Decided 2026-12-15):** the vision moves to a hosted
+> multi-game party platform. A gamemaster opens a web page that is the game
+> screen and shows a QR code; players join with their own phones and get a
+> controller made for the chosen game. Proszkowska Drift is the first game. The
+> platform needs internet access; it still has no accounts. See
+> [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md). The
+> text below describes the local MVP until the cutover (H8).
 
 ## Context
 

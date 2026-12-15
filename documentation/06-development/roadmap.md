@@ -1,7 +1,7 @@
 # Delivery Roadmap
 
 Status: Decided
-Last updated: 2026-12-11
+Last updated: 2026-12-15
 
 Festival: Tuesday 2026-11-24, confirmed with the organizers on 2026-10-21.
 Internal festival-ready target: Wednesday 2026-11-18. The days from 2026-11-19
@@ -12,6 +12,11 @@ Sprint 0 started on Monday 2026-10-19 and the festival is five weeks away. The
 original seven-week plan does not fit, so the Minimum Festival Demo (MFD) is the
 committed scope and the full MVP is a stretch goal. Cut scope by moving items to
 Post-MVP, not by extending the MVP or the festival date.
+
+> **Planned change (D-47, Decided 2026-12-15):** the next delivery is the hosted web platform, phases H0–H8: protocol and room logic first, then the Worker, the controller shell, the host page, the Proszkowska Drift port, deployment and measurements, and the cutover. H0 (decision and docs) is this change. See
+> [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md) and
+> [`hosted-platform-plan.md`](hosted-platform-plan.md). This
+> document describes the implemented local system until the cutover (H8).
 
 ## Calendar
 
