@@ -1,12 +1,17 @@
 # Controller–Server–Game Protocol
 
 Status: Draft
-Last updated: 2026-11-10
+Last updated: 2026-12-15
 
 Protocol version: `1` (MVP). The S0-04 server slice and the promoted controller
 WebSocket client (D-35) implement this contract; see the Sprint 0 implementation
 notes at the end. Changing a field or message requires updating this file and, for
 breaking changes, bumping the protocol version.
+
+Version 2 for the hosted platform (D-50) is drafted in
+[`protocol-v2.md`](protocol-v2.md). This version 1 contract stays the
+implemented one until the cutover (H8 in
+[`hosted-platform-plan.md`](hosted-platform-plan.md)).
 
 ## Transport and Endpoints
 
