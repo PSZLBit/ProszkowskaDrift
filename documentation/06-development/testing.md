@@ -413,16 +413,16 @@ Manual check, written down before implementing any controller change:
 8. Long-press `Debug`: the diagnostics dialog opens; a normal tap does not open
    it.
 
-Status 2026-11-10: the plain-Views scaffold has the promoted WebSocket client —
+Status 2026-12-15: the plain-Views scaffold has the promoted WebSocket client —
 OkHttp 3.12.x, `hello`/input/ping/reconnect, pong watchdog, and 35 host-JVM
 tests. On this machine `:app:testDebugUnitTest` passes (35 tests),
 `:app:assembleDebug` produces the debug APK, and `:app:lintDebug` passes. The
 configured send rate is 25 Hz. A debug APK was installed on one SM-T210
-running Android 4.4.2 (API 19): the app launches into the landscape
-controller screen, inflates the touch pad, and stays alive while idle. That
-build retried an unreachable server exactly three times and then cleared the
-saved address; the 2026-12-15 change removes that budget (D-47), so the tablet
-must be re-checked for unbounded retries and address retention. This check
+running Android 4.4.2 (API 19) on 2026-11-10: the app launches into the
+landscape controller screen, inflates the touch pad, and stays alive while
+idle. That build retried an unreachable server exactly three times and then
+cleared the saved address; the 2026-12-15 change removes that budget (D-47),
+so the tablet must be re-checked for unbounded retries and address retention. This check
 also exposed and verified the fix for the custom-view inflation crash (the
 view needed a public `(Context, AttributeSet)` constructor). Install/run on
 the remaining three tablets, measured latency, and the

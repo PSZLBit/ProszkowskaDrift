@@ -231,6 +231,9 @@ class MainActivity : Activity(), ControllerClient.Listener {
     }
 
     private fun resetToMainScreen() {
+        // The fatal client has already shut itself down; drop the reference so
+        // no stale input can be sent after reconfiguring.
+        client = null
         input = InputState.NEUTRAL
         inputPad.reset()
         slotView.text = getString(R.string.slot_none)
