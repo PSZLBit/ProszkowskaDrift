@@ -1,0 +1,181 @@
+# Hosted Platform Plan
+
+Status: Decided
+Last updated: 2026-12-15
+
+This plan executes [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)
+(D-47 to D-50, Decided 2026-12-15). Until the cutover (H8), the implemented
+system is the local one described in [`architecture.md`](architecture.md) and
+[`protocol.md`](protocol.md).
+
+## Target Runtime
+
+```text
+ Phone browser                   Cloudflare (free plan)                         Gamemaster browser -> HDMI -> TV
+ +------------------------+      +----------------------------------------+     +------------------------------+
+ | controller shell       | wss  | Worker: Static Assets (all bundles)    | wss | host app: lobby, QR, players,|
+ |  /j/<code>             |----->|  POST /api/rooms -> new room code      |<--->| game picker, kick, start     |
+ |  layout renderer       |<-----|  /ws/host/<code>, /ws/play/<code>      |     |  import(game screen module)  |
+ |  import(custom module) |      | Durable Object "Room" (one per room):  |     |  Phaser: sim, scoring, HUD   |
+ +------------------------+      |  room-core: slots, phases, validation  |     +------------------------------+
+                                  |  Hibernation API, alarms, storage      |
+                                  +----------------------------------------+
+```
+
+- **Worker:** serves the static bundles, creates rooms, and forwards WebSocket
+  upgrades to the room's Durable Object (`idFromName(code)`). Room creation
+  picks a random 5-character code from an alphabet without ambiguous letters
+  and retries on a collision. `locationHint: "eeur"` keeps the object near the
+  team.
+- **Room Durable Object:** accepts sockets with `ctx.acceptWebSocket(ws,
+  [role])`. Per-connection state (role, slot, token hash) is stored with
+  `serializeAttachment`; room state (slots, tokens, phase, game id) is stored in
+  Durable Object storage because hibernation clears memory. `ping`/`pong` uses
+  `setWebSocketAutoResponse`, so keepalives neither wake nor bill the object.
+  `alarm()` runs the timers: host grace (60 s), empty-room expiry (5 min), idle
+  expiry (2 h), and the all-disconnected pause (D-24). Room end calls
+  `deleteAll()`.
+- **Host app:** creates the room, shows the QR code and the player list, kicks
+  players, starts rounds, loads the selected game's screen module, and resumes
+  its room with the host token after a page reload.
+- **Controller shell:** joins with a random player token from `localStorage`,
+  reconnects with capped backoff, renders the game's layout or loads its custom
+  module, sends input on change (at most 30 Hz) with a 4 Hz keepalive, keeps
+  the screen awake, and requests fullscreen and orientation.
+
+## Trust Boundary
+
+| Component | Owns |
+|-----------|------|
+| Room Durable Object | Room code, host and player tokens, slot assignment, kick, phases, input validation against the manifest schema, rate and size limits |
+| Host page | Simulation, collisions, task assignment, scoring, rendering, for its own room only |
+| Controller | Nothing. Untrusted input source; never talks to the host directly |
+
+## Free-Plan Budget
+
+From the Cloudflare docs on 2026-12-15: 100,000 Durable Object requests per day;
+incoming WebSocket messages count 20:1; outgoing messages are free; 13,000 GB-s
+of duration per day; the quota resets at 00:00 UTC, and requests fail after it
+is spent.
+
+| Case | Estimate |
+|------|----------|
+| 4 players at a constant 25 Hz | 100 msg/s → 5 requests/s → ~18,000 requests/h → ~5.5 h/day |
+| Duration at 128 MB while active | ~28 h/day |
+
+Mitigations: send-on-change input, ping auto-response, change-only host
+feedback. Usage is measured in H7. Fallback: Workers Paid ($5/month), no code
+change.
+
+## Repository Layout (at cutover)
+
+```text
+apps/worker               Worker + Room Durable Object (wrangler config)
+apps/host                 gamemaster page
+apps/controller           phone controller shell
+games/proszkowska-drift   manifest.json, screen module, optional controller module
+packages/protocol         protocol v2 types, validators, manifest schema
+packages/room-core        pure room logic (port of the Go session/validation)
+packages/sdk              host and controller SDKs, Transport abstraction
+documentation/
+```
+
+Root `package.json` with npm workspaces. Vite builds every front end into one
+output folder that the Worker serves as Static Assets, with hashed, immutable
+file names. Each game's screen and controller module are separate chunks.
+
+## Game and Controller Model (D-49)
+
+`games/<id>/manifest.json`:
+
+```json
+{
+  "id": "proszkowska-drift",
+  "version": "1.0.0",
+  "name": "Proszkowska Drift",
+  "minPlayers": 1,
+  "maxPlayers": 4,
+  "controller": {
+    "kind": "layout",
+    "layout": {
+      "orientation": "landscape",
+      "controls": [
+        { "id": "left", "type": "button", "zone": "left" },
+        { "id": "right", "type": "button", "zone": "left" },
+        { "id": "forward", "type": "button", "zone": "right" },
+        { "id": "reverse", "type": "button", "zone": "right" }
+      ]
+    }
+  }
+}
+```
+
+The example layout is the interim D-14 scheme, not a final decision. Built-in
+control types: `button`, `axis-x`, `joystick`, `dpad`, `slider`. A custom
+controller uses `{"kind": "custom", "entry": "controller.ts", "inputSchema":
+{...}}`; the schema lets the room validate its input.
+
+Interfaces (in `packages/sdk`):
+
+- `GameModule { mount(el, hostSdk), unmount() }` for the screen.
+- `ControllerModule { mount(el, controllerSdk), unmount() }` for a custom pad.
+
+Join flow:
+
+1. The host picks a game, calls `POST /api/rooms`, gets `{code, hostToken}`,
+   opens `/ws/host/<code>`, shows the QR code for `/j/<code>`, and imports the
+   game's screen module.
+2. The phone opens `/j/<code>`, connects to `/ws/play/<code>`, sends `join`, and
+   receives `welcome` with its slot, color, and the game's controller definition.
+3. The shell renders the layout or imports the custom controller chunk.
+4. A game change between rounds sends `game_changed`; the shell swaps the pad
+   without a page reload.
+
+## Reuse Map
+
+| Today | At cutover |
+|-------|------------|
+| `server/internal/session/session.go` and its tests | Ported to `packages/room-core`; the Go tests are the specification; `maxPlayers` from the manifest; player token instead of device token; `Tick` runs from `alarm()` |
+| `server/internal/validation/validation.go` | `Sequence` and `RateLimiter` ported; `ValidInput` becomes schema validation |
+| `server/internal/gameserver`, `protocol`, `supervisor`, `cmd/*` | Replaced by the Worker and Room Durable Object; removed |
+| `game/src/{sim,parking,scoring,round,tasks,map,geometry,ui,render}` | Moved to `games/proszkowska-drift/` without logic changes, with their tests |
+| `game/src/net/serverConnection.ts`, `game/src/protocol/protocol.ts` | Replaced by `packages/sdk` and `packages/protocol` |
+| Godot files in `game/`, `controller-android/`, Go/Godot/Android CI jobs | Removed |
+
+## Phases
+
+Each phase is its own issue and pull request.
+
+| Phase | Content | Exit |
+|-------|---------|------|
+| H0 | ADR-0006, decision log D-47–D-50, this plan, protocol v2 draft, AGENTS.md, router, glossary | Docs merged; `mkdocs build --strict` passes |
+| H1 | Root npm workspaces, shared tsconfig, `packages/protocol` (v2 types, validators, manifest schema), test-first | Type check and unit tests pass in CI |
+| H2 | `packages/room-core`: port of session and validation logic, test-first | Ported Go test cases pass |
+| H3 | `apps/worker`: Worker, Room Durable Object, hibernation, alarms, room creation and rate limits, Static Assets | `@cloudflare/vitest-pool-workers` tests pass |
+| H4 | `apps/controller`: shell, token, reconnect, layout renderer (multi-touch), send-on-change, wake lock, fullscreen, vibration, custom-module loading | Unit tests and a manual phone check |
+| H5 | `apps/host`: lobby, QR, player list, kick, start, fullscreen, game import, host resume | Playwright test with one host and two phone contexts |
+| H6 | Proszkowska Drift as a `GameModule` with the interim layout and per-player feedback | Existing game tests pass; a full round in the e2e test |
+| H7 | GitHub Actions deploy with `wrangler deploy`; measurements on real phones | Latency p50/p95 and requests per hour recorded in `testing.md` |
+| H8 | Second small game with a custom controller (needs its own decision), then cutover: remove `server/`, Godot files, `controller-android/`, old CI; rewrite the affected docs | Old stack removed; docs describe the new runtime as implemented |
+
+Order: H0 → H1 → H2 → H3, with H4 and H5 in parallel after H1 → H6 → H7 → H8.
+
+## Checks
+
+- Unit tests (Vitest) for protocol, manifests, room-core, and game logic.
+- Durable Object tests with `@cloudflare/vitest-pool-workers`: room create and
+  resume, state after hibernation, alarm timers, kick, all-disconnected pause,
+  limits.
+- Playwright on `wrangler dev`: one host context and two mobile contexts —
+  create room, join, input moves a car, kick, reconnect, game change swaps the
+  pad.
+- Manual on `*.workers.dev`: four real phones (Android Chrome and iOS Safari),
+  input-to-visible ≤100 ms (D-23), 60 FPS on the host laptop, request count in
+  the Cloudflare dashboard after one hour of play.
+
+## Documentation to Update at Cutover
+
+`architecture.md`, `protocol.md` (replace with v2), `roles-sessions.md`,
+`vision-scope.md`, `requirements.md`, `festival-operations.md`,
+`hardware-inventory.md`, `testing.md`, `tooling-plan.md`, `workflow.md` (build
+commands), `roadmap.md`, root `README.md`, and AGENTS.md.
