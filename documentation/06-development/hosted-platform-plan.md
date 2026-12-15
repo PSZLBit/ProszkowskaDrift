@@ -43,6 +43,21 @@ system is the local one described in [`architecture.md`](architecture.md) and
   module, sends input on change (at most 30 Hz) with a 4 Hz keepalive, keeps
   the screen awake, and requests fullscreen and orientation.
 
+## Stack
+
+| Layer | Choice |
+|-------|--------|
+| Backend | Cloudflare Workers + Durable Objects (TypeScript, `wrangler`), WebSocket Hibernation API |
+| Front ends (host, controller, games) | TypeScript strict + Vite (D-43), root npm workspaces |
+| Shell UI (host, controller) | Preact (small bundle for phones) |
+| Games | Phaser 3.90.0 (pinned), `GameModule` interface |
+| QR code | `qrcode-generator`, rendered in the host page |
+| Tests | Vitest; `@cloudflare/vitest-pool-workers` for the Durable Object; Playwright with one host and several mobile contexts on `wrangler dev` |
+| Deploy | GitHub Actions running `wrangler deploy` with the `CLOUDFLARE_API_TOKEN` secret; `*.workers.dev` domain |
+| Transport | WebSocket + JSON, protocol version 2 (D-50), behind a `Transport` interface in the SDK so a WebRTC data channel can be added later if latency requires it (new decision needed) |
+
+Versions are pinned in `tooling-plan.md` when each package is added (H1–H7).
+
 ## Trust Boundary
 
 | Component | Owns |
