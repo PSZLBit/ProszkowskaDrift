@@ -16,7 +16,6 @@ import type { CarInput } from '../sim/car';
 import { rectHasPoint, type Rect } from '../geometry/geometry';
 import {
   BOUNDARY_WALL_RECTS,
-  CAR_SIZE,
   ENVIRONMENT_RECTS,
   PLANTER_RECTS,
   SLOT_COLORS,
