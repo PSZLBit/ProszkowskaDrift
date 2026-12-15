@@ -1,7 +1,7 @@
 # Glossary
 
 Status: Draft
-Last updated: 2026-11-04
+Last updated: 2026-12-09
 
 Single definition place for domain terms. Use these spellings in code, docs, and UI.
 
@@ -13,7 +13,7 @@ Single definition place for domain terms. Use these spellings in code, docs, and
 | Host | Person operating the server laptop and the display. | Starts, pauses, resumes, resets, and ends rounds; manages slots. Does not play in MVP. |
 | Spectator | Person watching the big screen without a controller. | No interaction, no data. |
 | Server | Go process that owns the session, slots, input validation, reconnects, and host commands. | Separate from the game process; see D-22. |
-| Game | Godot 4 module that owns simulation, collisions, parking detection, scoring, and rendering. | Trusted local process; swappable behind the protocol. |
+| Game | Game module (Godot 4 today; Phaser 3 + TypeScript proposed in D-43) that owns simulation, collisions, parking detection, scoring, and rendering. | Trusted local process; swappable behind the protocol. |
 | Display / Screen | TV or monitor connected to the server laptop showing the game. | Whole map visible at once. |
 | Session | One server run from startup to shutdown, containing zero or more rounds. | Holds transient state only; discarded at the end. |
 | Round | One timed parking time attack followed by a results screen. | Initial MVP length: 180 s. |

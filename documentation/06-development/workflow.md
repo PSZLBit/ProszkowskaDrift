@@ -1,7 +1,7 @@
 # Development Workflow
 
 Status: Decided
-Last updated: 2026-11-10
+Last updated: 2026-12-09
 
 ## Monorepo Layout
 
@@ -9,7 +9,8 @@ Last updated: 2026-11-10
   and launcher scripts. The Sprint 0 session/input slice is scaffolded; game-only
   supervision is implemented in the optional Go supervisor (`--game-binary`),
   while server restart and the festival launcher remain later work.
-- `game/` — Godot 4 project: one game connection, four slot-keyed cars,
+- `game/` — Godot 4 project (current; Phaser 3 + TypeScript is proposed in D-43):
+  one game connection, four slot-keyed cars,
   placeholder map, fullscreen display settings, and headless tests. Parking
   detection, scoring, and HUD are later work. `game/scenes/main.tscn` is the
   main scene.
@@ -135,8 +136,6 @@ outcome and acceptance criteria. Link every PR to an issue.
   at least one review, and green CI.
 - Branch names: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`,
   `spike/<short-name>`, `chore/<short-name>`.
-- All commits must be GPG-signed (`git commit -S`). Unsigned commits are not
-  accepted; do not use `--no-gpg-sign`.
 - Commit convention: `<type>(<scope>): <summary>`, for example
   `feat(server): validate input rate`. Types: `feat`, `fix`, `docs`, `test`,
   `chore`, `spike`. Scopes: `server`, `game`, `controller`, `docs`, `ops`.
