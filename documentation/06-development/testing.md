@@ -1,7 +1,7 @@
 # Testing Strategy
 
 Status: Draft
-Last updated: 2026-12-11
+Last updated: 2026-12-15
 
 The test-plan update is tracked in issue #17. The controller WebSocket client is
 promoted after cleanup (D-35) and covered by host-JVM fake-server tests and a
@@ -834,15 +834,22 @@ npm --prefix game run build
 
 Status (2026-12-11): the scaffold, the pure logic, the server connection, and
 the P5 car model, MFD layout, and the P6 round controller are in place with
-Vitest tests (182 unit tests; 6 integration tests run with `PD_SERVER_INTEGRATION=1`): round clock, slot input store, MFD score model,
+Vitest tests (209 unit tests; 6 integration tests run with `PD_SERVER_INTEGRATION=1`): round clock, slot input store, MFD score model,
 protocol parsing and validation, parking detector, task assignment, task manager,
 server connection, car model, wall collision, map layout, round lifecycle (start,
 pause with time excluded, reset, end, kick, early finish, expiry, connection
-loss, F12 debug round, host keys), and HUD text formats. The Playwright smoke (`game/tests/e2e`) checks that the page loads, four cars
+loss, F12 debug round, host keys), HUD text formats, and the art sheet
+selection (purchased sheet per file, else the placeholder; frames on the 48 px
+grid). The Playwright smoke (`game/tests/e2e`) checks that the page loads, four cars
 render, F12 starts a round, and no console errors are logged; it runs in CI. The
 screenshot comparison is not yet added. The
 render scene has no automated test yet; it was checked by hand in the browser
 (`game/` dev server, P1 drives with the arrow keys and stops at the north wall).
+The purchased-art render (D-47) was checked by hand on 2026-12-15 with the pack
+installed: the console logs "3 of 3 sheets from the purchased pack", and the
+asphalt, bays, bumps, planters, and the four slot-colored cars render at
+1920×1080. The placeholder fallback is covered by the unit test and by CI, which
+has no purchased pack; the run without the pack was not checked by hand.
 
 Integration against the Go server (P4 exit), skipped by default:
 
@@ -869,5 +876,6 @@ Manual, recorded with date, browser version, laptop OS, and commit:
 | M-P1-01 | Spike render: four cars and the MFD map at 1920×1080 fullscreen | p50 and p95 frame time and worst frame recorded; 60 FPS average |
 | M-P1-02 | Spike latency with four controllers (method of #14) | Input-to-visible ≤100 ms, p50 and p95 recorded |
 | M-P1-03 | Kiosk: fullscreen, no browser UI, host key capture | Host keys reach the server; no tab or address bar visible |
+| M-P5-ART | Art with and without the purchased pack: run `npm --prefix game run dev` with `game/assets/Large Parking Lot/` present, then with it renamed | With the pack: console reports 3 of 3 purchased sheets and the map shows asphalt, painted bays on the spot rects, bump sprites, planters with bushes, and red/blue/green/yellow cars. Without it: the page loads with placeholder art and no console errors. `git status --ignored` shows no tracked file from the pack. |
 | M-P7-01 | Parity replay on Godot and Phaser | Per-slot task status, collisions, completion order, and scores match, or each difference is explained |
 | M-P7-02 | Reconnect during a round | Slot is reserved and reclaimed; car resumes as in the Godot client |
