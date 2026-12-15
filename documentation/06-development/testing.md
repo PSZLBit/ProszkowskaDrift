@@ -845,11 +845,16 @@ render, F12 starts a round, and no console errors are logged; it runs in CI. The
 screenshot comparison is not yet added. The
 render scene has no automated test yet; it was checked by hand in the browser
 (`game/` dev server, P1 drives with the arrow keys and stops at the north wall).
-The purchased-art render (D-47) was checked by hand on 2026-12-15 with the pack
+The purchased-art render (D-48) was checked by hand on 2026-12-15 with the pack
 installed: the console logs "3 of 3 sheets from the purchased pack", and the
 asphalt, bays, bumps, planters, and the four slot-colored cars render at
-1920×1080. The placeholder fallback is covered by the unit test and by CI, which
-has no purchased pack; the run without the pack was not checked by hand.
+1920×1080. The run without the pack was checked by hand on the same day, with
+`game/assets/Large Parking Lot/` renamed: the console logs "0 of 3 sheets from
+the purchased pack", there are no console errors, and the map and four cars
+render with the placeholder art (the placeholder cars share one color; the slot
+badges tell them apart). The unit test and the CI smoke, which has no purchased
+pack, also cover the fallback. The look on the target laptop and TV is not yet
+checked (P7).
 
 Integration against the Go server (P4 exit), skipped by default:
 

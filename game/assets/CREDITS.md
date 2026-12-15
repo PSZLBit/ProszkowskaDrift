@@ -30,11 +30,11 @@ replaced.
   and 48×48 grid as the purchased files. They are committed so the TileSet can be
   generated in CI and on fresh clones. `game/scripts/parking_lot_art.gd` swaps in
   the purchased textures at runtime when the local folder is present (D-35).
-- Phaser client (D-47): `game/src/render/artUrls.ts` picks sheets B-01, B-03,
+- Phaser client (D-48): `game/src/render/artUrls.ts` picks sheets B-01, B-03,
   and B-05 from the purchased folder at build time when it is installed, and the
   placeholders otherwise. A local `npm run build` with the pack copies those
-  sheets into `game/dist/` (gitignored); never publish, upload, or share that
-  output.
+  sheets into `game/dist/` (gitignored), next to the three placeholders, which
+  are always bundled; never publish, upload, or share that output.
 - Generated tilesets: `game/tilesets/` is gitignored. Running
   `game/tools/build_parking_lot_tileset.gd` writes `parking_lot.tres` from the
   placeholders and `parking_lot.local.tres` from the purchased sheets when they

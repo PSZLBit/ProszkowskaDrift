@@ -48,14 +48,18 @@ four fake controllers: join, start, input, pause, resume, reset, and kick. The
 round orchestration that Godot's `server_input.gd` also does (task manager,
 scores, board, clock, early finish) moves to P6 and is not yet ported.
 
-P5 (map, render, and car) is ported in code, with primitive art: the car model
+P5 (map, render, and car) is ported in code: the car model
 (throttle, brake, coast, steering, speed bumps D-41, wall and planter contact
-with per-axis slide) and the MFD layout are unit-tested (137 tests in total), and
-the Phaser scene draws the map and four cars. Car physics is decided by D-45. Verified
-by hand in the browser: the map renders, and P1 drives north from its spawn and
-stops at the wall. Not yet verified: speed-bump behavior on screen, handling
-parity with Godot (playtest, P7), the purchased tileset swap (D-35), and the
-laptop/TV checks.
+with per-axis slide) and the MFD layout are unit-tested, and the Phaser scene
+draws the map and four cars with the "Large Parking Lot" sheets B-01, B-03, and
+B-05, or with the committed placeholders when the local pack is missing (D-48).
+Car physics is decided by D-45. Verified by hand in the browser: the map
+renders, and P1 drives north from its spawn and stops at the wall (primitive
+art, before D-48); on 2026-12-15 the D-48 render was checked at 1920×1080 with
+the pack (3 of 3 sheets) and without it (0 of 3 sheets, placeholder art, no
+console errors). Not yet verified: driving and rotation of the car sprite with
+the D-48 art, speed-bump behavior on screen, handling parity with Godot
+(playtest, P7), and the laptop/TV checks.
 
 P6 (round lifecycle and HUD) is ported in code: `RoundController` handles start,
 pause, resume, reset, end, kick, early finish, expiry, connection loss, and the
@@ -137,7 +141,7 @@ Port the pure modules first. Write the Vitest test before the implementation
   (`mfd_tilemap.gd`), car physics on the chosen approach, speed bumps (D-41),
   and the art swap for the purchased tileset when the local folder exists.
 - Tileset generation moves to a Node build step, or is replaced by Tiled JSON
-  (open item in ADR-0005). Implemented instead (D-47): no generated tileset;
+  (open item in ADR-0005). Implemented instead (D-48): no generated tileset;
   sheets are picked at build time with `import.meta.glob`, tiles are drawn per
   cell, and markings are painted on the map rects. Placeholders stay committed (D-39 pattern); the
   purchased pack stays local (D-34).
@@ -198,7 +202,7 @@ as of 2026-12-09.
 | `scripts/parking_lot_tileset_builder.gd` | 97 | build step in `tools/` (Node) | Only if placeholders are still used. |
 | `scripts/parking_detector.gd` | 81 | `src/parking/parkingDetector.ts` | D-42 margins. |
 | `scripts/slot_input_store.gd` | 75 | `src/input/slotInputStore.ts` | 500 ms timeout, sequence filter. |
-| `scripts/parking_lot_art.gd` | 67 | `src/render/artSwap.ts` | Runtime swap when the local pack exists (D-35). |
+| `scripts/parking_lot_art.gd` | 67 | `src/render/artSheets.ts`, `src/render/artUrls.ts` | Build-time selection per sheet: the local purchased sheet when present, else the committed placeholder (D-35, D-48). |
 | `scripts/target_spot.gd` | 53 | `src/map/targetSpot.ts` | Beacon highlight. |
 | `scripts/task_assignment.gd` | 45 | `src/tasks/taskAssignment.ts` | |
 | `scenes/*.tscn` (315 lines) | — | `src/scenes/*.ts` | Scenes become code; no editor step. |
@@ -221,7 +225,7 @@ Every row must have a Vitest test before the Godot counterpart is removed.
 | Parking detection | `parkingDetector.test.ts` | D-42 hold and margins |
 | HUD text formats | `roundText.test.ts` | timer format, board and result rows |
 | Round lifecycle | `roundController.test.ts` | start/park/reset/expiry/connection loss |
-| Art swap with missing pack | `artSheets.test.ts` | purchased sheet per file when installed, else the placeholder; frames on the 48 px grid (D-47) |
+| Art swap with missing pack | `artSheets.test.ts` | purchased sheet per file when installed, else the placeholder; frames on the 48 px grid (D-48) |
 | Host keys | `roundController.test.ts` | `hostKeyCommand` mapping; key repeat is checked by hand in the scene |
 
 ## Checks Added by This Plan
