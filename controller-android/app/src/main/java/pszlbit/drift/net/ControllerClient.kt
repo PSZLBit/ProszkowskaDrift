@@ -96,8 +96,10 @@ private class ExecutorScheduler : TaskScheduler {
  *
  * Responsibilities: handshake with `hello`, input at [DEFAULT_INPUT_HZ] while
  * the server phase is `playing`, a 2 s application `ping`, a bounded pong
- * watchdog, and reconnect with exponential backoff using the same device token
- * (protocol.md, Reconnect).
+ * watchdog, and reconnect with exponential backoff capped at [backoffCapMs]
+ * using the same device token (protocol.md, Reconnect). Retries continue until
+ * [stop] or a fatal error, so a server restart, a Wi-Fi blip, or a laptop
+ * reboot does not need a tablet restart.
  *
  * The server counts input outside `playing` as an invalid message and closes
  * the connection after repeated violations, so input is gated on phase. A
@@ -230,25 +232,7 @@ class ControllerClient internal constructor(
     fun stop() {
         if (!started.compareAndSet(true, false)) return
         running.set(false)
-        reconnectScheduled.set(false)
-        pendingReconnect?.cancel()
-        pendingReconnect = null
-        generation.incrementAndGet()
-
-        val current = socket
-        if (current != null) {
-            current.send(Protocol.leave())
-            socket = null
-            current.close(CLOSE_NORMAL, "client stopped")
-        }
-
-        scheduler?.shutdownNow()
-        scheduler = null
-        httpClient?.let { client ->
-            client.dispatcher().executorService().shutdown()
-            client.connectionPool().evictAll()
-        }
-        httpClient = null
+        shutdownResources("client stopped", sendLeave = true)
         state = ConnectionState.IDLE
         listener.onStateChanged(state, "stopped")
     }
@@ -349,6 +333,28 @@ class ControllerClient internal constructor(
         current?.close(code, reason)
     }
 
+    private fun shutdownResources(closeReason: String, sendLeave: Boolean = false) {
+        reconnectScheduled.set(false)
+        pendingReconnect?.cancel()
+        pendingReconnect = null
+        generation.incrementAndGet()
+
+        val current = socket
+        if (current != null) {
+            socket = null
+            if (sendLeave) current.send(Protocol.leave())
+            current.close(CLOSE_NORMAL, closeReason)
+        }
+
+        scheduler?.shutdownNow()
+        scheduler = null
+        httpClient?.let { client ->
+            client.dispatcher().executorService().shutdown()
+            client.connectionPool().evictAll()
+        }
+        httpClient = null
+    }
+
     private fun cancelReconnect() {
         reconnectScheduled.set(false)
         pendingReconnect?.cancel()
@@ -360,6 +366,8 @@ class ControllerClient internal constructor(
         // OkHttp can report a failed connection through both onClosed and
         // onFailure; schedule only one retry per drop.
         if (!reconnectScheduled.compareAndSet(false, true)) return
+        // No attempt budget: D-21/D-24 expect a fixed tablet to reclaim its
+        // slot without anyone restarting the app or retyping the address.
         lastError = reason
         val delay = Backoff.delayMs(attempt, backoffBaseMs, backoffCapMs)
         attempt++

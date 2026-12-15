@@ -1,7 +1,7 @@
 # Testing Strategy
 
 Status: Draft
-Last updated: 2026-12-11
+Last updated: 2026-12-15
 
 The test-plan update is tracked in issue #17. The controller WebSocket client is
 promoted after cleanup (D-35) and covered by host-JVM fake-server tests and a
@@ -379,8 +379,9 @@ The controller client (issue #11, promoted by D-35) has host-JVM tests under
   `session_full` and duplicate-token `token_in_use` retries, fatal
   `auth_failed`/`kicked`/`protocol_mismatch` handling, `game_unavailable`
   staying connected and gated by `attract`, pong-watchdog reconnect, malformed
-  frame tolerance, stop/leave/restart, and base-address expansion including a
-  bare host.
+  frame tolerance, stop/leave/restart, base-address expansion including a
+  bare host, and unbounded reconnect retries at the 10 s backoff cap without
+  clearing the configured address.
 - `ProtocolTest` covers the version 1 encoder/parser, unknown fields and
   messages, malformed JSON, and a wrong protocol version.
 - `BackoffTest` covers the reconnect delay: base, doubling, cap, and custom
@@ -406,14 +407,27 @@ Manual check, written down before implementing any controller change:
 6. Stop and immediately restart the server while the app is connected: a
    duplicate-token `token_in_use` response retries with backoff and settles on
    the same slot without an app restart.
+7. Use an unreachable server address: the app keeps retrying at the 10 s
+   backoff cap, keeps the configured address, and reconnects without manual
+   entry when the server returns.
+8. Long-press `Debug`: the diagnostics dialog opens; a normal tap does not open
+   it.
 
-Status 2026-11-09: the plain-Views scaffold has the promoted WebSocket client —
-OkHttp 3.12.x, `hello`/input/ping/reconnect, pong watchdog, and 34 host-JVM
-tests. On this machine `:app:testDebugUnitTest` passes (34 tests),
+Status 2026-12-15: the plain-Views scaffold has the promoted WebSocket client —
+OkHttp 3.12.x, `hello`/input/ping/reconnect, pong watchdog, and 35 host-JVM
+tests. On this machine `:app:testDebugUnitTest` passes (35 tests),
 `:app:assembleDebug` produces the debug APK, and `:app:lintDebug` passes. The
-configured send rate is 25 Hz. Install/run on the real tablets, measured
-latency, and the Kotlin-versus-Java recommendation for issue #11 are still
-pending hardware validation.
+configured send rate is 25 Hz. A debug APK was installed on one SM-T210
+running Android 4.4.2 (API 19) on 2026-11-10: the app launches into the
+landscape controller screen, inflates the touch pad, and stays alive while
+idle. That build retried an unreachable server exactly three times and then
+cleared the saved address; the 2026-12-15 change removes that budget (D-47),
+so the tablet must be re-checked for unbounded retries and address retention. This check
+also exposed and verified the fix for the custom-view inflation crash (the
+view needed a public `(Context, AttributeSet)` constructor). Install/run on
+the remaining three tablets, measured latency, and the
+Kotlin-versus-Java recommendation for issue #11 are still pending hardware
+validation.
 
 ## Hardware Checklist (Manual, Pending)
 

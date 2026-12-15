@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.View
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import pszlbit.drift.input.InputPadView
@@ -42,7 +43,7 @@ class MainActivity : Activity(), ControllerClient.Listener {
     private lateinit var statsView: TextView
     private lateinit var overlayView: TextView
     private lateinit var inputPad: InputPadView
-
+    private lateinit var debugButton: Button
     private var state = ConnectionState.IDLE
     private var phase = "attract"
     private var timeLeftSeconds = 0L
@@ -63,8 +64,15 @@ class MainActivity : Activity(), ControllerClient.Listener {
         statsView = findViewById(R.id.stats_text)
         overlayView = findViewById(R.id.overlay_text)
         inputPad = findViewById(R.id.input_pad)
+        debugButton = findViewById(R.id.debug_button)
 
         inputPad.onInputChanged = { input = it }
+        // Diagnostics sit under the play area; require a long-press so a
+        // player cannot open the dialog by brushing the button mid-round.
+        debugButton.setOnLongClickListener {
+            showDebugDialog()
+            true
+        }
         serverView.setOnLongClickListener {
             showServerDialog()
             true
@@ -100,7 +108,10 @@ class MainActivity : Activity(), ControllerClient.Listener {
             when (state) {
                 ConnectionState.CONNECTING -> showOverlay(R.string.overlay_connecting)
                 ConnectionState.RECONNECTING -> showOverlay(R.string.overlay_reconnecting)
-                ConnectionState.FATAL -> showOverlay(R.string.overlay_stopped)
+                ConnectionState.FATAL -> {
+                    resetToMainScreen()
+                    showOverlay(R.string.overlay_stopped)
+                }
                 else -> overlayView.visibility = View.GONE
             }
             updateInputEnabled()
@@ -196,6 +207,8 @@ class MainActivity : Activity(), ControllerClient.Listener {
     private fun restartClient() {
         client?.stop()
         client = null
+        input = InputState.NEUTRAL
+        inputPad.reset()
 
         val url = settings.serverUrl
         serverView.text = url.ifEmpty { getString(R.string.server_unset) }
@@ -215,6 +228,41 @@ class MainActivity : Activity(), ControllerClient.Listener {
         )
         client = newClient
         newClient.start()
+    }
+
+    private fun resetToMainScreen() {
+        // The fatal client has already shut itself down; drop the reference so
+        // no stale input can be sent after reconfiguring.
+        client = null
+        input = InputState.NEUTRAL
+        inputPad.reset()
+        slotView.text = getString(R.string.slot_none)
+        slotView.setTextColor(resources.getColor(R.color.text_primary))
+        phase = "attract"
+        timeLeftSeconds = 0L
+        taskView.text = getString(R.string.task_none)
+        scoreView.text = getString(R.string.score_format, 0L)
+        resultView.text = ""
+        statsView.text = ""
+        renderPhase()
+        updateInputEnabled()
+    }
+
+    private fun showDebugDialog() {
+        val details = buildString {
+            append(getString(R.string.debug_connection_state)).append(": ").append(state).append('\n')
+            append(getString(R.string.debug_phase)).append(": ").append(phase).append('\n')
+            append(getString(R.string.debug_slot)).append(": ").append(slotView.text).append('\n')
+            append(getString(R.string.debug_server)).append(": ").append(serverView.text).append('\n')
+            append(getString(R.string.debug_status)).append(": ").append(statusView.text).append('\n')
+            append(getString(R.string.debug_stats)).append(": ").append(statsView.text).append('\n')
+            append(getString(R.string.debug_input_enabled)).append(": ").append(inputPad.isEnabled)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.debug_dialog_title)
+            .setMessage(details)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun showServerDialog() {

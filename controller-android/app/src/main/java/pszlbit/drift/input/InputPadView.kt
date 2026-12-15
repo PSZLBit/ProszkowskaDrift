@@ -101,11 +101,14 @@ class InputPadView @JvmOverloads constructor(
 
     override fun setEnabled(enabled: Boolean) {
         super.setEnabled(enabled)
-        if (!enabled) {
-            tracker.clear()
-            onInputChanged?.invoke(InputState.NEUTRAL)
-            invalidate()
-        }
+        if (!enabled) reset()
+    }
+
+    /** Clears held pointers and reports neutral input to the client. */
+    fun reset() {
+        tracker.clear()
+        onInputChanged?.invoke(InputState.NEUTRAL)
+        invalidate()
     }
 
     private fun zoneAt(x: Float, y: Float): Zone? {

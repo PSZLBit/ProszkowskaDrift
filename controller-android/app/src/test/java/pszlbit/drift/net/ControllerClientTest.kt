@@ -5,6 +5,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -146,6 +147,34 @@ class ControllerClientTest {
 
     @Test
     fun protocolMismatchIsFatalAndDoesNotReconnect() = assertFatalError("protocol_mismatch")
+
+    @Test
+    fun keepsRetryingPastTheOldThreeAttemptBudget() {
+        // The old client stopped after one initial attempt plus three retries.
+        repeat(5) {
+            server.enqueue(MockResponse().setResponseCode(404))
+        }
+        val fake = FakeControllerServer()
+        server.enqueue(MockResponse().withWebSocketUpgrade(fake))
+
+        startClient(backoffMs = 20L)
+
+        awaitRequestCount(6)
+        assertTrue(
+            "Expected more than the old three retries, saw ${server.requestCount} requests.",
+            server.requestCount >= 6,
+        )
+        assertTrue(
+            "Expected at least five reconnects, saw ${listener.states}.",
+            listener.states.count { it == ConnectionState.RECONNECTING } >= 5,
+        )
+
+        fake.awaitOpen()
+        fake.awaitMessage("hello")
+        fake.sendWelcome(slot = 1, phase = "ready")
+        awaitState(ConnectionState.CONNECTED)
+        assertEquals(6, server.requestCount)
+    }
 
     @Test
     fun sessionFullRetriesInsteadOfSticking() {
@@ -361,6 +390,7 @@ class ControllerClientTest {
 
         scheduler.advanceBy(1_000L)
         assertEquals(1, server.requestCount)
+        assertFalse(listener.states.contains(ConnectionState.RECONNECTING))
     }
 
     private fun startClient(
@@ -382,6 +412,20 @@ class ControllerClientTest {
         )
         client = newClient
         newClient.start()
+    }
+
+    private fun awaitRequestCount(expected: Int, timeoutMs: Long = 10_000L) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (server.requestCount < expected) {
+            if (System.currentTimeMillis() > deadline) {
+                throw AssertionError(
+                    "Expected $expected server requests, got ${server.requestCount} " +
+                        "(history: ${listener.states}).",
+                )
+            }
+            scheduler.advanceBy(20L)
+            Thread.sleep(20L)
+        }
     }
 
     private fun awaitState(expected: ConnectionState, timeoutMs: Long = 5_000L) {

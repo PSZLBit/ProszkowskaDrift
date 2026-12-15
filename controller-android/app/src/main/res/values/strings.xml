@@ -23,6 +23,16 @@
   <string name="result_round_format">Round %1$d · winner P%2$d</string>
   <string name="result_error_format">Error %1$s: %2$s</string>
 
+  <string name="debug_button">Debug</string>
+  <string name="debug_dialog_title">Diagnostics</string>
+  <string name="debug_connection_state">Connection state</string>
+  <string name="debug_phase">Phase</string>
+  <string name="debug_slot">Slot</string>
+  <string name="debug_server">Server</string>
+  <string name="debug_status">Status</string>
+  <string name="debug_stats">Stats</string>
+  <string name="debug_input_enabled">Input enabled</string>
+
   <string name="overlay_connecting">Connecting…</string>
   <string name="overlay_reconnecting">Reconnecting…</string>
   <string name="overlay_stopped">Stopped</string>

@@ -1,7 +1,7 @@
 # Decision Log
 
 Status: Decided
-Last updated: 2026-12-11
+Last updated: 2026-12-15
 
 Register of all team decisions. Newest entries on top.
 For larger decisions, create an ADR file in this folder using `_templates/adr.md`
@@ -10,6 +10,7 @@ and link it here. The ADR threshold is defined in
 
 | Date       | ID   | Decision                                                                                                                                  | Status  | Owner |
 | ---------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
+| 2026-12-15 | D-47 | Controller reconnect is not bounded: a failed connection or a retryable server error (`session_full`, `token_in_use`) is retried with the same device token and exponential backoff capped at 10 s until the app is stopped or a fatal error arrives. The client never clears the configured server address. This narrows D-21 and D-24: a fixed tablet reclaims its slot without manual setup after a server restart, Wi-Fi blip, or laptop reboot; only `auth_failed`, `kicked`, and `protocol_mismatch` stop retries. Supersedes the earlier three-attempt budget. | Decided | Team |
 | 2026-12-09 | D-46 | Decided: the Phaser client draws the round HUD (timer, state line, scoreboard, results panel, notices) as Phaser text objects inside the scene, not as a DOM overlay. The text rules (MM:SS, row and result formats) are pure functions and unit-tested. Round orchestration is a pure controller (`RoundController`) that owns the clock, scores, and task manager and reports through an injected `send`. The F12 serverless debug round is kept as in Godot (refused while connected). Q-to-quit is not ported: the page runs fullscreen on the laptop and the browser or kiosk shell owns exit. Host shell choice remains open. | Decided | Brzana |
 | 2026-12-09 | D-45 | Decided: the Phaser client uses a custom arcade car model in TypeScript, with no physics library. The car is an oriented rectangle (73.75×32.5 px, as in Godot) tested against the static rectangles (walls and two planters) with the separating axis theorem; a blocked move slides per axis, and a contact halves the speed as in `car.gd`. Phaser 3.90.0 (pinned) is used for rendering and input only. Arcade Physics has no rotated bodies, and Matter.js would add a dependency with no gain for this model. Speed bumps (D-41) are trigger rectangles, not solids. Rendering uses primitives for the map and cars; the purchased art swap (D-35) is not ported yet. Host shell remains open. | Decided | Brzana |
 | 2026-12-09 | D-44 | Decided: the Phaser spike planned in ADR-0005 (P1, D-18) is waived. MVP implementation of the Phaser client starts directly in phase P2 (scaffold). The spike measurements move to the existing gates: the P7 parity gate (scripted replay against the Godot client) before cutover, and the target-laptop checks for 60 FPS, ≤100 ms input-to-visible, handling, and kiosk behavior (D-23, `testing.md`) before the MVP demo. Godot stays the implemented client until cutover. Car physics approach and host shell are decided during P2/P5 implementation and recorded here. AGENTS.md updated accordingly. | Decided | Brzana |
@@ -121,9 +122,9 @@ table above for history and have no active artifact.
 | [ADR-0002](adr-0002-legacy-android-controller.md) | D-08, D-20 |
 | [ADR-0003](adr-0003-session-lifecycle-and-recovery.md) | D-21, D-24 |
 | [ADR-0004](adr-0004-host-command-roundid.md) | D-38 |
-| [Runtime architecture](../06-development/architecture.md) | D-11, D-21, D-22, D-23, D-24, D-32, D-37, D-40 |
-| [Protocol](../06-development/protocol.md) | D-21, D-23, D-24, D-32, D-38 |
-| [Testing strategy](../06-development/testing.md) | D-23, D-24, D-32 |
+| [Runtime architecture](../06-development/architecture.md) | D-11, D-21, D-22, D-23, D-24, D-32, D-37, D-40, D-47 |
+| [Protocol](../06-development/protocol.md) | D-21, D-23, D-24, D-32, D-38, D-47 |
+| [Testing strategy](../06-development/testing.md) | D-23, D-24, D-32, D-47 |
 | [Roadmap](../06-development/roadmap.md) | D-26, D-31, D-33 |
 | [Workflow](../06-development/workflow.md) | D-18, D-27, D-28, D-29, D-30 |
 | [Sprint reviews](../06-development/sprint-reviews.md) | D-27, D-31, D-33 |

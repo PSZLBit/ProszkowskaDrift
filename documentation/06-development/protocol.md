@@ -1,7 +1,7 @@
 # Controller–Server–Game Protocol
 
 Status: Draft
-Last updated: 2026-11-10
+Last updated: 2026-12-15
 
 Protocol version: `1` (MVP). The S0-04 server slice and the promoted controller
 WebSocket client (D-35) implement this contract; see the Sprint 0 implementation
@@ -317,6 +317,12 @@ Controller            Server                         Game
 5. Server sends `welcome`, current `phase`, and the current task if the round is
    still running.
 6. Controller resumes sending input. The game applies the latest input.
+
+The controller keeps retrying a failed connection or retryable server error
+with exponential backoff capped at 10 s (D-47). It never clears the configured
+server address, so a fixed tablet reconnects without manual setup after a
+server restart, Wi-Fi blip, or laptop reboot. `auth_failed`, `kicked`, and
+`protocol_mismatch` remain fatal without retry.
 
 Slots remain reserved for the session. The host can kick a slot to clear a lost
 or replaced tablet.
