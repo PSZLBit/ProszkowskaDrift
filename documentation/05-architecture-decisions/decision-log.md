@@ -1,7 +1,7 @@
 # Decision Log
 
 Status: Decided
-Last updated: 2026-12-11
+Last updated: 2026-12-15
 
 Register of all team decisions. Newest entries on top.
 For larger decisions, create an ADR file in this folder using `_templates/adr.md`
@@ -10,6 +10,10 @@ and link it here. The ADR threshold is defined in
 
 | Date       | ID   | Decision                                                                                                                                  | Status  | Owner |
 | ---------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
+| 2026-12-15 | D-50 | Decided: the hosted platform uses protocol version 2: WebSocket + JSON with the same envelope and `v: 2`; rooms with 5-character codes, host resume with a host token, schema-based controller input (`axes`, `buttons`) sent on change with a keepalive, pass-through game messages (`to_player`, `broadcast`, `custom`), and new error codes. Draft contract in [`protocol-v2.md`](../06-development/protocol-v2.md); finalized with tests in H1. Version 1 stays the implemented contract until cutover (H8). See [ADR-0006](adr-0006-hosted-web-platform.md). | Decided | Brzana |
+| 2026-12-15 | D-49 | Decided: each game is a package under `games/<id>/` with a `manifest.json` (id, version, name, player range, controller definition), a screen module (`GameModule`), and an optional controller module (`ControllerModule`). The controller definition is a declarative `layout` (built-in `button`, `axis-x`, `joystick`, `dpad`, `slider`) rendered by a generic phone shell, or a `custom` module loaded with `import()` that still declares an input schema for server-side validation. Game and controller code comes only from this repository. See [ADR-0006](adr-0006-hosted-web-platform.md). | Decided | Brzana |
+| 2026-12-15 | D-48 | Decided: the backend runs on Cloudflare Workers + Durable Objects on the free plan, written in TypeScript: one `Room` Durable Object per room with the WebSocket Hibernation API, alarms for timers, and Durable Object storage for the small room state; the Worker serves all front-end bundles as Static Assets; deploy with `wrangler deploy` from GitHub Actions to `*.workers.dev`. The Go server is ported to TypeScript and removed at cutover. Free quota (100k requests/day, incoming WebSocket messages 20:1) is about 5.5 h/day of four-player play at 25 Hz; send-on-change input reduces it; Workers Paid ($5/month) is the fallback. Supersedes the Go server in D-22 and the supervisor in D-37 at cutover. See [ADR-0006](adr-0006-hosted-web-platform.md). | Decided | Brzana |
+| 2026-12-15 | D-47 | Decided: the product becomes a hosted multi-game party platform. A gamemaster opens the host page in a browser; the page is the game screen (TV/monitor) and shows a QR code; players join with their own phones and get a web controller chosen for the selected game. The game simulates and scores in the host page; the backend owns rooms, tokens, slots, phases, kick, and input validation. Hosted-only, no offline/LAN mode. The Android 4.4 tablets and `controller-android/` are retired. At cutover (H8) this supersedes D-07 (layout), D-08 and D-20 (Android controller), D-10 (one tablet per player), D-21 (fixed tablets), the laptop process model in D-22, and D-26's "web host panel is Post-MVP". D-12, D-14 (TBD), D-23, D-24 (reconnect rules), D-25, and D-43 to D-46 stay. Plan: [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md); [ADR-0006](adr-0006-hosted-web-platform.md). | Decided | Brzana |
 | 2026-12-09 | D-46 | Decided: the Phaser client draws the round HUD (timer, state line, scoreboard, results panel, notices) as Phaser text objects inside the scene, not as a DOM overlay. The text rules (MM:SS, row and result formats) are pure functions and unit-tested. Round orchestration is a pure controller (`RoundController`) that owns the clock, scores, and task manager and reports through an injected `send`. The F12 serverless debug round is kept as in Godot (refused while connected). Q-to-quit is not ported: the page runs fullscreen on the laptop and the browser or kiosk shell owns exit. Host shell choice remains open. | Decided | Brzana |
 | 2026-12-09 | D-45 | Decided: the Phaser client uses a custom arcade car model in TypeScript, with no physics library. The car is an oriented rectangle (73.75×32.5 px, as in Godot) tested against the static rectangles (walls and two planters) with the separating axis theorem; a blocked move slides per axis, and a contact halves the speed as in `car.gd`. Phaser 3.90.0 (pinned) is used for rendering and input only. Arcade Physics has no rotated bodies, and Matter.js would add a dependency with no gain for this model. Speed bumps (D-41) are trigger rectangles, not solids. Rendering uses primitives for the map and cars; the purchased art swap (D-35) is not ported yet. Host shell remains open. | Decided | Brzana |
 | 2026-12-09 | D-44 | Decided: the Phaser spike planned in ADR-0005 (P1, D-18) is waived. MVP implementation of the Phaser client starts directly in phase P2 (scaffold). The spike measurements move to the existing gates: the P7 parity gate (scripted replay against the Godot client) before cutover, and the target-laptop checks for 60 FPS, ≤100 ms input-to-visible, handling, and kiosk behavior (D-23, `testing.md`) before the MVP demo. Godot stays the implemented client until cutover. Car physics approach and host shell are decided during P2/P5 implementation and recorded here. AGENTS.md updated accordingly. | Decided | Brzana |
@@ -85,11 +89,14 @@ undecided. Hardware checks stay pending until they are run on the real devices.
 | Gamepad fallback input (last resort) | ZofiaDan | Xbox 360/PC gamepad is the identified last-resort option only; do not implement without a decision, because the server accepts controller WebSocket connections only | #49 |
 | Latency measurement (D-23) | ZofiaDan | Measure p50/p95 in #14 and record the evidence in `testing.md` | #14 |
 | Protocol task/score messages | GreenDude5 + Brzana | Implement with #46/#47; update protocol coverage and tests | #46, #47 |
-| Game client host shell: kiosk browser or Electron (D-43, D-44) | Brzana (open; D-43 Decided) | Decide in P2 scaffold; verify kiosk behavior on the target laptop; record here and in ADR-0005 | to create |
-| Serving the game bundle: Go static handler or separate server; supervisor impact (D-43, D-37) | Brzana (open; D-43 Decided) | Decide with the host shell; update the supervisor plan in P8 | to create |
+| Game client host shell: kiosk browser or Electron (D-43, D-44) | Brzana | Resolved by D-47: the host page runs in the gamemaster's own browser; no kiosk or Electron shell. Fullscreen behavior is checked in H5 | D-47 |
+| Serving the game bundle: Go static handler or separate server; supervisor impact (D-43, D-37) | Brzana | Resolved by D-48: the Worker serves all bundles as Static Assets; the supervisor (D-37) is retired at cutover | D-48 |
 | Car physics approach for the Phaser client (D-43, D-44) | Brzana | Decided by D-45 (custom arcade model); handling parity still to be checked by playtest in P7 | D-45 |
 | Frontend toolchain pins: Node LTS, TypeScript, Vite, Vitest, Playwright (D-43) | Brzana (open; D-43 Decided) | Pin in P2 when the scaffold starts; record in `tooling-plan.md` | to create |
 | Map authoring tool: Tiled JSON or code-only maps (D-43) | Brzana (open; D-43 Decided) | Decide in P5 | to create |
+| Cloudflare account owner and CI API token (D-48) | Brzana | Team creates the Cloudflare account; store `CLOUDFLARE_API_TOKEN` as a GitHub secret before H7 | to create |
+| Free-plan quota and latency over the internet (D-48, D-23) | Brzana | Measure requests per hour and input-to-visible p50/p95 on real phones in H7; record in `testing.md`; decide on Workers Paid or WebRTC only with a new entry | to create |
+| Second example game with a custom controller (D-49) | Brzana | Propose the game and record a decision before H8 | to create |
 | Delivery date after the 2026-11-24 festival entry (D-31) | Brzana (proposed; confirm) | Confirm the next delivery target before scheduling P2–P8 | to create |
 
 The second host control device is Post-MVP (D-26) and is not an open item.
@@ -102,6 +109,8 @@ The second host control device is Post-MVP (D-26) and is not an open item.
 | [ADR-0002](adr-0002-legacy-android-controller.md) | D-08, D-20 | Android 4.4.2 / API 19 controller |
 | [ADR-0003](adr-0003-session-lifecycle-and-recovery.md) | D-21, D-24 | Session lifecycle, reconnect, and recovery |
 | [ADR-0004](adr-0004-host-command-roundid.md) | D-38 | Server round identifier in `host_command start` |
+| [ADR-0005](adr-0005-phaser-game-client.md) | D-43, D-44 | Game client moves to Phaser 3 + TypeScript |
+| [ADR-0006](adr-0006-hosted-web-platform.md) | D-47, D-48, D-49, D-50 | Hosted web platform, Cloudflare backend, game/controller model, protocol v2 |
 
 ## Decision Map
 
@@ -121,6 +130,8 @@ table above for history and have no active artifact.
 | [ADR-0002](adr-0002-legacy-android-controller.md) | D-08, D-20 |
 | [ADR-0003](adr-0003-session-lifecycle-and-recovery.md) | D-21, D-24 |
 | [ADR-0004](adr-0004-host-command-roundid.md) | D-38 |
+| [ADR-0006](adr-0006-hosted-web-platform.md), [Hosted platform plan](../06-development/hosted-platform-plan.md) | D-47, D-48, D-49 |
+| [Protocol v2 draft](../06-development/protocol-v2.md) | D-50 |
 | [Runtime architecture](../06-development/architecture.md) | D-11, D-21, D-22, D-23, D-24, D-32, D-37, D-40 |
 | [Protocol](../06-development/protocol.md) | D-21, D-23, D-24, D-32, D-38 |
 | [Testing strategy](../06-development/testing.md) | D-23, D-24, D-32 |
