@@ -323,7 +323,8 @@ describe('room view', () => {
     await server(() => socket.receive('host_command', { command: 'start', roundId: 1 }));
     expect(socket.frames().at(-1)).toEqual({ v: 2, type: 'phase', data: { phase: 'playing', roundId: 1 } });
     expect(root.querySelector('.phase')?.textContent).toBe('Round 1 running');
-    expect(button('Start round').disabled).toBe(true);
+    // During a round Start is shown only where the room accepts it (results).
+    expect(root.textContent).not.toContain('Start round');
     expect(button('Pause').disabled).toBe(false);
 
     await server(() => socket.receive('input', { slot: 1, seq: 3, axes: {}, buttons: { forward: true, left: false } }));
