@@ -71,7 +71,13 @@ describe('reduceRoom', () => {
   it('takes phases the game reported', () => {
     const next = reduceRoom(room(), { type: 'phase_reported', phase: 'results', roundId: 2 });
     expect(next).toMatchObject({ phase: 'results', roundId: 2 });
-    expect(reduceRoom(next, { type: 'phase_reported', phase: 'ready', roundId: 0 })).toMatchObject({ phase: 'ready', roundId: 2 });
+    expect(reduceRoom(next, { type: 'phase_reported', phase: 'paused', roundId: 0 })).toMatchObject({ phase: 'paused', roundId: 2 });
+  });
+
+  it('clears the round when the game reports ready or attract without one', () => {
+    const playing = reduceRoom(room(), { type: 'phase_reported', phase: 'playing', roundId: 3 });
+    expect(reduceRoom(playing, { type: 'phase_reported', phase: 'ready', roundId: 0 })).toMatchObject({ phase: 'ready', roundId: 0 });
+    expect(reduceRoom(playing, { type: 'phase_reported', phase: 'attract', roundId: 0 })).toMatchObject({ phase: 'attract', roundId: 0 });
   });
 
   it('ignores player events before the room state', () => {
