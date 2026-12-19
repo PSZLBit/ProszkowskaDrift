@@ -138,7 +138,7 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
         <div class="room-title">
           <h1>{gameName}</h1>
           <p class="phase" data-phase={room?.phase} role="status">
-            {room ? phaseText(room.phase, room.roundId) : 'Connecting to the room…'}
+            {room ? phaseText(room.phase, room.roundId) : ''}
           </p>
         </div>
         {!lobby && <CodeTiles code={stored.code} class="code-small" />}
@@ -244,9 +244,11 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
 
       {room && (
         <div class="round-controls">
-          <button type="button" class="btn btn-go start" disabled={!online || !can.start} onClick={() => command('start')}>
-            Start round
-          </button>
+          {(lobby || can.start) && (
+            <button type="button" class="btn btn-go start" disabled={!online || !can.start} onClick={() => command('start')}>
+              Start round
+            </button>
+          )}
           {lobby ? (
             <p class="round-hint">The round starts with whoever has joined. Others can join between rounds.</p>
           ) : (
