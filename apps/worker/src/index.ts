@@ -1,8 +1,8 @@
 import { generateRoomCode, isRoomCode } from '@pd/protocol';
-import { githubCallback, invitation, me, startSignIn } from './auth';
+import { deleteOwnAccount, githubCallback, invitation, logout, me, startSignIn } from './auth';
 import { resolveGame } from './catalog';
 import { randomInt, randomToken, sha256Hex } from './crypto';
-import { error, json } from './http';
+import { error, isSameOrigin, json } from './http';
 import { ROLE_HEADER } from './roomObject';
 import { getSession } from './session';
 
@@ -23,6 +23,9 @@ export async function createRoom(
   env: Env,
   randomIndex: (max: number) => number = randomInt,
 ): Promise<Response> {
+  if (!isSameOrigin(request)) {
+    return error('forbidden', 403);
+  }
   const session = await getSession(request, env.DB, Date.now());
   if (!session) {
     return error('auth_required', 401);
@@ -65,6 +68,9 @@ async function forwardSocket(request: Request, env: Env, kind: string, code: str
   if (!isRoomCode(code)) {
     return error('room_not_found', 404);
   }
+  if (kind === 'host' && !isSameOrigin(request)) {
+    return error('forbidden', 403);
+  }
   if (kind === 'host' && !(await getSession(request, env.DB, Date.now()))) {
     return error('auth_required', 401);
   }
@@ -83,6 +89,12 @@ export default {
     }
     if (url.pathname === '/auth/github/callback') {
       return get ? githubCallback(request, env) : error('method_not_allowed', 405);
+    }
+    if (url.pathname === '/auth/logout') {
+      return request.method === 'POST' ? logout(request, env) : error('method_not_allowed', 405);
+    }
+    if (url.pathname === '/api/account') {
+      return request.method === 'DELETE' ? deleteOwnAccount(request, env) : error('method_not_allowed', 405);
     }
     if (url.pathname === '/api/me') {
       return get ? me(request, env) : error('method_not_allowed', 405);

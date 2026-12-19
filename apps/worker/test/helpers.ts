@@ -30,7 +30,7 @@ export async function seedSession(options: { expiresAt?: number } = {}): Promise
 export async function createRoomViaApi(cookie: string, gameId = 'proszkowska-drift'): Promise<{ code: string; hostToken: string }> {
   const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {
     method: 'POST',
-    headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    headers: { Cookie: cookie, Origin: ORIGIN, 'Content-Type': 'application/json' },
     body: JSON.stringify({ gameId }),
   });
   if (response.status !== 201) {
@@ -102,7 +102,7 @@ export class Client {
 }
 
 export async function connect(path: string, cookie?: string): Promise<Response> {
-  const headers: Record<string, string> = { Upgrade: 'websocket' };
+  const headers: Record<string, string> = { Upgrade: 'websocket', Origin: ORIGIN };
   if (cookie) {
     headers['Cookie'] = cookie;
   }
