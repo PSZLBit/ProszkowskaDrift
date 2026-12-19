@@ -13,6 +13,7 @@
   "dependencies": {
     "@pd/protocol": "0.0.0",
     "@pd/sdk": "0.0.0",
+    "@pd/theme": "0.0.0",
     "preact": "11.3.0"
   },
   "devDependencies": {
