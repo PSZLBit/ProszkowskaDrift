@@ -240,6 +240,55 @@ describe('room view', () => {
     expect(root.querySelector('.player[data-slot="3"] button')).toBeNull();
   });
 
+  it('returns to the sign-in gate when the room stays unreachable and the session is gone', async () => {
+    const socket = await inRoom();
+    vi.useFakeTimers();
+    try {
+      api.me.mockResolvedValue(undefined);
+      await act(async () => socket.serverClose(1006, ''));
+      // Sockets that never open (the Worker answers the upgrade with 401) until the room counts as unreachable.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(60_000);
+          FakeSocket.last.serverClose(1006, '');
+        });
+      }
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(api.me).toHaveBeenCalledTimes(2);
+      expect(root.textContent).toContain('Sign in with GitHub');
+      // The room is kept for this tab, so it resumes after signing in again.
+      expect(JSON.parse(sessionStorage.getItem('pd.host.room')!)).toEqual({ code: 'K7M2Q', hostToken: TOKEN });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets the host leave a room that stays unreachable', async () => {
+    const socket = await inRoom();
+    vi.useFakeTimers();
+    try {
+      api.me.mockRejectedValue(new Error('offline'));
+      await act(async () => socket.serverClose(1006, ''));
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(60_000);
+          FakeSocket.last.serverClose(1006, '');
+        });
+      }
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(root.textContent).toContain('The room is not reachable.');
+      await act(async () => button('Leave room').click());
+      expect(root.textContent).toContain('Create room');
+      expect(sessionStorage.getItem('pd.host.room')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('follows joins and kicks a player', async () => {
     const socket = await inRoom();
     await server(() => socket.receive('player_joined', { slot: 2, label: 'P2', color: 'blue' }));

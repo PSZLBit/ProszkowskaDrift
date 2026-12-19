@@ -97,6 +97,19 @@ export function App({ api, games, origin, storage, createConnection, createTestS
     }
   };
 
+  // A room that stays unreachable may only mean the session is gone (the
+  // upgrade gets 401). The room stays stored, so it resumes after sign-in.
+  const checkSession = () => {
+    api.me().then(
+      (account) => {
+        if (!account) {
+          setAuth({ kind: 'signedOut' });
+        }
+      },
+      () => {},
+    );
+  };
+
   const signOut = async () => {
     leaveRoom();
     await api.logout().catch(() => {});
@@ -125,6 +138,8 @@ export function App({ api, games, origin, storage, createConnection, createTestS
           createConnection={createConnection}
           createTestScreen={createTestScreen}
           onClosed={(reason) => leaveRoom(CLOSED_TEXT[reason] ?? 'The connection to the room was closed.')}
+          onUnreachable={checkSession}
+          onLeave={() => leaveRoom()}
         />
       ) : (
         <Lobby games={games} notice={notice} busy={busy} onCreate={create} />
