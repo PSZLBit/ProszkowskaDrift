@@ -3,7 +3,7 @@
 Status: Decided
 Last updated: 2026-12-19
 
-Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58,
+Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
 the cutover (H8). The types, parsers, and validators of this contract are
@@ -28,8 +28,16 @@ client uses them yet (H2–H6).
   pages on failure), `GET /api/me` → `{"provider": "github", "email": "..."}`
   or `401`, `POST /auth/logout` → `204`, `DELETE /api/account` → `204` (or
   `401`). Logout and account deletion need the same-origin `Origin` header.
+  The start, callback, and invitation routes answer `GET` only (`405`
+  otherwise, also for `HEAD`) (D-59).
+- Per-IP limit (D-59): every request to `/auth/*`, `/invite/*`, `/api/*`, and
+  `/ws/host/*` counts against 60 per minute per client IP
+  (`CF-Connecting-IP`); over the limit the answer is
+  `429 {"error": "rate_limited"}`. `/ws/play/*` and static assets are not
+  limited.
 - Host socket: `/ws/host/<code>` (session cookie and same-origin `Origin`
-  required, else `401` / `403`).
+  required, else `401` / `403`). The session is checked only at the upgrade:
+  logout or account deletion does not close an open host socket (D-59).
   Controller socket: `/ws/play/<code>`. A request without a WebSocket upgrade
   is `426`; a malformed code or a room that does not exist is `404` before
   the upgrade.

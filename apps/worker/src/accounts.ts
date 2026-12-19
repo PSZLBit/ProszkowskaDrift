@@ -30,9 +30,10 @@ async function existingAccount(db: D1Database, providerUserId: string, email: st
 }
 
 /**
- * Signs in a GitHub user. An existing account is updated. A new user needs a
- * valid invitation, which is redeemed in the same transaction that creates the
- * account, so one link gives at most one account.
+ * Signs in a GitHub user. An existing account is updated, and an invitation it
+ * came with is used up, so a forwarded link cannot create a second account. A
+ * new user needs a valid invitation, which is redeemed in the same transaction
+ * that creates the account, so one link gives at most one account.
  */
 export async function signIn(
   db: D1Database,
@@ -41,6 +42,15 @@ export async function signIn(
   const { providerUserId, email, inviteToken, now } = params;
   const existing = await existingAccount(db, providerUserId, email, now);
   if (existing) {
+    if (inviteToken) {
+      await db
+        .prepare(
+          `UPDATE invitations SET redeemed_at = ?2, account_id = ?3
+            WHERE token_hash = ?1 AND redeemed_at IS NULL AND expires_at > ?2`,
+        )
+        .bind(await sha256Hex(inviteToken), now, existing)
+        .run();
+    }
     return { ok: true, accountId: existing };
   }
   if (!inviteToken) {

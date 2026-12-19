@@ -80,7 +80,7 @@ describe('invitations', () => {
     expect(results.filter((result) => result.ok)).toHaveLength(1);
   });
 
-  it('signs in an existing account without using the invitation', async () => {
+  it('signs in an existing account and uses up the invitation it came with', async () => {
     const providerUserId = nextUser();
     const created = await signIn(db(), {
       providerUserId,
@@ -88,14 +88,18 @@ describe('invitations', () => {
       inviteToken: await seedInvitation(),
       now: 1000,
     });
-    const unused = await seedInvitation();
-    const again = await signIn(db(), { providerUserId, email: 'new@example.com', inviteToken: unused, now: 2000 });
+    const forwarded = await seedInvitation();
+    const again = await signIn(db(), { providerUserId, email: 'new@example.com', inviteToken: forwarded, now: 2000 });
     expect(again).toEqual(created);
     const accountId = again.ok ? again.accountId : '';
     expect(await getAccount(db(), accountId)).toEqual({ provider: 'github', email: 'new@example.com' });
     const login = await db().prepare('SELECT last_login_at AS t FROM accounts WHERE id = ?1').bind(accountId).first('t');
     expect(login).toBe(2000);
-    expect(await invitation(unused)).toEqual({ redeemedAt: null, accountId: null });
+    expect(await invitation(forwarded)).toEqual({ redeemedAt: 2000, accountId });
+    expect(await signIn(db(), { providerUserId: nextUser(), email: 'b@example.com', inviteToken: forwarded, now: 3000 })).toEqual({
+      ok: false,
+      reason: 'no_account',
+    });
   });
 });
 
