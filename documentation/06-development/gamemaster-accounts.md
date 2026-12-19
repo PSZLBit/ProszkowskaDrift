@@ -81,6 +81,33 @@ npx -w @pd/worker wrangler d1 migrations apply proszkowskadrift-accounts --remot
 
 Use `--local` instead of `--remote` for the `wrangler dev` database.
 
+## Deploy (Workers Builds, D-53, D-64)
+
+Workers Builds builds and deploys `main`; it does not wait for GitHub Actions,
+so `main` must require the green `Platform` check before merging. Settings in
+the Cloudflare dashboard (Workers → `proszkowskadrift` → Settings → Build):
+
+| Setting | Value |
+|---------|-------|
+| Production branch | `main` |
+| Root directory | `/apps/worker/` |
+| Build command | `cd ../.. && npm ci && npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Enable Preview Builds | off (version URLs would use the production D1 database and Durable Objects) |
+
+If the first build cannot install the npm workspaces from that root directory,
+set the root directory to `/` and the deploy command to
+`npx wrangler deploy -c apps/worker/wrangler.jsonc`, and record the change in
+the decision log. Before the first deploy: create the production OAuth app,
+put both secrets (Secrets), and apply the migrations remotely (Database). After
+it, run M-H7-DEPLOY in `testing.md`.
+
+Check a deploy locally without uploading anything:
+
+```powershell
+npm run build; npx -w @pd/worker wrangler deploy --dry-run
+```
+
 ## Issue an Invitation
 
 ```powershell
