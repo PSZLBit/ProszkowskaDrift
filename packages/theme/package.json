@@ -1,0 +1,15 @@
+{
+  "name": "@pd/theme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared look of the host page and the phone controller: design tokens, self-hosted fonts, and slot colours (D-66).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./tokens.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  }
+}
