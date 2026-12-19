@@ -1,7 +1,7 @@
 # Glossary
 
 Status: Draft
-Last updated: 2026-12-15
+Last updated: 2026-12-20
 
 Single definition place for domain terms. Use these spellings in code, docs, and UI.
 
@@ -9,7 +9,8 @@ Single definition place for domain terms. Use these spellings in code, docs, and
 |------|------------|-------|
 | System | The complete local setup: controllers + server + game + display. | — |
 | Controller | Android tablet app used as a game input device. | One per player; input only, no game rendering. |
-| Player | Person holding a controller in a session. | No account, no name. Identified by slot color and `P1`–`P4`. |
+| Player | Person holding a controller in a session. | No account. Identified by slot color and `P1`–`P4`; on the hosted platform may also show an ephemeral player name (D-65). |
+| Player name | Optional display name a player types when joining a hosted room. | At most 12 characters; deleted with the slot or the room; not an identity (D-65). |
 | Host | Person operating the server laptop and the display. | Starts, pauses, resumes, resets, and ends rounds; manages slots. Does not play in MVP. |
 | Spectator | Person watching the big screen without a controller. | No interaction, no data. |
 | Server | Go process that owns the session, slots, input validation, reconnects, and host commands. | Separate from the game process; see D-22. |

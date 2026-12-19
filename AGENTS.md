@@ -102,6 +102,9 @@ is the implemented one. Work follows
   root `/apps/worker/`, build `cd ../.. && npm ci && npm run build`, deploy
   `npx wrangler deploy`, preview builds off; free-plan quota abuse is an
   accepted risk with Workers Paid as the fallback.
+- D-65: hosted players may give an optional ephemeral name (at most 12
+  characters, room state only, never in D1, logs, or phone storage); amends
+  D-25 for that field. Decided, not yet implemented (`protocol-v2.md`).
 - D-54: gamemaster accounts are invite-only and required to host (sign-in with
   GitHub per D-58, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster
@@ -234,7 +237,7 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
   game state, scores. Discard at session end. Do not store accounts, names,
   photos, Android IDs, or other personal data. The only exception is the
   gamemaster account (D-54): provider user ID and e-mail address in D1, nothing
-  else.
+  else. The ephemeral player name of D-65 is allowed in room state only.
 - Keep authorization boundaries clear: slot assignment, kick, start/pause/reset/
   end, and input validity are enforced on the server. Never rely on controller UI
   visibility.

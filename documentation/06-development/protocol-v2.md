@@ -1,14 +1,15 @@
 # Protocol Version 2 (Hosted Platform)
 
 Status: Decided
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59, D-60, D-61, D-63,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
 the cutover (H8). The types, parsers, and validators of this contract are
 implemented in `packages/protocol` (H1, Vitest unit tests); no Worker, room, or
-client uses them yet (H2–H6).
+client uses them yet (H2–H6). The `name` fields of D-65 are decided but not
+implemented (see Player Names).
 
 ## Transport and Endpoints
 
@@ -247,6 +248,38 @@ Unknown manifest fields are ignored.
   `host_denied` `invalid_phase` while a slot above it is assigned; the host
   kicks those players first.
 - Room end deletes all stored state.
+
+## Player Names (D-65)
+
+Status of this section: decided, not yet implemented.
+
+An ephemeral display name, so people in the room know who is who. It is not an
+identity: the slot, label, and color still identify a player in the protocol.
+
+New optional fields. A missing field means the player has no name:
+
+| Message | Field |
+|---------|-------|
+| `join` (controller → room) | `name` |
+| `room_state` slots, `player_joined` (room → host) | `name` |
+| `welcome` (room → controller) | `name`, the name as the room stored it |
+
+Rules:
+
+- The room normalizes the name: control and format characters are removed,
+  runs of whitespace become one space, and the ends are trimmed. The result
+  must be 1–12 characters (Unicode code points).
+- A missing, empty, or invalid name never rejects `join`.
+- The name belongs to the slot's player token. A `join` with the same token and
+  a valid name replaces it; without one, the stored name is kept (reconnect,
+  page reload, or `leave`, which keeps the slot reserved).
+- The name is removed when the player is kicked, when the slot goes to another
+  token, and with all room state when the room ends.
+- Names may repeat. Screens therefore always show the slot label and color
+  together with the name.
+- Names go to the host and to their own player only. They are never logged or
+  written to D1. The phone does not save the name.
+- The host page renders a name as plain text, never as HTML.
 
 ## Error Codes
 
