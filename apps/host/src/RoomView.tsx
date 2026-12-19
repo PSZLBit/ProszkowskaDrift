@@ -14,6 +14,10 @@ export type RoomViewProps = {
   createConnection: (room: StoredRoom) => HostConnection;
   createTestScreen: () => GameModule;
   onClosed: (reason: StopReason) => void;
+  /** The room stayed unreachable: the shell checks whether the session is gone. */
+  onUnreachable: () => void;
+  /** Leave the room on this page without ending it. */
+  onLeave: () => void;
 };
 
 const PHASE_TEXT: Record<string, string> = {
@@ -34,7 +38,7 @@ function slotStatus(slot: HostSlot): string {
 }
 
 /** One hosted room: join QR code, players, round controls, and the game screen (D-61). */
-export function RoomView({ stored, games, origin, createConnection, createTestScreen, onClosed }: RoomViewProps) {
+export function RoomView({ stored, games, origin, createConnection, createTestScreen, onClosed, onUnreachable, onLeave }: RoomViewProps) {
   const connection = useMemo(() => createConnection(stored), [stored.code, stored.hostToken]);
   const [room, dispatch] = useReducer(reduceRoom, undefined);
   const [status, setStatus] = useState<HostConnectionStatus>({ kind: 'connecting', attempt: 1, unreachable: false });
@@ -46,6 +50,8 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
   roomRef.current = room;
   const closedRef = useRef(onClosed);
   closedRef.current = onClosed;
+  const unreachableRef = useRef(onUnreachable);
+  unreachableRef.current = onUnreachable;
 
   useEffect(() => {
     const offs = [
@@ -53,6 +59,9 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
         setStatus(next);
         if (next.kind === 'stopped') {
           closedRef.current(next.reason);
+        } else if (next.kind === 'connecting' && next.unreachable) {
+          // The Worker refuses the upgrade with 401 when the session is gone; the browser only sees a failed socket.
+          unreachableRef.current();
         }
       }),
       connection.on('room_state', (state) => dispatch({ type: 'room_state', ...state })),
@@ -132,6 +141,11 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
           <p class="notice" role="status">
             {status.unreachable ? 'The room is not reachable. Retrying…' : 'Connecting to the room…'}
           </p>
+        )}
+        {status.kind === 'connecting' && status.unreachable && (
+          <button type="button" onClick={onLeave}>
+            Leave room
+          </button>
         )}
 
         {room && (
