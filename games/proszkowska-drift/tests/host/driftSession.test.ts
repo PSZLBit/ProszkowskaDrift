@@ -105,6 +105,16 @@ describe('DriftSession: round phases', () => {
     ]);
   });
 
+  it('reports results again when the room pauses a round that already ended here', () => {
+    const h = setup({}, 5_000);
+    h.join(1);
+    h.emit('host_command', { command: 'start', roundId: 1 });
+    h.session.controller.update(6, new Map());
+    h.emit('host_command', { command: 'pause' });
+    expect(h.session.controller.phase).toBe('results');
+    expect(h.phases.at(-1)).toEqual({ phase: 'results', roundId: 1, timeLeftMs: 0 });
+  });
+
   it('sends the points to a player who parks', () => {
     const h = setup();
     h.join(1);
