@@ -121,7 +121,10 @@ site activated the free-tier gates that do not need extra tooling:
    4.176.0 and `@cloudflare/vitest-plugin` 1.13.0, which runs the worker tests
    inside workerd on the same Vitest 5.1.2 (the older
    `@cloudflare/vitest-pool-workers` is deprecated and needed Vitest 4). The
-   generated `worker-configuration.d.ts` is not committed.
+   generated `worker-configuration.d.ts` is not committed. The admin scripts in
+   `apps/worker/scripts` (D-58) run on Node 24 type stripping and are
+   typechecked with `tsconfig.scripts.json` and `@types/node` 24.19.5. Local
+   OAuth secrets live in the gitignored `apps/worker/.dev.vars`.
 4. Docs job: `mkdocs build --strict` when documentation, the MkDocs config, or
    its requirements change — active in `.github/workflows/docs.yml`.
 5. Sample environment smoke jobs: build the Go server and (for the controller
