@@ -1,8 +1,8 @@
 import type { Control } from '@pd/protocol';
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import type { ControlState } from '../inputState';
 import { axisValue, dpadButtons, joystickValue, sliderValue } from './geometry';
-import { capture, center } from './pointer';
+import { capture, center, onPageHidden } from './pointer';
 
 export type ControlProps = {
   control: Control;
@@ -17,9 +17,32 @@ type DragHandlers = {
   end: () => void;
 };
 
-/** One finger per drag control: the first pointer owns it until released. */
+/** Runs the latest `release` when the page loses focus or is hidden. */
+function useReleaseOnPageHidden(release: () => void): void {
+  const latest = useRef(release);
+  latest.current = release;
+  useEffect(() => onPageHidden(() => latest.current()), []);
+}
+
+/**
+ * One finger per drag control: the first pointer owns it until released. A
+ * lost pointer capture or a hidden page also releases it, so a missed
+ * `pointerup` cannot leave the control held or deaf to new touches.
+ */
 function useDrag(handlers: DragHandlers) {
   const owner = useRef<number | undefined>(undefined);
+  const releasePointer = (event: PointerEvent) => {
+    if (event.pointerId === owner.current) {
+      owner.current = undefined;
+      handlers.end();
+    }
+  };
+  useReleaseOnPageHidden(() => {
+    if (owner.current !== undefined) {
+      owner.current = undefined;
+      handlers.end();
+    }
+  });
   return {
     onPointerDown: (event: PointerEvent) => {
       if (owner.current !== undefined) {
@@ -36,18 +59,9 @@ function useDrag(handlers: DragHandlers) {
         handlers.move(event.currentTarget as HTMLElement, event);
       }
     },
-    onPointerUp: (event: PointerEvent) => {
-      if (event.pointerId === owner.current) {
-        owner.current = undefined;
-        handlers.end();
-      }
-    },
-    onPointerCancel: (event: PointerEvent) => {
-      if (event.pointerId === owner.current) {
-        owner.current = undefined;
-        handlers.end();
-      }
-    },
+    onPointerUp: releasePointer,
+    onPointerCancel: releasePointer,
+    onLostPointerCapture: releasePointer,
   };
 }
 
@@ -59,6 +73,12 @@ export function ButtonControl({ control, state, onState, onPress }: ControlProps
       onState(control.id, { kind: 'button', pressed: false });
     }
   };
+  useReleaseOnPageHidden(() => {
+    if (pointers.current.size > 0) {
+      pointers.current.clear();
+      onState(control.id, { kind: 'button', pressed: false });
+    }
+  });
   return (
     <button
       type="button"
@@ -77,6 +97,7 @@ export function ButtonControl({ control, state, onState, onPress }: ControlProps
       }}
       onPointerUp={release}
       onPointerCancel={release}
+      onLostPointerCapture={release}
       onContextMenu={(event) => event.preventDefault()}
     >
       <span>{control.id}</span>
