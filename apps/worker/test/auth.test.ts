@@ -7,10 +7,16 @@ import { ORIGIN, seedInvitation } from './helpers';
 
 let user = 1000;
 
-/** A fake GitHub that accepts `code1` and returns the given user. */
-function fakeGitHub(identity: { id: number; email: string; verified?: boolean }): Fetcher {
-  return async (input) => {
+type Call = { url: string; method: string; headers: Headers; body: string };
+
+/** A fake GitHub that accepts `code1`, returns the given user, and records every call in `calls`. */
+function fakeGitHub(identity: { id: number; email: string; verified?: boolean }, calls: Call[] = []): Fetcher {
+  return async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    calls.push({ url, method: init?.method ?? 'GET', headers: new Headers(init?.headers), body: String(init?.body ?? '') });
+    if (url === 'https://api.github.com/applications/test-client-id/token' && init?.method === 'DELETE') {
+      return new Response(null, { status: 204 });
+    }
     if (url === 'https://github.com/login/oauth/access_token') {
       return Response.json({ access_token: 'gho_test' });
     }
@@ -48,20 +54,33 @@ async function start(path: string): Promise<{ oauthCookie: string; state: string
 }
 
 async function callback(
-  oauthCookie: string,
+  cookie: string,
   query: string,
   identity: { id: number; email: string; verified?: boolean },
+  calls: Call[] = [],
 ): Promise<Response> {
   return githubCallback(
-    new Request(`${ORIGIN}/auth/github/callback?${query}`, { headers: { Cookie: oauthCookie } }),
+    new Request(`${ORIGIN}/auth/github/callback?${query}`, { headers: { Cookie: cookie } }),
     env,
-    fakeGitHub(identity),
+    fakeGitHub(identity, calls),
   );
 }
 
-async function signInVia(path: string, identity: { id: number; email: string }): Promise<Response> {
+/** Signs in through `path`; `extraCookie` is sent along with the OAuth cookie (an existing session). */
+async function signInVia(path: string, identity: { id: number; email: string }, extraCookie?: string): Promise<Response> {
   const { oauthCookie, state } = await start(path);
-  return callback(oauthCookie, `code=code1&state=${state}`, identity);
+  return callback(extraCookie ? `${oauthCookie}; ${extraCookie}` : oauthCookie, `code=code1&state=${state}`, identity);
+}
+
+function sessionCookie(response: Response): string {
+  return `__Host-pd_session=${cookieValue(setCookies(response).get('__Host-pd_session'))}`;
+}
+
+async function isRedeemed(token: string): Promise<boolean> {
+  const row = await env.DB.prepare('SELECT redeemed_at FROM invitations WHERE token_hash = ?1')
+    .bind(await sha256Hex(token))
+    .first('redeemed_at');
+  return typeof row === 'number';
 }
 
 describe('sign-in start', () => {
@@ -73,6 +92,7 @@ describe('sign-in start', () => {
     expect(location.searchParams.get('client_id')).toBe('test-client-id');
     expect(location.searchParams.get('redirect_uri')).toBe(`${ORIGIN}/auth/github/callback`);
     expect(location.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(location.searchParams.get('scope')).toBe('user:email');
     expect(state).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const header = setCookies(response).get('__Host-pd_oauth') ?? '';
     expect(header).toContain('HttpOnly');
@@ -159,6 +179,59 @@ describe('GitHub callback', () => {
     expect(email).toBe('renamed@example.com');
   });
 
+  it('uses up an invitation opened by an existing gamemaster', async () => {
+    const id = ++user;
+    await signInVia(`/invite/${await seedInvitation()}`, { id, email: 'gm@example.com' });
+    const second = await seedInvitation();
+    expect((await signInVia(`/invite/${second}`, { id, email: 'gm@example.com' })).status).toBe(302);
+    expect(await isRedeemed(second)).toBe(true);
+    const other = await SELF.fetch(`${ORIGIN}/invite/${second}`, { redirect: 'manual' });
+    expect(other.status).toBe(410);
+    const accounts = await env.DB.prepare('SELECT COUNT(*) AS n FROM accounts WHERE provider_user_id = ?1').bind(String(id)).first('n');
+    expect(accounts).toBe(1);
+  });
+
+  it('ends the previous session when the browser signs in again', async () => {
+    const id = ++user;
+    const first = sessionCookie(await signInVia(`/invite/${await seedInvitation()}`, { id, email: 'gm@example.com' }));
+    const second = sessionCookie(await signInVia('/auth/github/start', { id, email: 'gm@example.com' }, first));
+    expect(second).not.toBe(first);
+    expect((await SELF.fetch(`${ORIGIN}/api/me`, { headers: { Cookie: first } })).status).toBe(401);
+    expect((await SELF.fetch(`${ORIGIN}/api/me`, { headers: { Cookie: second } })).status).toBe(200);
+  });
+
+  it('revokes the GitHub access token after reading the identity', async () => {
+    const calls: Call[] = [];
+    const { oauthCookie, state } = await start(`/invite/${await seedInvitation()}`);
+    expect((await callback(oauthCookie, `code=code1&state=${state}`, { id: ++user, email: 'gm@example.com' }, calls)).status).toBe(302);
+    const revoke = calls.at(-1);
+    expect(revoke?.url).toBe('https://api.github.com/applications/test-client-id/token');
+    expect(revoke?.method).toBe('DELETE');
+    expect(revoke?.headers.get('Authorization')).toBe(`Basic ${btoa('test-client-id:test-client-secret')}`);
+    expect(JSON.parse(revoke?.body ?? '{}')).toEqual({ access_token: 'gho_test' });
+  });
+
+  it('revokes the token even when sign-in is refused', async () => {
+    const calls: Call[] = [];
+    const { oauthCookie, state } = await start('/auth/github/start');
+    const response = await callback(oauthCookie, `code=code1&state=${state}`, { id: ++user, email: 'x@example.com', verified: false }, calls);
+    expect(response.status).toBe(403);
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(true);
+  });
+
+  it('signs in when the token revocation fails', async () => {
+    const id = ++user;
+    const token = await seedInvitation();
+    const { oauthCookie, state } = await start(`/invite/${token}`);
+    const github = fakeGitHub({ id, email: 'gm@example.com' });
+    const response = await githubCallback(
+      new Request(`${ORIGIN}/auth/github/callback?code=code1&state=${state}`, { headers: { Cookie: oauthCookie } }),
+      env,
+      async (input, init) => (init?.method === 'DELETE' ? new Response('down', { status: 503 }) : github(input, init)),
+    );
+    expect(response.status).toBe(302);
+  });
+
   it('refuses a mismatched state, a missing cookie, and a denied consent', async () => {
     const { oauthCookie, state } = await start('/auth/github/start');
     const identity = { id: ++user, email: 'x@example.com' };
@@ -182,6 +255,18 @@ describe('GitHub callback', () => {
       async () => new Response('down', { status: 503 }),
     );
     expect(response.status).toBe(502);
+  });
+});
+
+describe('sign-in methods', () => {
+  it('accepts only GET on the sign-in routes', async () => {
+    const token = await seedInvitation();
+    for (const path of ['/auth/github/start', '/auth/github/callback?code=code1&state=x', `/invite/${token}`]) {
+      for (const method of ['HEAD', 'POST']) {
+        expect((await SELF.fetch(`${ORIGIN}${path}`, { method, redirect: 'manual' })).status).toBe(405);
+      }
+    }
+    expect(await isRedeemed(token)).toBe(false);
   });
 });
 
