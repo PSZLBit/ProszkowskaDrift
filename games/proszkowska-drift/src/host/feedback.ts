@@ -8,7 +8,7 @@ import type { LayoutFeedback } from '@pd/protocol';
 /** At most one collision buzz per slot in this window. */
 export const COLLISION_BUZZ_MS = 500;
 export const COLLISION_VIBRATE = [40];
-export const PARKED_VIBRATE = [60, 40, 60];
+export const PARKED_VIBRATE = [80, 40, 80, 40, 160];
 
 export function ordinal(n: number): string {
   const tens = n % 100;

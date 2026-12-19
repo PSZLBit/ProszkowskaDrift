@@ -122,7 +122,7 @@ describe('DriftSession: round phases', () => {
     }
     const parked = h.toPlayer.find(({ slot }) => slot === 1);
     expect(parked?.payload['status']).toMatch(/^Parked! \+\d+$/);
-    expect(parked?.payload['vibrate']).toEqual([60, 40, 60]);
+    expect(parked?.payload['vibrate']).toEqual([80, 40, 80, 40, 160]);
   });
 
   it('resets a round left running by a host page reload', () => {
