@@ -6,8 +6,9 @@ Date: 2026-12-15
 Owner: Brzana
 
 This ADR records decisions D-49 to D-52 (2026-12-15), D-53 (deploy path),
-D-54 (gamemaster accounts, 2026-12-19; see the amendment below), and D-55
-(protocol v2 finalized in H1, 2026-12-19). It changes the runtime
+D-54 (gamemaster accounts, 2026-12-19; see the amendment below), D-55
+(protocol v2 finalized in H1, 2026-12-19), and D-56 (room-core reducer in
+H2, 2026-12-19). It changes the runtime
 model from ADR-0001, ADR-0002, and ADR-0003. Until the cutover (phase H8 in
 [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md)) the
 implemented system is still the local one: the Go server, the Kotlin tablet

@@ -67,6 +67,8 @@ is the implemented one. Work follows
 - D-55: the protocol v2 contract is final and implemented in
   `packages/protocol` (root npm workspaces): controller input `seq` in the
   envelope, derived layout input keys, custom `inputSchema`, manifest rules.
+- D-56: room logic is the pure `packages/room-core` reducer (effects out,
+  hashed tokens, JSON snapshot); no controller idle timeout in v2.
 - D-54: gamemaster accounts are invite-only and required to host (sign-in with
   Google or GitHub, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster
