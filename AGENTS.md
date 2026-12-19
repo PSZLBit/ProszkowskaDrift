@@ -76,6 +76,9 @@ is the implemented one. Work follows
   invitations and account deletion by admin scripts in `apps/worker/scripts`,
   plus self-service `DELETE /api/account`; 30-day sessions; `Origin` check on
   cookie-authenticated requests. Runbook: `06-development/gamemaster-accounts.md`.
+- D-59: sign-in hardening: GitHub token revoked after use, invitations of
+  existing users used up, old session ended on sign-in, sign-in routes `GET`
+  only, 60 requests per minute per client IP on auth and session routes.
 - D-54: gamemaster accounts are invite-only and required to host (sign-in with
   GitHub per D-58, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster
