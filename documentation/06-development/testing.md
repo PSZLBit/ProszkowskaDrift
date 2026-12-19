@@ -240,11 +240,13 @@ the migrations applied, local rate limiter):
 - `sockets.test.ts`: host socket without a session (401), upgrade and code
   checks, host resume, join, start, input forwarding and schema rejection,
   `ping`/`pong` auto-response, wrong host token, kick and blocked token,
-  malformed-frame counting, disconnect and reconnect.
+  malformed-frame counting, disconnect and reconnect, unknown room closed
+  with `4000 room_not_found` over an open socket (D-60).
 - `lifecycle.test.ts`: alarm at the room's next deadline, room end from the
   alarm after an eviction (no storage or alarm left), host `end` (players told,
-  sockets closed, storage empty), restore of the room and its hibernated
-  sockets after eviction.
+  sockets closed, storage empty, a later socket closed with
+  `room_not_found`), restore of the room and its hibernated sockets after
+  eviction.
 - `github.test.ts` (D-58, fake GitHub): PKCE challenge (RFC 7636 example),
   authorize URL parameters, code exchange success and errors, identity with the
   primary verified e-mail, unverified or missing e-mail, provider failure,
@@ -267,14 +269,17 @@ the migrations applied, local rate limiter):
   `CF-Connecting-IP`, shared across the limited routes and separate per
   address; player sockets and static assets not limited.
 - `account.test.ts`: logout, own-account deletion, cross-origin refusal on room
-  creation, logout, deletion, and the host socket; D1 holds only `accounts`,
+  creation, logout, deletion, and the host socket (a same-origin host socket
+  to an unknown room is closed with `room_not_found`); D1 holds only `accounts`,
   `invitations`, and `sessions`.
 - `adminSql.test.ts`: SQL built by the admin scripts (validated values, quoted
-  e-mail, control characters refused).
+  e-mail, control characters refused; the dev host session SQL removes earlier
+  dev host sessions first).
 
 - `controllerPage.test.ts` (D-60): every `/j/<code>` maps to the controller
   build, `GET`/`HEAD` only, and the built page is served with
-  `Cache-Control: no-cache` (skipped when the controller is not built).
+  `Cache-Control: no-cache` (skipped when the controller is not built; CI
+  builds the front ends before the tests so it runs there).
 
 The SDK (`packages/sdk/tests`, plain Vitest with a fake socket and fake
 timers, D-60):
@@ -299,14 +304,18 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
   pass `validateInput`; the Proszkowska Drift manifest as given.
 - `layout.test.tsx`: zones in manifest order; two fingers on two buttons; a
   button held until its last finger lifts; joystick follows its own pointer
-  and springs back; dpad diagonal; axis springs back, slider holds.
+  and springs back; dpad diagonal; axis springs back, slider holds; a lost
+  pointer capture releases a button and frees a drag control; page blur or
+  hiding releases every held control but keeps the slider.
 - `shell.test.ts`: room code from the path; player token created once,
   replaced when malformed, and available with blocked storage; custom
   controller loading.
 - `app.test.tsx`: invalid link; tap to join (fullscreen, wake lock, `join`
   frame); player label and orientation lock; input only while `playing` and
   round-start vibration; swap to a custom controller and back on
-  `game_changed`; missing custom controller; kicked screen; room-full notice.
+  `game_changed` (orientation unlocked for the custom pad); missing custom
+  controller; kicked screen; room-full notice; `token_in_use` notice that
+  does not blame another tab.
 
 Not covered yet: real Cloudflare deployment, quota, and latency (H7); sign-in
 against the real GitHub (manual check M-H3-SIGNIN below); real phones (manual
@@ -315,7 +324,7 @@ check M-H4-PHONES below).
 | ID | Check | Expected |
 |----|-------|----------|
 | M-H3-SIGNIN | With the development OAuth app in `apps/worker/.dev.vars`, local migrations applied, and `wrangler dev` running: issue an invitation with `npm run invite -w @pd/worker -- --local --origin http://localhost:8787`, open it, sign in with GitHub, open `/api/me`, create a room from the browser console, log out, open the invitation again | Sign-in lands on `/`; `/api/me` shows the e-mail; room creation returns `201`; after logout `/api/me` is `401`; the used invitation shows the `410` page |
-| M-H4-PHONES | Run `npm run build`, then `npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https` and `node apps/worker/scripts/dev-host.ts` (local migrations applied). On an Android phone (Chrome) and an iPhone (Safari) on the same Wi-Fi, open the printed LAN join link and accept the self-signed certificate; tap to join, then in the dev host: `start`, press several buttons at once, turn on airplane mode for 10 s and off, `pause`/`resume`, `kick <slot>`, reload the page | Each phone gets its own slot and color; the dev host logs every press and release, including two buttons held together; the screen stays on; Android goes fullscreen in landscape, iOS shows the rotate hint in portrait; after airplane mode the phone reconnects to the same slot; a press held through pause is sent again on resume; kick shows the removed screen, and a reload is refused |
+| M-H4-PHONES | Run `npm run build`, then `npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https` and `node apps/worker/scripts/dev-host.ts` (local migrations applied). On an Android phone (Chrome) and an iPhone (Safari) on the same Wi-Fi, open the printed LAN join link and accept the self-signed certificate; tap to join, then in the dev host: `start`, press several buttons at once, turn on airplane mode for 10 s and off, `pause`/`resume`, hold a button and pull down the notification shade, `kick <slot>`, reload the page, then open the join link with one letter of the code changed | Each phone gets its own slot and color; the dev host logs every press and release, including two buttons held together; the screen stays on; Android goes fullscreen in landscape, iOS shows the rotate hint in portrait; after airplane mode the phone reconnects to the same slot; a press held through pause is sent again on resume; the held button is released when the shade opens; kick shows the removed screen, and a reload is refused; the changed code shows that the room does not exist and stops retrying |
 
 CI: `.github/workflows/platform.yml`.
 
