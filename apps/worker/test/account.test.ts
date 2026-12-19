@@ -1,6 +1,6 @@
 import { SELF, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { connect, ORIGIN, seedSession } from './helpers';
+import { openClient, ORIGIN, seedSession } from './helpers';
 
 function send(path: string, method: string, cookie: string | undefined, origin: string | null = ORIGIN): Promise<Response> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -65,7 +65,9 @@ describe('cross-origin requests', () => {
       headers: { Upgrade: 'websocket', Cookie: cookie, Origin: 'https://evil.example' },
     });
     expect(response.status).toBe(403);
-    expect((await connect('/ws/host/K7M2Q', cookie)).status).toBe(404);
+    // Past the Origin check, an unknown room closes the socket (D-60).
+    const host = await openClient('/ws/host/K7M2Q', cookie);
+    expect(await host.waitClosed()).toMatchObject({ code: 4000, reason: 'room_not_found' });
   });
 });
 

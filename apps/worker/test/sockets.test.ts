@@ -21,13 +21,20 @@ describe('socket routing', () => {
     expect(response.webSocket).toBeNull();
   });
 
-  it('refuses a request without an upgrade, a malformed code, and an unknown room', async () => {
+  it('refuses a request without an upgrade and a malformed code', async () => {
     const { cookie } = await seedSession();
     expect((await connect('/ws/play/bad')).status).toBe(404);
-    expect((await connect('/ws/play/ZZZZZ')).status).toBe(404);
     const { code } = await createRoomViaApi(cookie);
     const { SELF } = await import('cloudflare:test');
     expect((await SELF.fetch(`https://pd.example.com/ws/play/${code}`)).status).toBe(426);
+  });
+
+  it('accepts a socket for an unknown room only to close it with room_not_found', async () => {
+    // A browser cannot read the status of a failed upgrade, so the fatal code
+    // must arrive over an open socket (D-60).
+    const phone = await openClient('/ws/play/ZZZZZ');
+    expect((await phone.next('error')).data).toMatchObject({ code: 'room_not_found' });
+    expect(await phone.waitClosed()).toMatchObject({ code: 4000, reason: 'room_not_found' });
   });
 });
 

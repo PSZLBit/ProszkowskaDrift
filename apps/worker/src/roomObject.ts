@@ -18,6 +18,20 @@ const STATE_KEY = 'room';
 
 type Attachment = { connId: string; role: Role };
 
+/**
+ * A browser cannot read the status of a refused upgrade, so an unknown or
+ * ended room accepts the socket only to send `error room_not_found` and close
+ * it with `4000`, as protocol closes do; the client then stops (D-60).
+ */
+function roomNotFound(): Response {
+  const pair = new WebSocketPair();
+  const [client, server] = [pair[0], pair[1]];
+  server.accept();
+  server.send(encodeMessage({ type: 'error', code: 'room_not_found', message: 'This room does not exist.' }));
+  server.close(4000, 'room_not_found');
+  return new Response(null, { status: 101, webSocket: client });
+}
+
 export type InitRoom = { code: string; game: GameManifest; hostTokenHash: string };
 
 /**
@@ -56,12 +70,12 @@ export class RoomObject extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     const room = this.room;
-    if (!room) {
-      return new Response('room_not_found', { status: 404 });
-    }
     const role = request.headers.get(ROLE_HEADER);
     if ((role !== 'host' && role !== 'controller') || request.headers.get('Upgrade') !== 'websocket') {
-      return new Response('bad_request', { status: 400 });
+      return new Response(room ? 'bad_request' : 'room_not_found', { status: room ? 400 : 404 });
+    }
+    if (!room) {
+      return roomNotFound();
     }
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
