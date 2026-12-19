@@ -138,7 +138,9 @@ Interfaces (in `packages/sdk`):
 
 - `GameModule { mount(el, hostSdk), unmount() }` for the screen. `HostSdk`
   gives the room code, the manifest, the players, the room phase (D-63),
-  `reportPhase`, `toPlayer`, `broadcast`, and room events.
+  `reportPhase`, `toPlayer`, `broadcast`, and room events, including
+  `room_state` after the host page reconnects, so a game can send again what
+  the gap dropped (D-63).
 - `ControllerModule { mount(el, controllerSdk), unmount() }` for a custom pad.
 
 Join flow:
