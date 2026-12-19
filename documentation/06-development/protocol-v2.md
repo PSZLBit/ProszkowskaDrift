@@ -3,7 +3,7 @@
 Status: Decided
 Last updated: 2026-12-19
 
-Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58, D-60, D-59,
+Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59, D-60,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
 the cutover (H8). The types, parsers, and validators of this contract are
@@ -39,8 +39,11 @@ client uses them yet (H2–H6).
   required, else `401` / `403`). The session is checked only at the upgrade:
   logout or account deletion does not close an open host socket (D-59).
   Controller socket: `/ws/play/<code>`. A request without a WebSocket upgrade
-  is `426`; a malformed code or a room that does not exist is `404` before
-  the upgrade.
+  is `426`; a malformed code is `404` before the upgrade. A well-formed code
+  of a room that does not exist (never created or already ended) gets the
+  upgrade, then `error room_not_found` and a close with `4000`
+  `room_not_found`, because a browser cannot read the status of a refused
+  upgrade (D-60).
 - Protocol `close` effects send `error {code, message}` and then close the
   socket with status `4000` and the error code as the reason. Room end closes
   every socket with `1000` `room_ended`.
