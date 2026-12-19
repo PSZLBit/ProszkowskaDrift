@@ -326,7 +326,8 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
 - `app.test.tsx`: invalid link; tap to join (fullscreen, wake lock, `join`
   frame); player label and orientation lock; input only while `playing` and
   round-start vibration; layout feedback status line and vibration, invalid
-  fields ignored, status cleared on a game change (D-63); swap to a custom controller and back on
+  fields ignored, status cleared on a game change and kept across a rejoin,
+  a status right after `welcome` kept (D-63); swap to a custom controller and back on
   `game_changed` (orientation unlocked for the custom pad); missing custom
   controller; kicked screen; room-full notice; `token_in_use` notice that
   does not blame another tab.
@@ -365,7 +366,8 @@ into a storage state, so no GitHub sign-in is needed. `host.e2e.ts`:
 - A signed-in host opens `/?roundSeconds=5` and creates a room (code and QR
   code shown); the Proszkowska Drift screen module loads (canvas, four cars,
   no test screen); two phone contexts (Pixel 7, landscape) join; the host
-  lists P1 and P2 as connected; Start makes the phones show the round and
+  lists P1 and P2 as connected; Start, pressed with Space on the focused
+  button (the game screen must not capture the key), makes the phones show the round and
   each phone its spot (`Park in …`); holding Forward on phone 1 moves car 1;
   the round expires into Results on the host, `Round over` and a rank
   (`1st · … pts`) on each phone; a second round starts from the results;
@@ -1048,10 +1050,14 @@ end-to-end test. Hosted-module tests in `games/proszkowska-drift/tests/host`:
 `feedback.test.ts` (spot, parked, rank texts, ordinals, collision buzz
 throttle), and `driftSession.test.ts` (players and input from the room,
 reconnect sequence, stale input, phase reports for start, pause, resume,
-reset, and results, spot, parked, and rank feedback, a reloaded page resetting
-a lost round, collision buzzes, the debug round refused while a player is
+reset, and results, a late pause after the round ended reporting the results
+again, spot, parked, and rank feedback, the status sent again to a phone that
+rejoins, a reloaded page resetting a lost round, a host reconnect (missed
+results reported, a room pause followed, slots taken from `room_state`),
+collision buzzes, the debug round refused while a player is
 connected and stopped when one joins, listener disposal). The round
-controller tests drop the host keys and the v1 connection loss (D-63).
+controller tests drop the host keys and the v1 connection loss and check that
+a pause or resume the phase does not allow is ignored (D-63).
 
 The record below is the state before H6 (2026-12-19). Commands then (run from
 the repository root; the scaffold was in `game/`):

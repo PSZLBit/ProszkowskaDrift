@@ -125,7 +125,7 @@ For a game with a `layout` controller, the controller shell reads these
 
 | Field | Rule | Shell behavior |
 |-------|------|----------------|
-| `status` | String, at most 64 characters | Shown as one line above the controls; `""` clears it; the line is also cleared when the game changes |
+| `status` | String, at most 64 characters | Shown as one line above the controls; `""` clears it; the line is also cleared when the game changes and kept across a rejoin to the same game. The shell, not the pad, keeps it, so a status sent right after `welcome` is shown |
 | `vibrate` | 1–8 integers, each 0–2000 (ms) | Passed to `navigator.vibrate` |
 
 Invalid or unknown fields are ignored, not errors. `parseLayoutFeedback` and
