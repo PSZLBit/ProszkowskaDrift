@@ -3,7 +3,7 @@
 Status: Decided
 Last updated: 2026-12-19
 
-Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59, D-60,
+Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59, D-60, D-61,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
 the cutover (H8). The types, parsers, and validators of this contract are
@@ -49,6 +49,9 @@ client uses them yet (H2–H6).
   every socket with `1000` `room_ended`.
 - Join page: `/j/<code>` (the QR code target), served by the Worker from the
   controller build under `/play/` (D-60); the page reads the code itself.
+- Host page: `/`, served by the Worker from the host build under `/host/`
+  (D-61), where GitHub sign-in lands. Both pages are revalidated on every
+  visit (`Cache-Control: no-cache`).
 - `ping` / `pong` text frames are answered by the Durable Object auto-response
   and are not routed to room logic.
 
@@ -157,6 +160,7 @@ In room-to-host `input`, `seq` is the controller's envelope sequence, carried in
 | `name` | 1–64 characters |
 | `minPlayers`, `maxPlayers` | Integers with `1 ≤ minPlayers ≤ maxPlayers ≤ 8` |
 | `controller` | `{kind: "layout", layout}` or `{kind: "custom", entry, inputSchema}` |
+| `screen` | Optional (D-61): the game's screen module for the host page, a relative `.ts` or `.js` path inside the game folder with no `..` segment. Without it the host page shows its built-in test screen |
 
 Layout controller:
 

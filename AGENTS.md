@@ -84,6 +84,12 @@ is the implemented one. Work follows
   `packages/sdk` with the reconnecting connection and send-on-change
   scheduler (30 Hz, 4 Hz keepalive, `playing` only); control value ranges are
   in `protocol-v2.md`.
+- D-61: host page `apps/host` (Preact, `qrcode-generator`) built into the
+  Worker's assets under `/host/` and served for `/`: sign-in gate, lobby, QR
+  code, players, kick, round controls, fullscreen, host resume from
+  `sessionStorage`; manifests may name a `screen` module, otherwise a built-in
+  test screen; `HostConnection` and `HostSdk` in `packages/sdk`; Playwright
+  end-to-end test in `e2e/` on `wrangler dev`.
 - D-54: gamemaster accounts are invite-only and required to host (sign-in with
   GitHub per D-58, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster
