@@ -1,12 +1,12 @@
 # Players, Sessions, and Permissions
 
 Status: Decided
-Last updated: 2026-12-15
+Last updated: 2026-12-19
 
 There are no accounts. A play session is local and short-lived. Players are
 identified by slot color and `P1`–`P4`; no names or personal profiles are stored.
 
-> **Planned change (D-49, Decided 2026-12-15):** sessions become hosted rooms. A gamemaster creates a room in the host page; players join with their own phones by QR code and reclaim their slot with a random player token. The number of slots comes from the game manifest. Kick, reconnect, and the all-disconnected pause keep the rules below; no accounts or personal data are added. See
+> **Planned change (D-49, Decided 2026-12-15):** sessions become hosted rooms. A gamemaster creates a room in the host page; players join with their own phones by QR code and reclaim their slot with a random player token. The number of slots comes from the game manifest. Kick, reconnect, and the all-disconnected pause keep the rules below. Players still have no accounts. Gamemasters (D-54, 2026-12-19) are invite-only: they sign in with Google or GitHub before creating a room, and their account is the only personal data (e-mail address and provider ID). See
 > [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md) and
 > [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md). This
 > document describes the implemented local system until the cutover (H8).

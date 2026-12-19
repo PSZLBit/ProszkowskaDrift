@@ -10,6 +10,7 @@ and link it here. The ADR threshold is defined in
 
 | Date       | ID   | Decision                                                                                                                                  | Status  | Owner |
 | ---------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
+| 2026-12-19 | D-54 | Decided: gamemaster accounts are invite-only and required to host in the hosted platform. Players never create accounts; they join by QR code and a random player token (D-49). A gamemaster signs in with Google or GitHub (OAuth; only the provider user ID and e-mail address are requested) and can create rooms only after redeeming a single-use, expiring invitation link issued by an administrator. Accounts are stored in Cloudflare D1, the only new storage component, which holds accounts and invitations only; room state stays in Durable Objects (D-50). Stored personal data is limited to the provider user ID, e-mail address, invitation and login dates; no names, photos, or other profile data; deletion of an account on request. This amends D-12 and D-25 for the gamemaster role only. AGENTS.md's stack rule is amended to allow D1 and the two OAuth providers for this purpose. The invitation issuing process and the OAuth app owner are open (see Open Items). See [ADR-0006](adr-0006-hosted-web-platform.md), amendment 2026-12-19. | Decided | Brzana |
 | 2026-12-19 | D-53 | Decided: the hosted platform is deployed by Cloudflare Workers Builds, the Git integration connected to this repository, which builds and deploys `main`. This replaces the `wrangler deploy` step in GitHub Actions from D-50; no Cloudflare API token or account ID is stored in GitHub. GitHub Actions keeps tests, builds, and the documentation site. Workers Builds does not wait for GitHub Actions, so a green CI run must be required before merging to `main`. The build settings are configured when `apps/worker` exists (H3, H7). | Decided | Brzana |
 | 2026-12-15 | D-52 | Decided: the hosted platform uses protocol version 2: WebSocket + JSON with the same envelope and `v: 2`; rooms with 5-character codes, host resume with a host token, schema-based controller input (`axes`, `buttons`) sent on change with a keepalive, pass-through game messages (`to_player`, `broadcast`, `custom`), and new error codes. Draft contract in [`protocol-v2.md`](../06-development/protocol-v2.md); finalized with tests in H1. Version 1 stays the implemented contract until cutover (H8). See [ADR-0006](adr-0006-hosted-web-platform.md). | Decided | Brzana |
 | 2026-12-15 | D-51 | Decided: each game is a package under `games/<id>/` with a `manifest.json` (id, version, name, player range, controller definition), a screen module (`GameModule`), and an optional controller module (`ControllerModule`). The controller definition is a declarative `layout` (built-in `button`, `axis-x`, `joystick`, `dpad`, `slider`) rendered by a generic phone shell, or a `custom` module loaded with `import()` that still declares an input schema for server-side validation. Game and controller code comes only from this repository. See [ADR-0006](adr-0006-hosted-web-platform.md). | Decided | Brzana |
@@ -99,6 +100,7 @@ undecided. Hardware checks stay pending until they are run on the real devices.
 | Cloudflare account owner (D-50, D-53) | Brzana | Record who owns the account; configure Workers Builds when `apps/worker` exists | account created, repository connected |
 | Free-plan quota and latency over the internet (D-50, D-23) | Brzana | Measure requests per hour and input-to-visible p50/p95 on real phones in H7; record in `testing.md`; decide on Workers Paid or WebRTC only with a new entry | to create |
 | Second example game with a custom controller (D-51) | Brzana | Propose the game and record a decision before H8 | to create |
+| Gamemaster accounts: OAuth app owner (Google, GitHub) and invitation issuing process (D-54) | Brzana | Decide who creates the Google and GitHub OAuth apps and how an administrator issues invitation links; record in ADR-0006 before H3 | to create |
 | Delivery date after the 2026-11-24 festival entry (D-31) | Brzana (proposed; confirm) | Confirm the next delivery target before scheduling P2–P8 | to create |
 
 The second host control device is Post-MVP (D-26) and is not an open item.
@@ -112,7 +114,7 @@ The second host control device is Post-MVP (D-26) and is not an open item.
 | [ADR-0003](adr-0003-session-lifecycle-and-recovery.md) | D-21, D-24 | Session lifecycle, reconnect, and recovery |
 | [ADR-0004](adr-0004-host-command-roundid.md) | D-38 | Server round identifier in `host_command start` |
 | [ADR-0005](adr-0005-phaser-game-client.md) | D-43, D-44 | Game client moves to Phaser 3 + TypeScript |
-| [ADR-0006](adr-0006-hosted-web-platform.md) | D-49, D-50, D-51, D-52, D-53 | Hosted web platform, Cloudflare backend, game/controller model, protocol v2 |
+| [ADR-0006](adr-0006-hosted-web-platform.md) | D-49, D-50, D-51, D-52, D-53, D-54 | Hosted web platform, Cloudflare backend, game/controller model, protocol v2, invite-only gamemaster accounts |
 
 ## Decision Map
 
@@ -132,7 +134,7 @@ table above for history and have no active artifact.
 | [ADR-0002](adr-0002-legacy-android-controller.md) | D-08, D-20 |
 | [ADR-0003](adr-0003-session-lifecycle-and-recovery.md) | D-21, D-24 |
 | [ADR-0004](adr-0004-host-command-roundid.md) | D-38 |
-| [ADR-0006](adr-0006-hosted-web-platform.md), [Hosted platform plan](../06-development/hosted-platform-plan.md) | D-49, D-50, D-51 |
+| [ADR-0006](adr-0006-hosted-web-platform.md), [Hosted platform plan](../06-development/hosted-platform-plan.md) | D-49, D-50, D-51, D-54 |
 | [Protocol v2 draft](../06-development/protocol-v2.md) | D-52 |
 | [Runtime architecture](../06-development/architecture.md) | D-11, D-21, D-22, D-23, D-24, D-32, D-37, D-40 |
 | [Protocol](../06-development/protocol.md) | D-21, D-23, D-24, D-32, D-38 |
