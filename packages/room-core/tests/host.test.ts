@@ -148,6 +148,15 @@ describe('phase from the host (TestSetPhase)', () => {
     expect(room.roundId).toBe(7);
   });
 
+  it('clears the round when the host reports a phase between rounds without one', () => {
+    const room = newRoom();
+    join(room, 'a', 'token-a');
+    room.hostMessage(HOST, { type: 'phase', phase: 'playing', roundId: 4 }, T0);
+    const effects = room.hostMessage(HOST, { type: 'phase', phase: 'ready', roundId: 0 }, T0);
+    expect(room.roundId).toBe(0);
+    expect(sentTo(effects, 'a')).toEqual([{ type: 'phase', phase: 'ready', roundId: 0 }]);
+  });
+
   it('rejects a host-reported ended phase', () => {
     const room = newRoom();
     const effects = room.hostMessage(HOST, { type: 'phase', phase: 'ended', roundId: 1 }, T0);
