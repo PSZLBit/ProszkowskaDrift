@@ -1,4 +1,4 @@
-import type { SocketLike } from '../src/controllerConnection';
+import type { SocketLike } from '../src/reconnectingSocket';
 
 /** A WebSocket stand-in the tests drive by hand. */
 export class FakeSocket implements SocketLike {
