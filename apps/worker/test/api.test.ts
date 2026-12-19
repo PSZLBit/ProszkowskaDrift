@@ -9,7 +9,7 @@ import { ORIGIN, seedSession } from './helpers';
 function post(body: unknown, cookie?: string): Request {
   return new Request(`${ORIGIN}/api/rooms`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+    headers: { 'Content-Type': 'application/json', Origin: ORIGIN, ...(cookie ? { Cookie: cookie } : {}) },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }

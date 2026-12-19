@@ -1,7 +1,7 @@
-import { createSession, getAccount, isInvitationValid, signIn, SESSION_TTL_MS } from './accounts';
+import { createSession, deleteAccount, deleteSession, getAccount, isInvitationValid, signIn, SESSION_TTL_MS } from './accounts';
 import { randomToken } from './crypto';
 import { authorizeUrl, exchangeCode, fetchIdentity, pkceChallenge, type Fetcher } from './github';
-import { error, json } from './http';
+import { error, isSameOrigin, json } from './http';
 import { page } from './pages';
 import { getSession, readCookie, SESSION_COOKIE } from './session';
 
@@ -109,4 +109,33 @@ export async function me(request: Request, env: Env): Promise<Response> {
   const session = await getSession(request, env.DB, Date.now());
   const account = session ? await getAccount(env.DB, session.accountId) : undefined;
   return account ? json(account) : error('auth_required', 401);
+}
+
+function signedOut(): Response {
+  return new Response(null, { status: 204, headers: { 'Set-Cookie': clearCookie(SESSION_COOKIE), 'Cache-Control': 'no-store' } });
+}
+
+/** `POST /auth/logout`: ends this session. */
+export async function logout(request: Request, env: Env): Promise<Response> {
+  if (!isSameOrigin(request)) {
+    return error('forbidden', 403);
+  }
+  const id = readCookie(request, SESSION_COOKIE);
+  if (id && id.length <= 128) {
+    await deleteSession(env.DB, id);
+  }
+  return signedOut();
+}
+
+/** `DELETE /api/account`: a gamemaster deletes their own account and every session (D-54). */
+export async function deleteOwnAccount(request: Request, env: Env): Promise<Response> {
+  if (!isSameOrigin(request)) {
+    return error('forbidden', 403);
+  }
+  const session = await getSession(request, env.DB, Date.now());
+  if (!session) {
+    return error('auth_required', 401);
+  }
+  await deleteAccount(env.DB, session.accountId);
+  return signedOut();
 }
