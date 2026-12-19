@@ -65,7 +65,7 @@ jobs:
       - name: Install Chromium for the end-to-end test
         run: npx playwright install --with-deps chromium
 
-      # One signed-in host page and two phone contexts on wrangler dev (H5, D-61).
+      # One signed-in host page and two phone contexts on wrangler dev, playing a full round (H5, H6).
       - name: End-to-end test
         run: npm run test:e2e
         env:
