@@ -90,6 +90,8 @@ is the implemented one. Work follows
   `sessionStorage`; manifests may name a `screen` module, otherwise a built-in
   test screen; `HostConnection` and `HostSdk` in `packages/sdk`; Playwright
   end-to-end test in `e2e/` on `wrangler dev`.
+- D-62: `room_state` slots carry `reserved`; the host page checks `/api/me`
+  when its room stays unreachable and offers Leave room.
 - D-54: gamemaster accounts are invite-only and required to host (sign-in with
   GitHub per D-58, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster
