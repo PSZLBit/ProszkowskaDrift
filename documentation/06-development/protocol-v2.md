@@ -3,7 +3,7 @@
 Status: Decided
 Last updated: 2026-12-19
 
-Wire contract for the hosted platform (D-52, D-55, D-56, D-57,
+Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
 the cutover (H8). The types, parsers, and validators of this contract are
@@ -19,8 +19,17 @@ client uses them yet (H2–H6).
   "hostToken": "<random>"}`. Requires the gamemaster session cookie (D-54);
   rate-limited per account (10 per minute). Errors are `{"error": "<code>"}`:
   `401 auth_required`, `429 rate_limited`, `400 invalid_input`,
-  `404 game_not_found`.
-- Host socket: `/ws/host/<code>` (session cookie required, else `401`).
+  `404 game_not_found`, and `403 forbidden` when the `Origin` header is not
+  the Worker's own origin (D-58).
+- Gamemaster sign-in (D-58, [runbook](gamemaster-accounts.md)):
+  `GET /invite/<token>` (a usable invitation redirects to GitHub, otherwise an
+  HTML `410` page), `GET /auth/github/start`, `GET /auth/github/callback`
+  (sets `__Host-pd_session` and redirects to `/`; HTML `400`/`403`/`502`
+  pages on failure), `GET /api/me` → `{"provider": "github", "email": "..."}`
+  or `401`, `POST /auth/logout` → `204`, `DELETE /api/account` → `204` (or
+  `401`). Logout and account deletion need the same-origin `Origin` header.
+- Host socket: `/ws/host/<code>` (session cookie and same-origin `Origin`
+  required, else `401` / `403`).
   Controller socket: `/ws/play/<code>`. A request without a WebSocket upgrade
   is `426`; a malformed code or a room that does not exist is `404` before
   the upgrade.
