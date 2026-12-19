@@ -8,7 +8,12 @@ export default defineConfig({
     cloudflareTest(async () => ({
       wrangler: { configPath: './wrangler.jsonc' },
       miniflare: {
-        bindings: { TEST_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, 'migrations')) },
+        bindings: {
+          TEST_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, 'migrations')),
+          // Dummy OAuth app for tests; real values are secrets (D-58).
+          GITHUB_CLIENT_ID: 'test-client-id',
+          GITHUB_CLIENT_SECRET: 'test-client-secret',
+        },
       },
     })),
   ],
