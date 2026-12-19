@@ -1,7 +1,7 @@
 # Product Requirements
 
 Status: Draft
-Last updated: 2026-12-15
+Last updated: 2026-12-20
 
 Implementation status is summarized by area below. Per-item reconciliation is
 tracked in [#67](https://github.com/PSZLBit/ProszkowskaDrift/issues/67); items
@@ -125,7 +125,8 @@ reset/kick flows, and crash recovery — remain MVP.
 - `NFR-02` Local network only; no internet play, cloud relay, or remote accounts.
 - `NFR-03` No accounts, player names, photos, or persistent personal data.
   Session state is in memory and discarded at session end. Only anonymous
-  in-memory event scores may be shown (D-25).
+  in-memory event scores may be shown (D-25). On the hosted platform only, an
+  optional ephemeral player name is allowed (D-65).
 - `NFR-04` Real-time targets: 60 FPS display, 20–30 Hz input, ≤100 ms
   input-to-visible response (D-23).
 - `NFR-05` Controller compatibility: Android 4.4.2 (API 19); no Compose or
