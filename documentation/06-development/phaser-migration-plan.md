@@ -1,7 +1,7 @@
 # Phaser Migration Plan
 
 Status: Decided
-Last updated: 2026-12-14
+Last updated: 2026-12-19
 
 This plan executes the decision in
 [ADR-0005](../05-architecture-decisions/adr-0005-phaser-game-client.md)
@@ -48,31 +48,36 @@ four fake controllers: join, start, input, pause, resume, reset, and kick. The
 round orchestration that Godot's `server_input.gd` also does (task manager,
 scores, board, clock, early finish) moves to P6 and is not yet ported.
 
-P5 (map, render, and car) is ported in code, with primitive art: the car model
+P5 (map, render, and car) is ported in code: the car model
 (throttle, brake, coast, steering, speed bumps D-41, wall and planter contact
-with per-axis slide) and the MFD layout are unit-tested (137 tests in total), and
-the Phaser scene draws the map and four cars. Car physics is decided by D-45. Verified
-by hand in the browser: the map renders, and P1 drives north from its spawn and
-stops at the wall. Not yet verified: speed-bump behavior on screen, handling
-parity with Godot (playtest, P7), the purchased tileset swap (D-35), and the
-laptop/TV checks.
+with per-axis slide) and the MFD layout are unit-tested, and the Phaser scene
+draws the map and four cars with the "Large Parking Lot" sheets B-01, B-03, and
+B-05, or with the committed placeholders when the local pack is missing (D-48).
+Car physics is decided by D-45. Verified by hand in the browser: the map
+renders, and P1 drives north from its spawn and stops at the wall (primitive
+art, before D-48); on 2026-12-15 the D-48 render was checked at 1920×1080 with
+the pack (3 of 3 sheets) and without it (0 of 3 sheets, placeholder art, no
+console errors). Not yet verified: driving and rotation of the car sprite with
+the D-48 art, speed-bump behavior on screen, handling parity with Godot
+(playtest, P7), and the laptop/TV checks.
 
 P6 (round lifecycle and HUD) is ported in code: `RoundController` handles start,
 pause, resume, reset, end, kick, early finish, expiry, connection loss, and the
 F12 debug round, and it sends task_result and round_result. The HUD (D-46) shows
 the timer, state line, scoreboard, results panel, and notices, and the host keys
-Enter, P, and R send host requests. Unit tests cover the lifecycle (196 tests in
-total). Checked by hand: F12 starts a round and the HUD shows it, with P1 drawn
-solid and the absent cars faded. Not yet checked:
-a full round with four real controllers against the Go server, the results panel
-on screen, and the disconnect behavior with the server. Fixed 2026-12-14: a lost
-server connection now abandons the round (the server resets to `attract`),
-cars hold still and hits are not counted outside `playing`, and a slot that
-joins mid-round no longer blocks the early finish. Also 2026-12-14: completion
-times use the round clock, a disconnected car stops at once, absent cars are
-faded and a kicked car respawns, the ended phase asks for a server restart, and
-Enter restarts a finished debug round. The Godot client remains the implemented game until P7
-and P8.
+Enter, P, and R send host requests. Unit tests cover the lifecycle (227 unit tests
+in total; the 6 integration tests run with `PD_SERVER_INTEGRATION=1`). Checked by
+hand: F12 starts a round and the HUD shows it, with P1 drawn solid and the absent
+cars faded. Not yet checked: a full round with four real controllers against the
+Go server, the results panel on screen, and the disconnect behavior with the real
+server. Fixed 2026-12-14: a lost server connection abandons the round (the server
+resets to `attract`: the clock stops, the scores and tasks are cleared, and no
+results are sent for the old round), cars hold still and hits are not counted
+outside `playing`, and a slot that joins mid-round no longer blocks the early
+finish. Also 2026-12-14: completion times use the round clock, a disconnected car
+stops at once, absent cars are faded and a kicked car respawns, the ended phase
+asks for a server restart, and Enter restarts a finished debug round. The Godot
+client remains the implemented game until P7 and P8.
 
 ### P0 — Documentation and decision (done 2026-12-09)
 
@@ -102,7 +107,9 @@ P7 and in the target-laptop checks.
   smoke. A Node CI job runs next to the Godot job.
 - Tooling versions pinned and recorded in `tooling-plan.md`.
 - **Exit:** type check, unit tests (empty suite passes), build, and a Playwright
-  "page loads" smoke run in CI.
+  "page loads" smoke run in CI. Status (2026-12-11): the Node job and the smoke
+  (page loads, four cars, F12 round, no console errors) are in place; the screenshot
+  comparison is still open.
 
 ### P3 — Pure logic, test-first
 
@@ -139,7 +146,9 @@ Port the pure modules first. Write the Vitest test before the implementation
   (`mfd_tilemap.gd`), car physics on the chosen approach, speed bumps (D-41),
   and the art swap for the purchased tileset when the local folder exists.
 - Tileset generation moves to a Node build step, or is replaced by Tiled JSON
-  (open item in ADR-0005). Placeholders stay committed (D-39 pattern); the
+  (open item in ADR-0005). Implemented instead (D-48): no generated tileset;
+  sheets are picked at build time with `import.meta.glob`, tiles are drawn per
+  cell, and markings are painted on the map rects. Placeholders stay committed (D-39 pattern); the
   purchased pack stays local (D-34).
 - Playwright screenshot checks against committed reference images created from
   placeholders only.
@@ -188,8 +197,8 @@ as of 2026-12-09.
 | `scripts/server_input.gd` | 935 | `src/net/serverInput.ts` | WebSocket client, heartbeat, reconnect, token. Largest port. |
 | `scripts/score_model.gd` | 263 | `src/scoring/scoreModel.ts` | Keep the MFD formula unchanged. |
 | `scripts/task_manager.gd` | 224 | `src/tasks/taskManager.ts` | Auto-skip and exclusive assignment. |
-| `scripts/hud.gd` | 175 | `src/ui/hud.ts` | Phaser text or a DOM overlay; decided in P6. |
-| `scripts/car.gd` | 167 | `src/sim/car.ts` | Physics approach from the spike. |
+| `scripts/hud.gd` | 175 | `src/ui/roundText.ts` (text rules); HUD objects in `src/render/mfdScene.ts` | Phaser text objects (D-46). |
+| `scripts/car.gd` | 167 | `src/sim/car.ts` | Custom arcade model with SAT overlap (D-45). |
 | `scripts/game_protocol.gd` | 163 | `src/protocol/messages.ts` | Same error classes; fixtures shared with Go tests. |
 | `scripts/mfd_tilemap.gd` | 158 | `src/render/mfdTilemap.ts` | Phaser tilemap from the layout. |
 | `scripts/mfd_map.gd` | 117 | `src/map/mfdMap.ts` | Layout, spots, spawns, bumps (D-38, D-41). |
@@ -198,7 +207,7 @@ as of 2026-12-09.
 | `scripts/parking_lot_tileset_builder.gd` | 97 | build step in `tools/` (Node) | Only if placeholders are still used. |
 | `scripts/parking_detector.gd` | 81 | `src/parking/parkingDetector.ts` | D-42 margins. |
 | `scripts/slot_input_store.gd` | 75 | `src/input/slotInputStore.ts` | 500 ms timeout, sequence filter. |
-| `scripts/parking_lot_art.gd` | 67 | `src/render/artSwap.ts` | Runtime swap when the local pack exists (D-35). |
+| `scripts/parking_lot_art.gd` | 67 | `src/render/artSheets.ts`, `src/render/artUrls.ts` | Build-time selection per sheet: the local purchased sheet when present, else the committed placeholder (D-39, D-48). |
 | `scripts/target_spot.gd` | 53 | `src/map/targetSpot.ts` | Beacon highlight. |
 | `scripts/task_assignment.gd` | 45 | `src/tasks/taskAssignment.ts` | |
 | `scenes/*.tscn` (315 lines) | — | `src/scenes/*.ts` | Scenes become code; no editor step. |
@@ -214,15 +223,15 @@ Every row must have a Vitest test before the Godot counterpart is removed.
 | Protocol envelope, version, payload, fatal errors | `protocol.test.ts` | `game_hello`, `config` validation |
 | Slot-keyed input, timeouts, sequence reset | `slotInputStore.test.ts` | per-slot timeout |
 | Car throttle, brake, coast, steering | `car.test.ts` | handling parity (spike gate) |
-| Map layout and markers | `mfdMap.test.ts` | 40×22 layout, four spawns, four bays |
+| Map layout and markers | `mfdLayout.test.ts` | 40×22 layout, four spawns, four bays |
 | Round clock | `roundClock.test.ts` | phase transitions, expiry |
 | Score model | `scoreModel.test.ts` | worked examples, tie order |
 | Task assignment and manager | `taskManager.test.ts` | exclusive rotation, auto-skip |
 | Parking detection | `parkingDetector.test.ts` | D-42 hold and margins |
-| HUD formatting and stale results | `hud.test.ts` | timer format, results on expiry |
-| Round lifecycle | `roundLifecycle.test.ts` | start/park/reset/expiry/disconnect |
-| Art swap with missing pack | `artSwap.test.ts` | placeholders remain when pack absent |
-| Local quit / host keys | `hostKeys.test.ts` | key repeat and release ignored |
+| HUD text formats | `roundText.test.ts` | timer format, board and result rows |
+| Round lifecycle | `roundController.test.ts` | start/park/reset/expiry/connection loss |
+| Art swap with missing pack | `artSheets.test.ts` | purchased sheet per file when installed, else the placeholder; frames on the 48 px grid (D-48) |
+| Host keys | `roundController.test.ts` | `hostKeyCommand` mapping; key repeat is checked by hand in the scene |
 
 ## Checks Added by This Plan
 
@@ -286,7 +295,6 @@ Also listed in the open register in `decision-log.md`:
 
 - Host shell: kiosk browser or Electron.
 - Serving the bundle: Go static handler or separate server; supervisor impact.
-- Car physics approach.
 - Tooling pins (Node, TypeScript, Vite, Vitest, Playwright).
 - Map authoring tool (Tiled JSON or code-only).
 - Delivery date after the 2026-11-24 festival entry in D-31.

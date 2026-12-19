@@ -7,14 +7,16 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "build": "vite build",
     "dev": "vite"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@types/node": "24.19.4",
     "typescript": "5.9.3",
-    "vite": "7.1.12",
-    "vitest": "3.2.4"
+    "vite": "7.3.8",
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "phaser": "3.90.0"

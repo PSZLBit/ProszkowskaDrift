@@ -1,7 +1,7 @@
 # ADR-0001: MVP Architecture and Stack
 
 Status: Decided
-Last updated: 2026-12-09
+Last updated: 2026-12-11
 Date: 2026-10-19
 Owner: Team
 
@@ -148,7 +148,7 @@ decision to change to Phaser 3 + TypeScript in a fullscreen browser page. See
 (P8) lands, this ADR's Godot choice remains the implemented state. The server, protocol,
 controller, and simulation boundary are not changed by the proposal. The
 rejection of option 3 (browser game) in this ADR is reopened by ADR-0005 and
-must be re-tested in the spike.
+was to be re-tested in the spike, which D-44 waived; the target-laptop checks (D-23) replace it.
 
 ## Links
 

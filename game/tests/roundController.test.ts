@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hostKeyCommand, RoundController } from '../src/round/roundController';
 import type { CarSample } from '../src/tasks/taskManager';
 import { rectCenter } from '../src/geometry/geometry';
+import { DEFAULT_ROUND_LENGTH_MS } from '../src/round/roundClock';
 
 interface Sent {
   type: string;
@@ -218,6 +219,7 @@ describe('pause, resume, reset, end, kick', () => {
     h.c.hostCommand('start', 0, 1);
     h.c.update(10, new Map());
     h.c.hostCommand('pause', 0, 0);
+    h.c.update(20, new Map());
     h.c.hostCommand('resume', 0, 0);
     h.c.update(0.5, parkedCars(h.c, [1]));
     expect(h.c.scores.completionTimeMs(1)).toBe(10_500);
@@ -410,6 +412,32 @@ describe('connection loss', () => {
     h.c.connectionLost();
     expect(h.c.phase).toBe('attract');
     expect(h.c.activeSlots()).toEqual([]);
+  });
+});
+
+describe('car collisions', () => {
+  it('counts a fast bump hit as one collision', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.handleCarStep(1, { collisionStarted: false, bumpHit: true });
+    expect(h.c.tasks.getTask(1)?.collisions).toBe(1);
+  });
+
+  it('counts a contact and a bump in the same frame as two collisions', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.handleCarStep(1, { collisionStarted: true, bumpHit: true });
+    expect(h.c.tasks.getTask(1)?.collisions).toBe(2);
+  });
+
+  it('counts nothing when the step has no hit', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('start', 0, 1);
+    h.c.handleCarStep(1, { collisionStarted: false, bumpHit: false });
+    expect(h.c.tasks.getTask(1)?.collisions).toBe(0);
   });
 });
 

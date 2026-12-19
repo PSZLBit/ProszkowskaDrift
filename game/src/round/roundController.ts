@@ -99,19 +99,32 @@ export class RoundController {
   }
 
   /**
-   * The server connection dropped. The server resets its session to attract
-   * when it loses the game (protocol.md), so the game abandons the round to
-   * match: no task, score, or result survives, and a reconnect re-sends
-   * player_joined for the connected slots. An ended session stays ended.
+   * The server connection dropped. The server returns the session to attract and
+   * keeps the slots reserved (server.go onGameDisconnected, session.ResetForGame),
+   * and the Godot client resets its clock, scores, and lobby the same way
+   * (server_input.gd _reset_connection_state). A round that is still running
+   * would otherwise expire and send stale results. An ended session stays ended;
+   * only its round state is dropped.
    */
   connectionLost(): void {
-    this.active.clear();
-    if (this.phase === 'ended') return;
-    this.phase = 'attract';
-    this.roundId = 0;
+    if (this.phase !== 'ended') {
+      this.phase = 'attract';
+      this.roundId = 0;
+    }
     this.clearRound();
+    this.active.clear();
     this.clock.reset();
     this.scores.resetRound();
+  }
+
+  /**
+   * Feeds one car step to the round. Each flag counts as its own collision, as in
+   * Godot (task_manager.gd connects collision_started and bump_hit to the same
+   * register_collision), so a frame with both counts twice.
+   */
+  handleCarStep(slot: number, step: { collisionStarted: boolean; bumpHit: boolean }): void {
+    if (step.collisionStarted) this.handleCollision(slot);
+    if (step.bumpHit) this.handleCollision(slot);
   }
 
   /** Applies a host command the server has accepted. */
