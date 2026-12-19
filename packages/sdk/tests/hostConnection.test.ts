@@ -10,8 +10,8 @@ const ROOM_STATE = {
   phase: 'attract',
   roundId: 0,
   slots: [
-    { slot: 1, label: 'P1', color: 'red', connected: true },
-    { slot: 2, label: 'P2', color: 'blue', connected: false },
+    { slot: 1, label: 'P1', color: 'red', connected: true, reserved: true },
+    { slot: 2, label: 'P2', color: 'blue', connected: false, reserved: false },
   ],
 };
 

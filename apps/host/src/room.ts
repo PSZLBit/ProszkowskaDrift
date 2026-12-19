@@ -1,8 +1,8 @@
 import type { HostCommand, Phase, PlayerInfo, SlotInfo } from '@pd/protocol';
 import type { RoomToHostMessage } from '@pd/sdk';
 
-/** A slot as the host page shows it; `assigned` is what this page has seen. */
-export type HostSlot = SlotInfo & { assigned: boolean };
+/** A slot as the host page shows it: `reserved` while a player token holds it (D-62). */
+export type HostSlot = SlotInfo;
 
 export type HostRoom = {
   code: string;
@@ -21,21 +21,17 @@ export type RoomEvent =
 
 /**
  * The host page's view of its room, from Room → Host messages and the phases
- * the game reported (D-61). `room_state` does not say whether a disconnected
- * slot is still reserved, so `assigned` comes from joins and kicks seen here.
+ * the game reported (D-61). `room_state` carries each slot's reservation
+ * (D-62), so a reloaded page still sees the slots of disconnected players.
  */
 export function reduceRoom(room: HostRoom | undefined, event: RoomEvent): HostRoom | undefined {
   if (event.type === 'room_state') {
-    const known = room?.code === event.code ? room.slots : [];
     return {
       code: event.code,
       gameId: event.gameId,
       phase: event.phase,
       roundId: event.roundId,
-      slots: event.slots.map((slot) => ({
-        ...slot,
-        assigned: slot.connected || (known.find((old) => old.slot === slot.slot)?.assigned ?? false),
-      })),
+      slots: event.slots.map((slot) => ({ ...slot })),
     };
   }
   if (!room) {
@@ -43,9 +39,9 @@ export function reduceRoom(room: HostRoom | undefined, event: RoomEvent): HostRo
   }
   switch (event.type) {
     case 'player_joined':
-      return updateSlot(room, event.slot, { label: event.label, color: event.color, connected: true, assigned: true });
+      return updateSlot(room, event.slot, { label: event.label, color: event.color, connected: true, reserved: true });
     case 'player_left':
-      return updateSlot(room, event.slot, { connected: false, ...(event.reason === 'kicked' ? { assigned: false } : {}) });
+      return updateSlot(room, event.slot, { connected: false, ...(event.reason === 'kicked' ? { reserved: false } : {}) });
     case 'phase_reported':
       return { ...room, phase: event.phase, roundId: event.roundId > 0 ? event.roundId : room.roundId };
     case 'host_command':
@@ -61,7 +57,7 @@ export function reduceRoom(room: HostRoom | undefined, event: RoomEvent): HostRo
         case 'end':
           return { ...room, phase: 'ended', roundId: 0 };
         case 'kick':
-          return event.slot === undefined ? room : updateSlot(room, event.slot, { connected: false, assigned: false });
+          return event.slot === undefined ? room : updateSlot(room, event.slot, { connected: false, reserved: false });
       }
   }
 }

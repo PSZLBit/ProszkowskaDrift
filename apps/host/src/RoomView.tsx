@@ -30,7 +30,7 @@ function slotStatus(slot: HostSlot): string {
   if (slot.connected) {
     return 'Connected';
   }
-  return slot.assigned ? 'Disconnected' : 'Open';
+  return slot.reserved ? 'Disconnected' : 'Open';
 }
 
 /** One hosted room: join QR code, players, round controls, and the game screen (D-61). */
@@ -199,14 +199,14 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
                 {room.slots.map((slot) => (
                   <li
                     key={slot.slot}
-                    class={`player ${slot.connected ? 'connected' : slot.assigned ? 'away' : 'open'}`}
+                    class={`player ${slot.connected ? 'connected' : slot.reserved ? 'away' : 'open'}`}
                     style={{ '--player-color': slot.color }}
                     data-slot={slot.slot}
                   >
                     <span class="chip" />
                     <span class="player-label">{slot.label}</span>
                     <span class="player-status">{slotStatus(slot)}</span>
-                    {(slot.assigned || slot.connected) && (
+                    {(slot.reserved || slot.connected) && (
                       <button type="button" class="quiet" disabled={!online} onClick={() => command('kick', slot.slot)}>
                         Kick
                       </button>

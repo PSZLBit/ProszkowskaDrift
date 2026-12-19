@@ -19,6 +19,7 @@ describe('host connection', () => {
           label: `P${slot}`,
           color: ['red', 'blue', 'green', 'yellow'][slot - 1],
           connected: false,
+          reserved: false,
         })),
       },
     ]);
@@ -48,7 +49,34 @@ describe('host connection', () => {
     room.hostConnected('h3', T0);
     const effects = room.hostMessage('h3', { type: 'resume', hostToken: HOST_HASH }, T0);
     expect(sentTo(effects, 'h3')).toMatchObject([
-      { type: 'room_state', slots: [{ slot: 1, connected: true }, {}, {}, {}] },
+      { type: 'room_state', slots: [{ slot: 1, connected: true, reserved: true }, {}, {}, {}] },
+    ]);
+  });
+
+  it('reports a disconnected slot that keeps its token as reserved, and a kicked one as free', () => {
+    const room = newRoom();
+    join(room, 'a', 'token-a');
+    join(room, 'b', 'token-b');
+    room.disconnected('a', T0);
+    room.disconnected(HOST, T0);
+    room.hostConnected('h2', T0);
+    expect(sentTo(room.hostMessage('h2', { type: 'resume', hostToken: HOST_HASH }, T0), 'h2')).toMatchObject([
+      {
+        type: 'room_state',
+        slots: [
+          { slot: 1, connected: false, reserved: true },
+          { slot: 2, connected: true, reserved: true },
+          { slot: 3, connected: false, reserved: false },
+          { slot: 4, connected: false, reserved: false },
+        ],
+      },
+    ]);
+
+    room.hostMessage('h2', { type: 'host_command', command: 'kick', slot: 1 }, T0);
+    room.disconnected('h2', T0);
+    room.hostConnected('h3', T0);
+    expect(sentTo(room.hostMessage('h3', { type: 'resume', hostToken: HOST_HASH }, T0), 'h3')).toMatchObject([
+      { type: 'room_state', slots: [{ slot: 1, connected: false, reserved: false }, {}, {}, {}] },
     ]);
   });
 });

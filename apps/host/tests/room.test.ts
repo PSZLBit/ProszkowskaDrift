@@ -8,8 +8,9 @@ const STATE = {
   phase: 'attract',
   roundId: 0,
   slots: [
-    { slot: 1, label: 'P1', color: 'red', connected: true },
-    { slot: 2, label: 'P2', color: 'blue', connected: false },
+    { slot: 1, label: 'P1', color: 'red', connected: true, reserved: true },
+    { slot: 2, label: 'P2', color: 'blue', connected: false, reserved: false },
+    { slot: 3, label: 'P3', color: 'green', connected: false, reserved: true },
   ],
 } as const;
 
@@ -18,32 +19,41 @@ function room(): HostRoom {
 }
 
 describe('reduceRoom', () => {
-  it('takes the room state and marks connected slots as assigned', () => {
+  it('takes the room state, including reserved slots of disconnected players', () => {
     expect(room()).toEqual({
       code: 'K7M2Q',
       gameId: 'proszkowska-drift',
       phase: 'attract',
       roundId: 0,
       slots: [
-        { slot: 1, label: 'P1', color: 'red', connected: true, assigned: true },
-        { slot: 2, label: 'P2', color: 'blue', connected: false, assigned: false },
+        { slot: 1, label: 'P1', color: 'red', connected: true, reserved: true },
+        { slot: 2, label: 'P2', color: 'blue', connected: false, reserved: false },
+        { slot: 3, label: 'P3', color: 'green', connected: false, reserved: true },
       ],
     });
   });
 
-  it('keeps known assignments when a new room state arrives', () => {
-    let next = reduceRoom(room(), { type: 'player_left', slot: 1, reason: 'disconnected' });
-    next = reduceRoom(next, { ...STATE, slots: STATE.slots.map((slot) => ({ ...slot, connected: false })) });
-    expect(next?.slots[0]).toMatchObject({ connected: false, assigned: true });
+  it('takes reservations from a fresh page load without earlier events (reload)', () => {
+    expect(reduceRoom(undefined, { ...STATE, slots: [...STATE.slots] })?.slots[2]).toMatchObject({
+      connected: false,
+      reserved: true,
+    });
+  });
+
+  it('frees a slot on a kick echo', () => {
+    expect(reduceRoom(room(), { type: 'host_command', command: 'kick', slot: 3 })?.slots[2]).toMatchObject({
+      connected: false,
+      reserved: false,
+    });
   });
 
   it('tracks joins, leaves, and kicks', () => {
     let next = reduceRoom(room(), { type: 'player_joined', slot: 2, label: 'P2', color: 'blue' });
-    expect(next?.slots[1]).toMatchObject({ connected: true, assigned: true });
+    expect(next?.slots[1]).toMatchObject({ connected: true, reserved: true });
     next = reduceRoom(next, { type: 'player_left', slot: 2, reason: 'disconnected' });
-    expect(next?.slots[1]).toMatchObject({ connected: false, assigned: true });
+    expect(next?.slots[1]).toMatchObject({ connected: false, reserved: true });
     next = reduceRoom(next, { type: 'player_left', slot: 2, reason: 'kicked' });
-    expect(next?.slots[1]).toMatchObject({ connected: false, assigned: false });
+    expect(next?.slots[1]).toMatchObject({ connected: false, reserved: false });
   });
 
   it.each([

@@ -19,7 +19,8 @@ export type HostCommand = (typeof HOST_COMMANDS)[number];
 
 export type PhaseUpdate = { phase: Phase; timeLeftMs?: number; roundId: number };
 export type PlayerInfo = { slot: number; label: string; color: string };
-export type SlotInfo = PlayerInfo & { connected: boolean };
+/** `reserved`: a player token holds the slot, connected or not (D-62). */
+export type SlotInfo = PlayerInfo & { connected: boolean; reserved: boolean };
 export type GameRef = { id: string; version: string; controller: ControllerDefinition };
 
 export type HostToRoom =
@@ -197,7 +198,7 @@ export function parseRoomToHost({ type, data }: Envelope): Result<RoomToHost> {
       } else {
         for (const raw of rawSlots) {
           const slot = new Fields('slots[]', isJsonObject(raw) ? raw : {});
-          const info = { ...playerInfo(slot), connected: slot.boolean('connected') };
+          const info = { ...playerInfo(slot), connected: slot.boolean('connected'), reserved: slot.boolean('reserved') };
           if (slot.failure) {
             f.reject(slot.failure.message);
           }

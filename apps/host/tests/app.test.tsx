@@ -59,6 +59,7 @@ const ROOM_STATE = {
     label: `P${slot}`,
     color: ['red', 'blue', 'green', 'yellow'][slot - 1]!,
     connected: slot === 1,
+    reserved: slot <= 2,
   })),
 };
 
@@ -227,7 +228,16 @@ describe('room view', () => {
     expect(root.querySelector('.code')?.textContent).toBe('K7M2Q');
     expect(root.querySelector('svg.qr')?.getAttribute('data-text')).toBe('https://pd.example.com/j/K7M2Q');
     const players = [...root.querySelectorAll('.player')].map((item) => item.querySelector('.player-status')?.textContent);
-    expect(players).toEqual(['Connected', 'Open', 'Open', 'Open']);
+    expect(players).toEqual(['Connected', 'Disconnected', 'Open', 'Open']);
+  });
+
+  it('offers a kick for a reserved slot of a disconnected player after a reload', async () => {
+    const socket = await inRoom();
+    const second = root.querySelector('.player[data-slot="2"]')!;
+    expect(second.classList.contains('away')).toBe(true);
+    await act(async () => (second.querySelector('button') as HTMLButtonElement).click());
+    expect(socket.frames().at(-1)).toEqual({ v: 2, type: 'host_command', data: { command: 'kick', slot: 2 } });
+    expect(root.querySelector('.player[data-slot="3"] button')).toBeNull();
   });
 
   it('follows joins and kicks a player', async () => {
