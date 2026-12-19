@@ -100,8 +100,15 @@ a { color: var(--cobalt); }
 
 .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.75rem; }
 .screen { flex: 1; min-height: 20rem; position: relative; }
-/* Between rounds the game screen stays mounted at full size, out of sight. */
-.room[data-layout='lobby'] .stage { position: fixed; inset: 0; visibility: hidden; pointer-events: none; }
+/*
+ * Between rounds the game screen stays mounted and painted, under an opaque
+ * cover. Hiding it instead (visibility or display) makes the browser redo the
+ * canvas when it reappears, which stalls software WebGL for seconds.
+ */
+.room[data-layout='lobby'] { position: relative; isolation: isolate; }
+.room[data-layout='lobby']::before { content: ''; position: fixed; inset: 0; z-index: 1; background: var(--cobalt); }
+.room[data-layout='lobby'] > * { position: relative; z-index: 2; }
+.room[data-layout='lobby'] > .stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 
 /* During a round the game fills the TV; seats become a strip. */
 .room[data-layout='round'] { height: 100vh; gap: 1rem; padding: 1rem 1.5rem; }
