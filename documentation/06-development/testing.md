@@ -1,7 +1,7 @@
 # Testing Strategy
 
 Status: Draft
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 The test-plan update is tracked in issue #17. The controller WebSocket client is
 promoted after cleanup (D-35) and covered by host-JVM fake-server tests and a
@@ -312,6 +312,12 @@ timers, D-60):
   ignored; 4 Hz keepalive restarted after each change; held state resent on
   resume; reset to a new neutral state.
 
+The shared theme (`packages/theme/tests`, D-66):
+
+- `slotColors.test.ts`: one fill per protocol slot colour, all different;
+  label text on each fill at a contrast of at least 4.5:1; each fill set off
+  from white; an unknown colour falls back to ink.
+
 The controller shell (`apps/controller/tests`, happy-dom, D-60):
 
 - `geometry.test.ts`: rounding, axis and slider ranges, joystick direction,
@@ -326,7 +332,9 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
 - `shell.test.ts`: room code from the path; player token created once,
   replaced when malformed, and available with blocked storage; custom
   controller loading.
-- `app.test.tsx`: invalid link; tap to join (fullscreen, wake lock, `join`
+- `controlLabel.test.ts` (D-66): control ids as sentence-case button labels.
+- `app.test.tsx`: invalid link; the room code shown as tiles before joining;
+  Join room (fullscreen, wake lock, `join`
   frame); player label and orientation lock; input only while `playing` and
   round-start vibration; layout feedback status line and vibration, invalid
   fields ignored, status cleared on a game change and kept across a rejoin,
@@ -342,6 +350,9 @@ The host page (`apps/host/tests`, happy-dom, D-61):
   also on a fresh load, D-62; `ready` or `attract` without a round id clears
   the round, D-63); which commands each phase allows.
 - `hostSdk.test.ts` (D-63): the screen module reads the room phase live.
+- `gameSummary.test.ts` (D-66): the create-room page's phone summary
+  (orientation, controls by type, zone counts) for layout and custom
+  controllers; player ranges; the phase line the TV shows.
 - `roomStore.test.ts`: the room kept in `sessionStorage` for a reload; broken
   entries ignored.
 - `catalog.test.ts`: manifests validated and sorted, every game in `games/`
@@ -349,9 +360,11 @@ The host page (`apps/host/tests`, happy-dom, D-61):
   default export; the test screen when the chunk fails or is not a module.
 - `app.test.tsx`: signed out shows only the sign-in link and resumes no room;
   unreachable server with retry; e-mail, sign out, account deletion only after
-  confirmation, fullscreen toggle; room creation with `resume` on the new
+  confirmation; room creation with `resume` on the new
   socket, rate-limit notice, expired session back to the gate; QR code, room
-  code, and slots; Kick for a reserved slot of a disconnected player after a
+  code, and slots; fullscreen toggle in the room; the lobby layout between
+  rounds and the round layout during one, with the same game screen element
+  (D-66); Remove for a reserved slot of a disconnected player after a
   reload; an unreachable room with a lost session back to the sign-in gate,
   room kept; Leave room for an unreachable room; join and kick; start with the test screen's `phase` report
   and input shown; denied command notice; end only after confirmation, back to
@@ -367,14 +380,15 @@ into a storage state, so no GitHub sign-in is needed. `host.e2e.ts`:
 - A signed-out visit to `/` shows only the sign-in link, and room creation is
   `401`.
 - A signed-in host opens `/?roundSeconds=5` and creates a room (code and QR
-  code shown); the Proszkowska Drift screen module loads (canvas, four cars,
-  no test screen); two phone contexts (Pixel 7, landscape) join; the host
+  code shown); the Proszkowska Drift screen module loads behind the lobby
+  (canvas, four cars, no test screen); two phone contexts (Pixel 7, landscape) join; the host
   lists P1 and P2 as connected; Start, pressed with Space on the focused
-  button (the game screen must not capture the key), makes the phones show the round and
+  button (the game screen must not capture the key), shows the game screen
+  and makes the phones show the round and
   each phone its spot (`Park in …`); holding Forward on phone 1 moves car 1;
   the round expires into Results on the host, `Round over` and a rank
   (`1st · … pts`) on each phone; a second round starts from the results;
-  Kick shows the removed screen on phone 2; a host reload resumes the room
+  Remove shows the removed screen on phone 2; a host reload resumes the room
   with P1 connected and puts the lost round back to Ready, which reaches the
   phone and clears its status (D-63); the game switcher is usable between
   rounds; End shows the end on the phone and returns the host to the lobby.
@@ -394,6 +408,7 @@ the pad end to end (needs a second game, H8).
 
 | M-H7-DEPLOY | After the first Workers Builds deploy of `main` (settings in `gamemaster-accounts.md`, Deploy): `curl -I` the site root, a join link, `/host/`, and `/play/`; issue an invitation with `npm run invite -w @pd/worker -- --origin https://proszkowskadrift.<account>.workers.dev`, sign in on the TV laptop, create a Proszkowska Drift room, scan the QR code with four real phones (Android Chrome and iOS Safari), play a full round, and measure input-to-visible latency (slow-motion video of a button press and the TV, at least 20 presses per phone); after one hour of play read Durable Object requests and Worker requests in the Cloudflare dashboard | The build and deploy succeed with no preview build; every shell path carries the D-64 headers; sign-in lands on the lobby; all four phones join from the QR code and drive; p50 and p95 latency and requests per hour are recorded here with date, phones, and commit; p95 above 100 ms (D-23) or a quota estimate below one festival day needs a new decision (Workers Paid or WebRTC) |
 | M-H6-DRIVE | With local migrations applied, `npm run build`, `npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https`, and a signed-in host page on the laptop (M-H5-HOST): create a Proszkowska Drift room, press F12 with nobody joined, then join one real phone (LAN link as in M-H4-PHONES), press F12 again, start, drive into the assigned spot, hit a wall, let a second round expire, and watch the frame rate (browser performance overlay) | The F12 debug round runs with the arrow keys and stops when the phone joins; F12 is refused while the phone is connected; the phone shows `Park in <spot>`, buzzes on the wall hit, shows `Parked! +<points>` with a longer buzz, and its rank at the results; the TV shows the scoreboard and results; 60 FPS on the laptop. Record date, browser, and commit; real-phone latency is measured in H7 |
+| M-H8-LOOK | With `npm run build` and `npx -w @pd/worker wrangler dev` (local migrations applied, signed in as in M-H5-HOST): open the sign-in, create-room, and room pages at 1280 and 390 px wide; tab through each page; turn on reduced motion in the OS and join a player; put the room page fullscreen on the TV and read it from the couch (about 3 m); open the join link on a real phone in portrait and landscape and play a round (D-66) | Nothing overflows or overlaps at either width; every control shows a visible focus ring (white on cobalt, cobalt on white); with reduced motion a joining seat appears without the reveal; from the couch the room code tiles, the QR code, and seat labels are readable; on the phone the code tiles match the TV, Join room is reachable with a thumb, and pressed controls turn rose. Record date, TV, phones, and commit |
 | M-H5-HOST | With the development OAuth app in `apps/worker/.dev.vars`, local migrations applied, `npm run build`, and `npx -w @pd/worker wrangler dev` (Chrome or Firefox): open `http://localhost:8787/` signed out, sign in with GitHub, create a room on the laptop connected to the TV, press Fullscreen, open the join link in two phone-sized browser windows, start, reload the host page during the round, then sign out and sign in again, and End | Signed out shows only the sign-in button; after sign-in the lobby shows the e-mail; the room code and QR code are readable from across the room in fullscreen; the reload resumes the same room and both players keep their slots; End returns the host to the lobby. Scanning the QR code with real phones is part of the H7 check on `*.workers.dev`, because the join link of a local host page points at `localhost` |
 
 CI: `.github/workflows/platform.yml` (type check, build, unit tests, and the

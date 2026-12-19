@@ -1,7 +1,7 @@
 # Hosted Platform Plan
 
 Status: Decided
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 This plan executes [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)
 (D-49 to D-52, Decided 2026-12-15). Until the cutover (H8), the implemented
@@ -96,6 +96,7 @@ games/proszkowska-drift   manifest.json, screen module, optional controller modu
 packages/protocol         protocol v2 types, validators, manifest schema
 packages/room-core        pure room logic (port of the Go session/validation)
 packages/sdk              host and controller SDKs, Transport abstraction
+packages/theme            shared colour tokens, fonts, slot colours (D-66)
 documentation/
 ```
 
