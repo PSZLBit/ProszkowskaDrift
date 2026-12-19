@@ -1,0 +1,21 @@
+{
+  "name": "proszkowska-drift-platform",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hosted platform workspaces (ADR-0006, D-49 to D-52).",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

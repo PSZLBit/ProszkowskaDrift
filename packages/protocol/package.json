@@ -1,0 +1,14 @@
+{
+  "name": "@pd/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Protocol version 2 types, validators, and game manifest schema (D-52).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  }
+}
