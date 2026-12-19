@@ -35,7 +35,8 @@ const STOPPED_TEXT: Partial<Record<ErrorCode | 'room_ended' | 'left', string>> =
 };
 
 const RETRY_TEXT: Partial<Record<ErrorCode, string>> = {
-  token_in_use: 'This phone is already connected in another tab.',
+  // Another tab, or an old connection the room has not dropped yet.
+  token_in_use: 'This phone is still connected. Retrying…',
   room_full: 'The room is full. Waiting for a free slot…',
 };
 
@@ -56,6 +57,8 @@ export function App({ code, createConnection, device, registry }: AppProps) {
     const lock = (next: GameRef) => {
       if (next.controller.kind === 'layout') {
         device.lockOrientation(next.controller.layout.orientation);
+      } else {
+        device.unlockOrientation();
       }
     };
     const offs = [
