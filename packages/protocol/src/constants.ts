@@ -23,3 +23,9 @@ export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
 export const AXIS_MIN = -1;
 export const AXIS_MAX = 1;
+
+/** Game ids: lowercase kebab-case, 2 to 48 characters. */
+export const GAME_ID_PATTERN = /^[a-z][a-z0-9-]{1,47}$/;
+
+/** Game versions: MAJOR.MINOR.PATCH without pre-release tags. */
+export const GAME_VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
