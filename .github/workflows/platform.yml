@@ -10,6 +10,8 @@ on:
       - "tsconfig.base.json"
       - "vitest.config.ts"
       - "packages/**"
+      - "apps/**"
+      - "games/**"
       - ".github/workflows/platform.yml"
   pull_request:
     paths:
@@ -18,6 +20,8 @@ on:
       - "tsconfig.base.json"
       - "vitest.config.ts"
       - "packages/**"
+      - "apps/**"
+      - "games/**"
       - ".github/workflows/platform.yml"
   workflow_dispatch:
 
