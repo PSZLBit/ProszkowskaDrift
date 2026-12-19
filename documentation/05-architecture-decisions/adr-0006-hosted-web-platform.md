@@ -1,7 +1,7 @@
 # ADR-0006: Hosted Web Platform with Phone Controllers on Cloudflare
 
 Status: Decided
-Last updated: 2026-12-15
+Last updated: 2026-12-19
 Date: 2026-12-15
 Owner: Brzana
 
@@ -113,8 +113,9 @@ without internet are not supported unless a new decision adds a local mode.
   is a TypeScript Worker with one `Room` Durable Object per room, using the
   WebSocket Hibernation API, alarms for timers, and Durable Object storage for
   the small room state that must survive hibernation. The Worker serves all
-  front-end bundles as Static Assets. Deployment is `wrangler deploy` from
-  GitHub Actions to a `*.workers.dev` domain. The Go server in `server/` is
+  front-end bundles as Static Assets. Deployment is by Cloudflare
+  Workers Builds, the Git integration, from `main` to a `*.workers.dev` domain
+  (D-53, 2026-12-19; replaces `wrangler deploy` from GitHub Actions). The Go server in `server/` is
   ported to TypeScript and removed at cutover. Workers Paid ($5/month) is the
   fallback if the free quota is not enough; it needs no code change.
 - **D-51 — Game modules and controller manifests.** Each game is a package
