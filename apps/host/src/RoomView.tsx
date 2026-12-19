@@ -128,7 +128,8 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
   const command = (name: Parameters<HostConnection['command']>[0], slot?: number) => {
     connection.command(name, slot);
   };
-  const lobby = !room || room.phase === 'attract' || room.phase === 'ready';
+  // The end of a room stays in the lobby layout: the page leaves the room right after.
+  const lobby = !room || room.phase === 'attract' || room.phase === 'ready' || room.phase === 'ended';
   const gameName = games.find((candidate) => candidate.manifest.id === room?.gameId)?.manifest.name ?? 'Your room';
 
   return (
