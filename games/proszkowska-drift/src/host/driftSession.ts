@@ -54,6 +54,8 @@ export class DriftSession {
         this.controller.stopDebugDrive();
         this.inputs.clearSlot(slot);
         this.controller.slotJoined(slot);
+        // A phone that rejoins mid-round starts with an empty status line.
+        this.sendStatus(slot);
       }),
       sdk.on('player_left', ({ slot }) => {
         this.inputs.clearSlot(slot);
@@ -137,6 +139,34 @@ export class DriftSession {
     if (this.controller.phase !== 'playing' || this.controller.isDebugDrive()) return;
     if (this.collisions.allow(slot, this.options.now())) {
       this.toPlayer(slot, { vibrate: [...COLLISION_VIBRATE] });
+    }
+  }
+
+  /** Sends a slot its current status line (no vibration); nothing between rounds. */
+  private sendStatus(slot: number): void {
+    const status = this.currentStatus(slot);
+    if (status !== undefined) this.toPlayer(slot, { status });
+  }
+
+  private currentStatus(slot: number): string | undefined {
+    const { controller } = this;
+    if (controller.isDebugDrive()) return undefined;
+    switch (controller.phase) {
+      case 'playing':
+      case 'paused': {
+        if (controller.scores.tasksCompleted(slot) > 0) {
+          const points = controller.scores.taskResultPayload(slot)?.points ?? 0;
+          return parkedFeedback(points).status;
+        }
+        const task = controller.tasks.getTask(slot);
+        return task === undefined ? undefined : spotFeedback(task.spotLabel).status;
+      }
+      case 'results': {
+        const rank = controller.scores.ranking().indexOf(slot);
+        return rank < 0 ? undefined : rankFeedback(rank + 1, controller.scores.total(slot)).status;
+      }
+      default:
+        return undefined;
     }
   }
 
