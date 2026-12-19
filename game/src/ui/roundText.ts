@@ -21,10 +21,10 @@ export interface BoardText {
   hits: number;
 }
 
-/** One scoreboard row: "P1   120   Parked   1 hit". */
+/** One scoreboard row: "P1   120   Parked      1 hit". The status is padded to 10 like `%-10s`. */
 export function formatBoardRow(row: BoardText): string {
   const hits = row.hits === 1 ? '1 hit' : `${row.hits} hits`;
-  return `P${row.slot}   ${Math.trunc(row.score)}   ${row.status}   ${hits}`;
+  return `P${row.slot}   ${Math.trunc(row.score)}   ${row.status.padEnd(10)}   ${hits}`;
 }
 
 export interface ResultRow {
