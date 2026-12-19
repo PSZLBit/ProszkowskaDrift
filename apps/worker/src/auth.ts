@@ -1,6 +1,6 @@
 import { createSession, deleteAccount, deleteSession, getAccount, isInvitationValid, signIn, SESSION_TTL_MS } from './accounts';
 import { randomToken } from './crypto';
-import { authorizeUrl, exchangeCode, fetchIdentity, pkceChallenge, type Fetcher } from './github';
+import { authorizeUrl, exchangeCode, fetchIdentity, pkceChallenge, revokeToken, type Fetcher } from './github';
 import { error, isSameOrigin, json } from './http';
 import { page } from './pages';
 import { getSession, readCookie, SESSION_COOKIE } from './session';
@@ -83,6 +83,10 @@ export async function githubCallback(request: Request, env: Env, fetcher: Fetche
     fetcher,
   );
   const identity = token ? await fetchIdentity(token, fetcher) : ({ ok: false, reason: 'provider_error' } as const);
+  if (token) {
+    // The token is not needed after this; a failed revocation does not block sign-in.
+    await revokeToken({ clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET, token }, fetcher);
+  }
   if (!identity.ok) {
     return identity.reason === 'email_unverified'
       ? page('Sign-in failed', 'Your GitHub account needs a verified primary e-mail address.', 403, clear)

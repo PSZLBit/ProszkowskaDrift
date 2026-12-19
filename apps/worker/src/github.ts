@@ -1,7 +1,7 @@
 /**
  * GitHub OAuth for gamemaster sign-in (D-54, D-58). Authorization code flow
  * with PKCE. Only the numeric user id and the primary verified e-mail are
- * read; the access token is used for those two requests and then dropped.
+ * read; the access token is used for those two requests and then revoked.
  * `fetcher` is injectable so tests use a fake GitHub.
  */
 export type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -97,5 +97,31 @@ export async function fetchIdentity(token: string, fetcher: Fetcher = fetch): Pr
     return { ok: true, id: String(user.id), email: primary.email as string };
   } catch {
     return { ok: false, reason: 'provider_error' };
+  }
+}
+
+/**
+ * Revokes the access token once the identity is read, so no usable token is
+ * left behind at GitHub (D-58). Best effort: returns false on any failure.
+ */
+export async function revokeToken(
+  params: { clientId: string; clientSecret: string; token: string },
+  fetcher: Fetcher = fetch,
+): Promise<boolean> {
+  try {
+    const response = await fetcher(`${API}/applications/${encodeURIComponent(params.clientId)}/token`, {
+      method: 'DELETE',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Basic ${btoa(`${params.clientId}:${params.clientSecret}`)}`,
+        'Content-Type': 'application/json',
+        'User-Agent': USER_AGENT,
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      body: JSON.stringify({ access_token: params.token }),
+    });
+    return response.status === 204;
+  } catch {
+    return false;
   }
 }
