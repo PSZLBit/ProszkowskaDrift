@@ -1,7 +1,7 @@
 # ADR-0006: Hosted Web Platform with Phone Controllers on Cloudflare
 
 Status: Decided
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 Date: 2026-12-15
 Owner: Brzana
 
@@ -237,3 +237,11 @@ the room for the tab.
 - [`protocol-v2.md`](../06-development/protocol-v2.md) — wire contract (D-55)
 - [ADR-0001](adr-0001-mvp-architecture.md), [ADR-0002](adr-0002-legacy-android-controller.md), [ADR-0003](adr-0003-session-lifecycle-and-recovery.md), [ADR-0005](adr-0005-phaser-game-client.md)
 - Cloudflare docs: [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/), [limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
+
+## Amendment 2026-12-20: Ephemeral Player Names (D-65)
+
+A player may give an optional display name when joining a room. It is kept only
+in the room state (Durable Object), removed with the slot or the room, and never
+written to D1 or logs. This amends D-25 for that one field. Rules:
+[`protocol-v2.md`](../06-development/protocol-v2.md#player-names-d-65). Not yet
+implemented.
