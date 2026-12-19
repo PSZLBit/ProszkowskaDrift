@@ -1,0 +1,19 @@
+{
+  "id": "proszkowska-drift",
+  "version": "1.0.0",
+  "name": "Proszkowska Drift",
+  "minPlayers": 1,
+  "maxPlayers": 4,
+  "controller": {
+    "kind": "layout",
+    "layout": {
+      "orientation": "landscape",
+      "controls": [
+        { "id": "left", "type": "button", "zone": "left" },
+        { "id": "right", "type": "button", "zone": "left" },
+        { "id": "forward", "type": "button", "zone": "right" },
+        { "id": "reverse", "type": "button", "zone": "right" }
+      ]
+    }
+  }
+}
