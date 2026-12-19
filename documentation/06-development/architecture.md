@@ -1,7 +1,7 @@
 # Runtime Architecture
 
 Status: Decided
-Last updated: 2026-12-09
+Last updated: 2026-12-15
 
 This document describes the MVP runtime. Decisions are recorded in D-21, D-22,
 D-24, ADR-0001, ADR-0002, and ADR-0003. Message schemas are in
@@ -94,6 +94,22 @@ supervision, per-launch token rotation, and restarts are implemented in the
 optional Go supervisor, PR #59 / D-37; server restart and launcher remain
 S0-07), assign tasks, score, implement late join, or provide a production
 controller UI. Those remain later sprint items.
+
+## Planned Platform Change (D-49 to D-52, Decided)
+
+On 2026-12-15 the team decided to turn the system into a hosted web platform
+([ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)). A
+gamemaster opens the host page in a browser; the page is the game screen and
+shows a QR code. Players join with their own phones and get a web controller
+chosen for the selected game. The backend becomes a TypeScript Worker with one
+Durable Object per room on the Cloudflare free plan, and it owns rooms, tokens,
+slots, phases, kick, and input validation. The game still simulates and scores
+in the browser (Phaser, D-43), now in the host page. The Android tablets,
+`controller-android/`, the Go server, and the supervisor are retired at the
+cutover (H8). Until then, this document describes the implemented local system.
+Phases, repository layout, and reuse map:
+[`hosted-platform-plan.md`](hosted-platform-plan.md). Wire contract draft:
+[`protocol-v2.md`](protocol-v2.md).
 
 ## Planned Game Client Change (D-43, Decided)
 

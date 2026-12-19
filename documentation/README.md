@@ -1,7 +1,7 @@
 # Documentation — Source of Truth
 
 Status: Decided
-Last updated: 2026-12-11
+Last updated: 2026-12-15
 
 ![Proszkowska Drift banner](assets/banner.png)
 
@@ -37,7 +37,8 @@ Always read this file plus `00-meta/documentation-rules.md` and
 | Game rules, scoring, round flow | `02-game-domain/domain-overview.md`, `02-game-domain/game-design.md` |
 | Players, slots, permissions, reconnect, privacy | `03-players-sessions/roles-sessions.md` |
 | Tech stack, transport, engine, hosting | `05-architecture-decisions/decision-log.md`, ADRs, `06-development/architecture.md` |
-| Protocol messages | `06-development/protocol.md` |
+| Hosted platform migration | `05-architecture-decisions/adr-0006-hosted-web-platform.md`, `06-development/hosted-platform-plan.md` |
+| Protocol messages | `06-development/protocol.md` (implemented v1), `06-development/protocol-v2.md` (hosted platform draft) |
 | Git, tests, Agile, AI workflow | `06-development/workflow.md`, `06-development/testing.md`, `06-development/roadmap.md` |
 | Sprint reviews and plans | `06-development/sprint-reviews.md` |
 | Tooling, hooks, CI quality gates | `06-development/tooling-plan.md` |
@@ -72,6 +73,12 @@ Superseded decisions stay in the log. Do not delete history.
 - Stack: Go server + Godot 4 game + minimal Kotlin controller (D-22). Game-client
   change to Phaser 3 + TypeScript: D-43 (Decided 2026-12-09), [ADR-0005](05-architecture-decisions/adr-0005-phaser-game-client.md); plan in
   [`phaser-migration-plan.md`](06-development/phaser-migration-plan.md).
+- Planned platform (D-49 to D-52, Decided 2026-12-15): hosted web platform on
+  Cloudflare Workers + Durable Objects, host page in the gamemaster's browser,
+  phone controllers chosen per game, protocol version 2;
+  [ADR-0006](05-architecture-decisions/adr-0006-hosted-web-platform.md), plan in
+  [`hosted-platform-plan.md`](06-development/hosted-platform-plan.md). The local
+  stack below stays implemented until the cutover (H8).
 - Controller: Android 4.4.2, API 19, no Compose/OkHttp 4, AndroidX only if
   proven compatible (D-20).
 - Connection: fixed tablets auto-connect and reclaim slots (D-21); reconnect
