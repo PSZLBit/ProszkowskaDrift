@@ -64,6 +64,10 @@ is the implemented one. Work follows
   declarative controller layout or a custom controller module loaded on demand.
 - D-52: protocol version 2 (draft in `06-development/protocol-v2.md`); version 1
   stays implemented until cutover.
+- D-54: gamemaster accounts are invite-only and required to host (sign-in with
+  Google or GitHub, single-use invitation links, accounts in Cloudflare D1).
+  Players still have no accounts. This amends D-12 and D-25 for the gamemaster
+  role only.
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on the real tablets. Do not hard-code a scheme as final.
 
@@ -174,7 +178,9 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
   TypeScript, Preact, `qrcode-generator`) is fixed by D-49/D-50 and ADR-0006.
   Any other change requires a new dated decision/ADR.
 - Do not introduce Rust, Next.js runtime code, a database, or a cloud service
-  other than Cloudflare Workers + Durable Objects (D-50). Keep the stack to Go,
+  other than Cloudflare Workers + Durable Objects (D-50). The one exception is
+  D-54: Cloudflare D1 for gamemaster accounts and invitations, and the Google
+  and GitHub OAuth providers for gamemaster sign-in. Keep the stack to Go,
   TypeScript, and Kotlin until the hosted-platform cutover (H8), and to
   TypeScript after it. GDScript is only the legacy client until the D-43
   cutover.
@@ -188,7 +194,9 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
   the game directly.
 - Sessions hold transient state only: slots, device tokens, connection handles,
   game state, scores. Discard at session end. Do not store accounts, names,
-  photos, Android IDs, or other personal data.
+  photos, Android IDs, or other personal data. The only exception is the
+  gamemaster account (D-54): provider user ID and e-mail address in D1, nothing
+  else.
 - Keep authorization boundaries clear: slot assignment, kick, start/pause/reset/
   end, and input validity are enforced on the server. Never rely on controller UI
   visibility.

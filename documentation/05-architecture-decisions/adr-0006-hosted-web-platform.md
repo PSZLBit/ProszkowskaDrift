@@ -5,7 +5,8 @@ Last updated: 2026-12-19
 Date: 2026-12-15
 Owner: Brzana
 
-This ADR records decisions D-49 to D-52 (2026-12-15). It changes the runtime
+This ADR records decisions D-49 to D-52 (2026-12-15), D-53 (deploy path), and
+D-54 (gamemaster accounts, 2026-12-19; see the amendment below). It changes the runtime
 model from ADR-0001, ADR-0002, and ADR-0003. Until the cutover (phase H8 in
 [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md)) the
 implemented system is still the local one: the Go server, the Kotlin tablet
@@ -149,7 +150,8 @@ without internet are not supported unless a new decision adds a local mode.
   backend never trusts game results across rooms and stores no scores.
 - **Privacy:** random player and host tokens in `localStorage`; room state is
   deleted when the room ends or expires. No IP addresses are stored beyond
-  Cloudflare's own rate limiting.
+  Cloudflare's own rate limiting. Gamemaster accounts (D-54) are the only
+  personal data: provider user ID and e-mail address, see the amendment below.
 - **Quota:** on the free plan, incoming WebSocket messages count 20:1 against
   100,000 Durable Object requests per day. Four players at 25 Hz is about
   18,000 requests per hour, which is roughly five and a half hours of
@@ -165,9 +167,35 @@ without internet are not supported unless a new decision adds a local mode.
   `architecture.md`, `protocol.md`, `roles-sessions.md`, `requirements.md`,
   and `festival-operations.md` happens at cutover, when the code supports it.
 
+## Amendment 2026-12-19: Gamemaster Accounts (D-54)
+
+Players still have no accounts. The gamemaster role changes:
+
+- **Invite only.** An administrator issues a single-use, expiring invitation
+  link. Redeeming it creates the gamemaster account. No self-registration.
+- **Sign-in required to host.** A gamemaster signs in with Google or GitHub
+  (OAuth). Only the provider user ID and e-mail address are requested. The
+  Worker issues a session cookie; `POST /api/rooms` and host WebSocket
+  upgrades require it. Host resume still uses the host token from the room.
+- **Storage.** Cloudflare D1 holds accounts and invitations only. Room state,
+  tokens, slots, and scores stay in Durable Objects and are not written to D1.
+  D1 is the only new storage component and is allowed for this purpose by
+  D-54; AGENTS.md is amended to match.
+- **Personal data.** Stored: provider user ID, e-mail address, invitation and
+  login dates. Not stored: names, photos, or other profile data. An account can
+  be deleted on request, which removes its D1 row.
+- **Scope.** The rules above amend D-12 and D-25 for the gamemaster role only.
+  Room, player, and scoring rules are unchanged.
+
+Consequences: H3 adds the D1 schema, the OAuth callback, invitation redemption,
+and the session check. H5 adds the sign-in gate on the host page. Test
+additions are listed in the hosted platform plan.
+
 ## Open Items
 
 - Cloudflare account owner and API token for CI (the team creates the account).
+- Gamemaster accounts: who creates the Google and GitHub OAuth apps, and how
+  administrators issue invitation links (D-54). Needed before H3.
 - Custom domain: optional, later; `*.workers.dev` is the default.
 - D-14 (Proszkowska Drift input scheme) stays `TBD`; the first layout is the
   interim 2+2 button scheme and is not final.
