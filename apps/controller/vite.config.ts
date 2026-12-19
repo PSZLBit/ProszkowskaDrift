@@ -32,7 +32,7 @@ function controllerRegistry(): Plugin {
           controller?: { kind?: string; entry?: string };
         };
         const entry = manifest.controller?.kind === 'custom' ? manifest.controller.entry : undefined;
-        if (entry && !entry.split('/').includes('..')) {
+        if (entry && !entry.split(/[\\/]/).includes('..')) {
           const file = path.join(GAMES_DIR, game.name, entry).replaceAll('\\', '/');
           lines.push(`  ${JSON.stringify(`${manifest.id}/${entry}`)}: () => import(${JSON.stringify(file)}),`);
         }
