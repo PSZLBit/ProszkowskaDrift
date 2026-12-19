@@ -160,6 +160,35 @@ describe('App', () => {
     expect(inputs[0]).toEqual({ v: 2, type: 'input', seq: 1, data: { axes: {}, buttons: { left: false, forward: true } } });
   });
 
+  it('shows layout feedback as a status line and vibrates', () => {
+    show('K7M2Q');
+    join();
+    expect(root.querySelector('.status')?.textContent ?? '').toBe('');
+    server('feedback', { payload: { status: 'Park in A3' } });
+    expect(root.querySelector('[role="status"]')?.textContent).toBe('Park in A3');
+    server('feedback', { payload: { vibrate: [40] } });
+    expect(device.vibrate).toHaveBeenCalledWith([40]);
+    expect(root.querySelector('.status')?.textContent).toBe('Park in A3');
+    server('feedback', { payload: { status: '' } });
+    expect(root.querySelector('.status')?.textContent).toBe('');
+  });
+
+  it('ignores invalid layout feedback fields', () => {
+    show('K7M2Q');
+    join();
+    server('feedback', { payload: { status: 42, vibrate: 'long' } });
+    expect(root.querySelector('.status')?.textContent).toBe('');
+    expect(device.vibrate).not.toHaveBeenCalledWith('long');
+  });
+
+  it('clears the status line when the game changes', () => {
+    show('K7M2Q');
+    join();
+    server('feedback', { payload: { status: 'Parked! +900' } });
+    server('game_changed', { game: { ...LAYOUT_GAME, version: '1.0.1' } });
+    expect(root.querySelector('.status')?.textContent).toBe('');
+  });
+
   it('swaps to a custom controller on game_changed and back without a reload', async () => {
     show('K7M2Q');
     join();

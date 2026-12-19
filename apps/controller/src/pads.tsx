@@ -1,4 +1,4 @@
-import { inputSchemaFor, type GameRef, type InputValues, type JsonObject, type Phase } from '@pd/protocol';
+import { inputSchemaFor, parseLayoutFeedback, type GameRef, type InputValues, type JsonObject, type Phase } from '@pd/protocol';
 import { InputScheduler, type ControllerConnection, type ControllerSdk } from '@pd/sdk';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Layout } from './controls/Layout';
@@ -28,16 +28,37 @@ export function LayoutPad({ game, phase, connection, device }: PadProps) {
   const { layout } = game.controller;
   const [states, setStates] = useState<Record<string, ControlState>>(() => neutralStates(layout));
   const scheduler = useScheduler(connection, toInputValues(layout, states), phase);
+  const [status, setStatus] = useState('');
   useEffect(() => {
     scheduler.update(toInputValues(layout, states));
   }, [states]);
+  // Layout feedback (D-63): a status line and a vibration from the game. The
+  // pad remounts on a game change, which clears the line.
+  useEffect(
+    () =>
+      connection.on('feedback', ({ payload }) => {
+        const feedback = parseLayoutFeedback(payload);
+        if (feedback.status !== undefined) {
+          setStatus(feedback.status);
+        }
+        if (feedback.vibrate !== undefined) {
+          device.vibrate(feedback.vibrate);
+        }
+      }),
+    [connection],
+  );
   return (
-    <Layout
-      layout={layout}
-      states={states}
-      onState={(id, state) => setStates((current) => ({ ...current, [id]: state }))}
-      onPress={() => device.vibrate(10)}
-    />
+    <>
+      <p class="status" role="status">
+        {status}
+      </p>
+      <Layout
+        layout={layout}
+        states={states}
+        onState={(id, state) => setStates((current) => ({ ...current, [id]: state }))}
+        onPress={() => device.vibrate(10)}
+      />
+    </>
   );
 }
 
