@@ -1,12 +1,13 @@
 import type { GameModule, HostConnection, StopReason } from '@pd/sdk';
 import { useEffect, useState } from 'preact/hooks';
-import { AccountBar } from './AccountBar';
 import type { HostApi } from './api';
 import type { HostGame } from './catalog';
 import type { Fullscreen } from './fullscreen';
-import { Lobby } from './Lobby';
+import { CreateRoom } from './CreateRoom';
 import { RoomView } from './RoomView';
 import { clearRoom, loadRoom, saveRoom, type StoredRoom } from './roomStore';
+import { SignInPage } from './SignInPage';
+import { SiteHeader } from './SiteHeader';
 
 export type AppProps = {
   api: HostApi;
@@ -33,7 +34,7 @@ const CREATE_ERROR_TEXT: Record<string, string> = {
   unreachable: 'The server is not reachable. Check the connection and try again.',
 };
 
-/** The gamemaster host page (H5, D-61): sign-in gate, lobby, and the hosted room. */
+/** The gamemaster host page (H5, D-61, D-66): sign-in, create room, and the hosted room on the TV. */
 export function App({ api, games, origin, storage, createConnection, createTestScreen, fullscreen }: AppProps) {
   const [auth, setAuth] = useState<Auth>({ kind: 'checking' });
   const [room, setRoom] = useState<StoredRoom | undefined>(() => loadRoom(storage));
@@ -56,29 +57,10 @@ export function App({ api, games, origin, storage, createConnection, createTestS
   };
 
   if (auth.kind === 'checking') {
-    return <main class="gate" aria-busy="true" />;
+    return <main class="desk" aria-busy="true" />;
   }
-  if (auth.kind === 'unreachable') {
-    return (
-      <main class="gate">
-        <h1>Proszkowska Drift</h1>
-        <p>The server is not reachable.</p>
-        <button type="button" class="primary" onClick={check}>
-          Try again
-        </button>
-      </main>
-    );
-  }
-  if (auth.kind === 'signedOut') {
-    return (
-      <main class="gate">
-        <h1>Proszkowska Drift</h1>
-        <p>Gamemasters sign in to host a room.</p>
-        <a class="primary" href="/auth/github/start">
-          Sign in with GitHub
-        </a>
-      </main>
-    );
+  if (auth.kind === 'unreachable' || auth.kind === 'signedOut') {
+    return <SignInPage unreachable={auth.kind === 'unreachable'} onRetry={check} />;
   }
 
   const create = async (gameId: string) => {
@@ -126,24 +108,27 @@ export function App({ api, games, origin, storage, createConnection, createTestS
     }
   };
 
+  if (room) {
+    return (
+      <RoomView
+        key={room.code}
+        stored={room}
+        games={games}
+        origin={origin}
+        createConnection={createConnection}
+        createTestScreen={createTestScreen}
+        fullscreen={fullscreen}
+        onClosed={(reason) => leaveRoom(CLOSED_TEXT[reason] ?? 'The connection to the room was closed.')}
+        onUnreachable={checkSession}
+        onLeave={() => leaveRoom()}
+      />
+    );
+  }
+
   return (
-    <div class="shell">
-      <AccountBar email={auth.email} fullscreen={fullscreen} onSignOut={signOut} onDeleteAccount={deleteAccount} />
-      {room ? (
-        <RoomView
-          key={room.code}
-          stored={room}
-          games={games}
-          origin={origin}
-          createConnection={createConnection}
-          createTestScreen={createTestScreen}
-          onClosed={(reason) => leaveRoom(CLOSED_TEXT[reason] ?? 'The connection to the room was closed.')}
-          onUnreachable={checkSession}
-          onLeave={() => leaveRoom()}
-        />
-      ) : (
-        <Lobby games={games} notice={notice} busy={busy} onCreate={create} />
-      )}
+    <div class="desk">
+      <SiteHeader email={auth.email} onSignOut={signOut} onDeleteAccount={deleteAccount} />
+      <CreateRoom games={games} notice={notice} busy={busy} onCreate={create} />
     </div>
   );
 }
