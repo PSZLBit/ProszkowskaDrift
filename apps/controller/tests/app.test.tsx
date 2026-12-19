@@ -104,7 +104,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   mounted = undefined;
   unmounts = 0;
-  device = { enterFullscreen: vi.fn(), lockOrientation: vi.fn(), keepAwake: vi.fn(), vibrate: vi.fn() };
+  device = { enterFullscreen: vi.fn(), lockOrientation: vi.fn(), unlockOrientation: vi.fn(), keepAwake: vi.fn(), vibrate: vi.fn() };
   root = document.createElement('div');
   document.body.append(root);
 });
@@ -169,6 +169,7 @@ describe('App', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(root.textContent).toContain('custom pad');
+    expect(device.unlockOrientation).toHaveBeenCalled();
     expect(mounted).toMatchObject({ slot: 2, label: 'P2', color: 'blue', phase: 'attract' });
     const phases: string[] = [];
     mounted!.on('phase', (phase) => {
@@ -218,5 +219,15 @@ describe('App', () => {
     server('error', { code: 'room_full', message: 'No free player slot.' });
     act(() => FakeSocket.last.onclose?.({ code: 4000, reason: 'room_full' }));
     expect(root.textContent).toContain('The room is full');
+  });
+
+  it('does not blame another tab when the token is still in use', () => {
+    // After a ping timeout the room may still hold the old socket.
+    show('K7M2Q');
+    tapJoin();
+    server('error', { code: 'token_in_use', message: 'This player is already connected.' });
+    act(() => FakeSocket.last.onclose?.({ code: 4000, reason: 'token_in_use' }));
+    expect(root.textContent).toContain('still connected');
+    expect(root.textContent).not.toContain('another tab');
   });
 });
