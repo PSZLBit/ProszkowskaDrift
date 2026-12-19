@@ -11,7 +11,8 @@ D-54 (gamemaster accounts, 2026-12-19; see the amendment below), D-55
 2026-12-19), D-57 (Worker and Room Durable Object in H3, 2026-12-19), and D-58
 (GitHub-only sign-in, invitation and deletion process, 2026-12-19), and D-59
 (sign-in hardening, 2026-12-19), D-60 (phone controller shell in H4,
-2026-12-19), and D-61 (host page in H5, 2026-12-19). It changes the runtime
+2026-12-19), D-61 (host page in H5, 2026-12-19), and D-62 (reserved slots
+in `room_state`, host session check, 2026-12-19). It changes the runtime
 model from ADR-0001, ADR-0002, and ADR-0003. Until the cutover (phase H8 in
 [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md)) the
 implemented system is still the local one: the Go server, the Kotlin tablet
@@ -214,6 +215,12 @@ Update 2026-12-19 (D-61): the host page at `/` is the sign-in gate. Signed
 out, it shows only "Sign in with GitHub"; signed in, it shows the
 gamemaster's e-mail, Sign out, and Delete account (with a confirmation step,
 calling `DELETE /api/account`).
+
+Update 2026-12-19 (D-62): when the host page's room socket stays
+unreachable, the page checks `/api/me`; the Worker answers a host upgrade
+without a session with HTTP 401, which the browser sees only as a failed
+socket. With the session gone, the page returns to the sign-in gate and keeps
+the room for the tab.
 
 ## Open Items
 

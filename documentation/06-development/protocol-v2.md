@@ -88,7 +88,7 @@ An unknown `host_command` command is answered with `host_denied` code
 
 | Type | Data |
 |------|------|
-| `room_state` | `{code, gameId, phase, roundId, slots: [{slot, label, color, connected}]}` |
+| `room_state` | `{code, gameId, phase, roundId, slots: [{slot, label, color, connected, reserved}]}` — `reserved` while a player token holds the slot, connected or not (D-62) |
 | `player_joined` / `player_left` | `{slot, label, color}` / `{slot, reason}` |
 | `input` | `{slot, seq, axes: {id: number}, buttons: {id: boolean}}` |
 | `custom` | `{slot, payload}` |

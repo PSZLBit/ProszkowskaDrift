@@ -134,7 +134,8 @@ site activated the free-tier gates that do not need extra tooling:
    tests, and Cloudflare Workers Builds needs it as its build command.
    `apps/host` (H5, D-61) uses the same Preact, Vite, and happy-dom pins and
    adds `qrcode-generator` 2.0.4 (fixed by ADR-0006); it builds into the
-   gitignored `apps/worker/public/host/`. The end-to-end test uses Playwright
+   gitignored `apps/worker/public/host/`. `apps/worker/public/.assetsignore` is
+   tracked so the assets folder exists before a build (D-62). The end-to-end test uses Playwright
    1.66.0 (the same pin as `game/`) and `@types/node` 24.19.5 as root
    devDependencies, with its config in `e2e/`; the Platform job installs
    Chromium and runs `npm run test:e2e` after the unit tests and uploads the

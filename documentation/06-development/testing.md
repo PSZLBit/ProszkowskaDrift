@@ -330,8 +330,8 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
 The host page (`apps/host/tests`, happy-dom, D-61):
 
 - `room.test.ts`: the room view from `room_state`, joins, leaves, kicks,
-  command echoes, and reported phases (reserved slots remembered across room
-  states); which commands each phase allows.
+  command echoes, and reported phases (reserved slots taken from `room_state`,
+  also on a fresh load, D-62); which commands each phase allows.
 - `roomStore.test.ts`: the room kept in `sessionStorage` for a reload; broken
   entries ignored.
 - `catalog.test.ts`: manifests validated and sorted, every game in `games/`
@@ -341,7 +341,9 @@ The host page (`apps/host/tests`, happy-dom, D-61):
   unreachable server with retry; e-mail, sign out, account deletion only after
   confirmation, fullscreen toggle; room creation with `resume` on the new
   socket, rate-limit notice, expired session back to the gate; QR code, room
-  code, and slots; join and kick; start with the test screen's `phase` report
+  code, and slots; Kick for a reserved slot of a disconnected player after a
+  reload; an unreachable room with a lost session back to the sign-in gate,
+  room kept; Leave room for an unreachable room; join and kick; start with the test screen's `phase` report
   and input shown; denied command notice; end only after confirmation, back to
   the lobby; a room the server no longer knows is dropped; game switch; QR
   path.
