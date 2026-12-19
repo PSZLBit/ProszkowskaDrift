@@ -1,7 +1,7 @@
 import { SELF } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { hostPageUrl } from '../src/index';
-import { ORIGIN } from './helpers';
+import { ORIGIN, expectShellHeaders } from './helpers';
 
 describe('host page', () => {
   it('maps the site root to the host build', () => {
@@ -21,6 +21,7 @@ describe('host page', () => {
     const response = await SELF.fetch(`${ORIGIN}/`);
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-cache');
+    expectShellHeaders(response);
     const html = await response.text();
     expect(html).toContain('<div id="app">');
     expect(html).toMatch(/\/host\/assets\/index-[\w-]+\.js/);

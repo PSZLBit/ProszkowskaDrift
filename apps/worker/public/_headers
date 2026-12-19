@@ -1,0 +1,11 @@
+# Browser hardening for the shell pages served straight from Static Assets
+# (D-64). The Worker adds the same set for / and /j/<code> (SHELL_HEADERS in
+# src/index.ts); keep the two in step.
+/host/*
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+/play/*
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin

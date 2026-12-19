@@ -32,10 +32,25 @@ export function hostPageUrl(requestUrl: string): string {
   return new URL('/host/', requestUrl).href;
 }
 
+/**
+ * Browser hardening for the shell pages (D-64): no framing (the host page's
+ * kick and end buttons), no plugin or base-URL tricks, no MIME sniffing, and
+ * no room code or invitation in the referrer of other sites. The same set is
+ * in `public/_headers` for the direct `/host/` and `/play/` asset paths.
+ */
+export const SHELL_HEADERS: Readonly<Record<string, string>> = {
+  'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin',
+};
+
 async function shellPage(request: Request, env: Env, pageUrl: string): Promise<Response> {
   const asset = await env.ASSETS.fetch(new Request(pageUrl, { method: request.method }));
   const response = new Response(asset.body, asset);
   response.headers.set('Cache-Control', 'no-cache');
+  for (const [name, value] of Object.entries(SHELL_HEADERS)) {
+    response.headers.set(name, value);
+  }
   return response;
 }
 

@@ -1,4 +1,5 @@
 import { SELF, env } from 'cloudflare:test';
+import { expect } from 'vitest';
 import { sha256Hex } from '../src/crypto';
 import { SESSION_COOKIE } from '../src/session';
 
@@ -125,4 +126,11 @@ export async function seedInvitation(options: { expiresAt?: number; redeemedAt?:
     .bind(await sha256Hex(token), now, options.expiresAt ?? now + 7 * 86_400_000, options.redeemedAt ?? null)
     .run();
   return token;
+}
+
+/** The browser hardening headers every shell page carries (D-64). */
+export function expectShellHeaders(response: Response): void {
+  expect(response.headers.get('Content-Security-Policy')).toBe("frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+  expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+  expect(response.headers.get('Referrer-Policy')).toBe('same-origin');
 }
