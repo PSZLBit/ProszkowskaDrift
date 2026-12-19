@@ -1,18 +1,20 @@
 # Protocol Version 2 (Hosted Platform)
 
-Status: Draft
-Last updated: 2026-12-15
+Status: Decided
+Last updated: 2026-12-19
 
-Draft wire contract for the hosted platform (D-52,
+Wire contract for the hosted platform (D-52, D-55,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
-the cutover (H8). This draft is finalized in H1, where `packages/protocol`
-implements it with tests.
+the cutover (H8). The types, parsers, and validators of this contract are
+implemented in `packages/protocol` (H1, Vitest unit tests); no Worker, room, or
+client uses them yet (H2–H6).
 
 ## Transport and Endpoints
 
 - WebSocket over TLS (`wss://`) to the Cloudflare Worker. JSON text frames,
-  UTF-8. Maximum frame size: 4 KB (custom payloads: 1 KB).
+  UTF-8. Maximum frame size: 4096 bytes, counted in UTF-8 bytes; a larger frame
+  is rejected with `payload_too_large`. Custom payloads: 1024 bytes (see below).
 - `POST /api/rooms` with `{"gameId": "<id>"}` → `{"code": "K7M2Q", "hostToken":
   "<random>"}`. Rate-limited per client.
 - Host socket: `/ws/host/<code>`. Controller socket: `/ws/play/<code>`.
@@ -28,8 +30,12 @@ Unchanged from version 1, with `v: 2`:
 {"v": 2, "type": "input", "seq": 42, "data": {}}
 ```
 
-Unknown fields are ignored; unknown types are dropped. A different `v` is
-rejected with `protocol_mismatch`.
+- `v` must be exactly `2`; anything else (missing, `1`, `2.5`, `"2"`) is
+  rejected with the fatal `protocol_mismatch`.
+- `type` is a non-empty string. `data` is an object and defaults to `{}`.
+  `seq`, when present, is a non-negative integer.
+- Unknown envelope and data fields are ignored. Unknown types are dropped
+  without an error frame.
 
 ## Host → Room
 
@@ -37,10 +43,13 @@ rejected with `protocol_mismatch`.
 |------|------|-------|
 | `resume` | `{hostToken}` | First message on every host socket; also after a reload |
 | `select_game` | `{gameId}` | Only between rounds; controllers receive `game_changed` |
-| `host_command` | `{command, slot?}` | `start`, `pause`, `resume`, `reset`, `end`, `kick` |
+| `host_command` | `{command, slot?}` | `start`, `pause`, `resume`, `reset`, `end`, `kick`; `slot` is required for `kick` and ignored otherwise |
 | `phase` | `{phase, timeLeftMs?, roundId}` | Game-reported phase, forwarded to controllers |
 | `to_player` | `{slot, payload}` | Game feedback for one player (task, score, state) |
 | `broadcast` | `{payload}` | Game feedback for all players |
+
+An unknown `host_command` command is answered with `host_denied` code
+`not_authorized`, as in version 1.
 
 ## Room → Host
 
@@ -50,16 +59,20 @@ rejected with `protocol_mismatch`.
 | `player_joined` / `player_left` | `{slot, label, color}` / `{slot, reason}` |
 | `input` | `{slot, seq, axes: {id: number}, buttons: {id: boolean}}` |
 | `custom` | `{slot, payload}` |
-| `host_command` | Accepted command echo, as in version 1 |
-| `host_denied` | `{command, slot?, code, message}` |
+| `host_command` | `{command, slot?, roundId?}` — accepted command echo, as in version 1 |
+| `host_denied` | `{command, slot?, code, message}`; `code` is `no_players`, `invalid_phase`, or `not_authorized` |
+
+In room-to-host `input`, `seq` is the controller's envelope sequence, carried in
+`data` because one host socket receives input from every slot (as version 1
+`input` to the game).
 
 ## Controller → Room
 
 | Type | Data | Notes |
 |------|------|-------|
 | `join` | `{playerToken, appVersion}` | First message; random token from `localStorage` |
-| `input` | `{seq, axes, buttons}` | Sent on change, at most 30 Hz, plus a 4 Hz keepalive while `playing` |
-| `custom` | `{payload}` | Custom controllers only; ≤1 KB |
+| `input` | `{axes, buttons}` with the envelope `seq` | Sent on change, at most 30 Hz, plus a 4 Hz keepalive while `playing`; the envelope `seq` is required |
+| `custom` | `{payload}` | Custom controllers only; ≤1024 bytes |
 | `leave` | `{}` | Clean leave; slot stays reserved |
 
 ## Room → Controller
@@ -72,15 +85,75 @@ rejected with `protocol_mismatch`.
 | `feedback` | `{payload}` (from `to_player` or `broadcast`) |
 | `error` | `{code, message}` |
 
+## Field Rules
+
+| Field | Rule |
+|-------|------|
+| `hostToken`, `playerToken` | 16–128 characters from `A–Z a–z 0–9 _ -`; anything else is `auth_failed` |
+| `gameId`, manifest `id` | Lowercase kebab-case, starting with a letter, 2–48 characters |
+| `version` | `MAJOR.MINOR.PATCH`, digits only |
+| `slot` | Integer `1`–`8` (the room enforces the game's `maxPlayers`) |
+| `phase` | `attract`, `ready`, `countdown`, `playing`, `paused`, `results`, `ended` (version 1 phases) |
+| `roundId`, `timeLeftMs`, `seq` | Non-negative integers |
+| `label`, `color` | Non-empty strings, at most 16 and 32 characters |
+| `reason` | Non-empty string, at most 32 characters |
+| `appVersion` | Non-empty string, at most 32 characters |
+| `message` | Non-empty string, at most 256 characters |
+| `payload` | JSON object |
+| `code` | One of the error codes below (`error`) or the `host_denied` codes |
+
 ## Validation
 
-- `axes` keys and `buttons` keys must be declared in the game's controller
-  schema. Axis values are finite numbers in `[-1, 1]`; button values are
-  booleans. Unknown keys or wrong types reject the message.
+- `axes` and `buttons` are objects (missing means empty). Axis values are
+  finite numbers in `[-1, 1]`; button values are booleans. Out-of-range values
+  are rejected, not clamped.
+- Every `axes` key and `buttons` key must be declared in the game's input
+  schema (see Manifest). Unknown keys or wrong types reject the message with
+  `invalid_input`.
+- A custom payload whose JSON serialization exceeds 1024 UTF-8 bytes is
+  rejected with `payload_too_large`.
 - Sequence, rate (60 messages per second per slot), the abuse counters, and
   phase gating follow version 1.
 - Room-to-host input forwards only validated values. Tokens are never forwarded
   to the host or other controllers.
+
+## Manifest
+
+`games/<id>/manifest.json` (D-51):
+
+| Field | Rule |
+|-------|------|
+| `id`, `version` | As in Field Rules |
+| `name` | 1–64 characters |
+| `minPlayers`, `maxPlayers` | Integers with `1 ≤ minPlayers ≤ maxPlayers ≤ 8` |
+| `controller` | `{kind: "layout", layout}` or `{kind: "custom", entry, inputSchema}` |
+
+Layout controller:
+
+- `orientation`: `landscape` or `portrait`.
+- `controls`: 1–16 entries `{id, type, zone}` with unique `id`s. A control `id`
+  is lowercase, starts with a letter, has no dot, and is at most 32 characters.
+- `type`: `button`, `axis-x`, `joystick`, `dpad`, or `slider`.
+  `zone`: `left`, `center`, or `right`.
+
+The input schema of a layout is derived from its controls:
+
+| Control type | Input keys |
+|--------------|------------|
+| `button` | button `<id>` |
+| `axis-x`, `slider` | axis `<id>` |
+| `joystick` | axes `<id>.x`, `<id>.y` |
+| `dpad` | buttons `<id>.up`, `<id>.down`, `<id>.left`, `<id>.right` |
+
+Custom controller:
+
+- `entry`: a relative `.ts` or `.js` path inside the game folder, with no `..`
+  segment.
+- `inputSchema`: `{axes: [key], buttons: [key]}` with 1–16 unique keys in
+  total. A key is a control-style id with an optional `.suffix`
+  (`stick.x`).
+
+Unknown manifest fields are ignored.
 
 ## Room Lifecycle
 
@@ -96,5 +169,11 @@ rejected with `protocol_mismatch`.
 
 ## Error Codes
 
-Version 1 codes plus: `room_not_found`, `room_full` (replaces `session_full`),
-`host_gone`, `game_not_found`, `payload_too_large`.
+`auth_failed`, `token_in_use`, `invalid_input`, `rate_limited`,
+`protocol_mismatch`, `game_unavailable`, `kicked`, `internal_error` (version 1
+without `session_full`), plus `room_not_found`, `room_full` (replaces
+`session_full`), `host_gone`, `game_not_found`, `payload_too_large`.
+
+Fatal (the client stops reconnecting): `auth_failed`, `kicked`,
+`protocol_mismatch`, `room_not_found`, `host_gone`. `token_in_use` and
+`room_full` are retried with backoff, as in version 1.
