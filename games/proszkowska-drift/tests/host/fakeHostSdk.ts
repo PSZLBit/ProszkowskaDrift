@@ -2,7 +2,7 @@ import type { GameManifest, JsonObject, Phase, PhaseUpdate, SlotInfo } from '@pd
 import type { HostSdk, HostSdkEvents } from '@pd/sdk';
 import manifest from '../../manifest.json';
 
-type Listeners = { [K in keyof HostSdkEvents]?: Set<(value: HostSdkEvents[K]) => void> };
+type Listener = (value: never) => void;
 
 /** A HostSdk that records what the game sends and lets a test emit room events. */
 export function fakeHostSdk(options: { slots?: SlotInfo[]; phase?: Phase } = {}) {
@@ -10,7 +10,7 @@ export function fakeHostSdk(options: { slots?: SlotInfo[]; phase?: Phase } = {})
   const phases: PhaseUpdate[] = [];
   const toPlayer: Array<{ slot: number; payload: JsonObject }> = [];
   const broadcasts: JsonObject[] = [];
-  const listeners: Listeners = {};
+  const listeners = new Map<keyof HostSdkEvents, Set<Listener>>();
   let phase: Phase = options.phase ?? 'attract';
 
   const sdk: HostSdk = {
@@ -25,15 +25,22 @@ export function fakeHostSdk(options: { slots?: SlotInfo[]; phase?: Phase } = {})
     toPlayer: (slot, payload) => toPlayer.push({ slot, payload }),
     broadcast: (payload) => broadcasts.push(payload),
     on(event, listener) {
-      const set = (listeners[event] ??= new Set()) as Set<typeof listener>;
-      set.add(listener);
-      return () => set.delete(listener);
+      let set = listeners.get(event);
+      if (!set) {
+        set = new Set();
+        listeners.set(event, set);
+      }
+      const entry = listener as Listener;
+      set.add(entry);
+      return () => {
+        set.delete(entry);
+      };
     },
   };
 
   function emit<K extends keyof HostSdkEvents>(event: K, value: HostSdkEvents[K]): void {
-    for (const listener of (listeners[event] ?? []) as Set<(value: HostSdkEvents[K]) => void>) {
-      listener(value);
+    for (const listener of listeners.get(event) ?? []) {
+      (listener as (value: HostSdkEvents[K]) => void)(value);
     }
   }
 
@@ -51,7 +58,7 @@ export function fakeHostSdk(options: { slots?: SlotInfo[]; phase?: Phase } = {})
     emit('player_left', { slot, reason: 'disconnected' });
   }
 
-  const listenerCount = () => Object.values(listeners).reduce((sum, set) => sum + (set?.size ?? 0), 0);
+  const listenerCount = () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0);
 
   return { sdk, phases, toPlayer, broadcasts, emit, join, leave, listenerCount };
 }
