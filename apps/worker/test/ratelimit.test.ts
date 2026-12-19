@@ -25,7 +25,8 @@ describe('per-IP limit on sign-in and session routes', () => {
     for (let i = 0; i < 61; i++) {
       await fromIp('203.0.113.3', '/api/me');
     }
-    expect((await fromIp('203.0.113.3', '/')).status).toBe(200);
+    // The host page at / is a static asset; it exists only after `npm run build`.
+    expect((await fromIp('203.0.113.3', '/')).status).not.toBe(429);
     expect((await fromIp('203.0.113.3', '/ws/play/AAAAA')).status).toBe(426);
   });
 });

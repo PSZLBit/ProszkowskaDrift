@@ -19,16 +19,21 @@ const MAX_CODE_ATTEMPTS = 5;
 const LOCATION_HINT = 'eeur';
 
 /**
- * The controller build lives in Static Assets under `/play/` (D-60); every
- * `/j/<code>` gets its `index.html`. The HTML is revalidated on every visit so
- * a new deploy reaches phones at once; the hashed assets stay immutable.
+ * The front ends live in Static Assets: the controller under `/play/` (D-60),
+ * served for every `/j/<code>`, and the host page under `/host/` (D-61),
+ * served for `/`. Their HTML is revalidated on every visit so a new deploy
+ * reaches browsers at once; the hashed assets stay immutable.
  */
 export function controllerPageUrl(requestUrl: string): string {
   return new URL('/play/', requestUrl).href;
 }
 
-async function controllerPage(request: Request, env: Env): Promise<Response> {
-  const asset = await env.ASSETS.fetch(new Request(controllerPageUrl(request.url), { method: request.method }));
+export function hostPageUrl(requestUrl: string): string {
+  return new URL('/host/', requestUrl).href;
+}
+
+async function shellPage(request: Request, env: Env, pageUrl: string): Promise<Response> {
+  const asset = await env.ASSETS.fetch(new Request(pageUrl, { method: request.method }));
   const response = new Response(asset.body, asset);
   response.headers.set('Cache-Control', 'no-cache');
   return response;
@@ -135,8 +140,11 @@ export default {
     if (url.pathname === '/api/rooms') {
       return request.method === 'POST' ? createRoom(request, env) : error('method_not_allowed', 405);
     }
+    if (url.pathname === '/') {
+      return get ? shellPage(request, env, hostPageUrl(request.url)) : error('method_not_allowed', 405);
+    }
     if (JOIN_PATH.test(url.pathname)) {
-      return get ? controllerPage(request, env) : error('method_not_allowed', 405);
+      return get ? shellPage(request, env, controllerPageUrl(request.url)) : error('method_not_allowed', 405);
     }
     const socket = SOCKET_PATH.exec(url.pathname);
     if (socket) {
