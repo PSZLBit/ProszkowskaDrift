@@ -47,6 +47,18 @@ describe('TaskManager lifecycle (D-38)', () => {
     expect(manager.getTask(1)?.collisions).toBe(2);
   });
 
+  it('ignores collisions while the round is not running', () => {
+    const manager = new TaskManager();
+    manager.startRound([1], 1, 180_000, 0);
+    manager.registerCollision(1);
+    expect(manager.getTask(1)?.collisions).toBe(0);
+    manager.setRunning(true, 0);
+    manager.registerCollision(1);
+    manager.setRunning(false, 1_000);
+    manager.registerCollision(1);
+    expect(manager.getTask(1)?.collisions).toBe(1);
+  });
+
   it('leaving the spot or speeding up prevents completion', () => {
     const manager = new TaskManager();
     manager.startRound([1], 3, 180_000, 0);
@@ -118,6 +130,7 @@ describe('TaskManager lifecycle (D-38)', () => {
   it('emits live collision counts', () => {
     const manager = new TaskManager();
     manager.startRound([1], 1, 180_000, 0);
+    manager.setRunning(true, 0);
     const events: [number, number][] = [];
     manager.onCollisionsChanged = (slot, count) => events.push([slot, count]);
     manager.registerCollision(1);

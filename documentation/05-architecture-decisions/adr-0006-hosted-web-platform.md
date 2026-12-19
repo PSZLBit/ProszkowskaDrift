@@ -5,7 +5,7 @@ Last updated: 2026-12-15
 Date: 2026-12-15
 Owner: Brzana
 
-This ADR records decisions D-47 to D-50 (2026-12-15). It changes the runtime
+This ADR records decisions D-49 to D-52 (2026-12-15). It changes the runtime
 model from ADR-0001, ADR-0002, and ADR-0003. Until the cutover (phase H8 in
 [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md)) the
 implemented system is still the local one: the Go server, the Kotlin tablet
@@ -69,7 +69,7 @@ controller does not load on the old tablets.
    `*.workers.dev` domain included, no server to administer, rooms isolated by
    design, local development with `wrangler dev`. *Cons:* the backend must be
    TypeScript (Workers do not run Go), so the Go server is ported; the free
-   plan has a daily request quota (see D-48).
+   plan has a daily request quota (see D-50).
 2. **Free VM (for example Oracle Cloud Always Free) with the Go server.**
    *Pros:* keeps the Go code. *Cons:* a payment card at sign-up, OS updates,
    TLS, restarts, and monitoring are the team's job.
@@ -103,13 +103,13 @@ without internet are not supported unless a new decision adds a local mode.
 
 ## Decision
 
-- **D-47 — Hosted web platform.** The product becomes a hosted multi-game party
+- **D-49 — Hosted web platform.** The product becomes a hosted multi-game party
   platform. The gamemaster's browser page is the game screen and the room owner.
   Players join with their phones by QR code. The Android 4.4 tablets and
   `controller-android/` are retired at cutover. The game simulates and scores in
   the host page; the backend owns rooms, tokens, slots, phases, kick, and input
   validation. Hosted-only; no offline or LAN mode.
-- **D-48 — Cloudflare Workers + Durable Objects on the free plan.** The backend
+- **D-50 — Cloudflare Workers + Durable Objects on the free plan.** The backend
   is a TypeScript Worker with one `Room` Durable Object per room, using the
   WebSocket Hibernation API, alarms for timers, and Durable Object storage for
   the small room state that must survive hibernation. The Worker serves all
@@ -117,13 +117,13 @@ without internet are not supported unless a new decision adds a local mode.
   GitHub Actions to a `*.workers.dev` domain. The Go server in `server/` is
   ported to TypeScript and removed at cutover. Workers Paid ($5/month) is the
   fallback if the free quota is not enough; it needs no code change.
-- **D-49 — Game modules and controller manifests.** Each game is a package
+- **D-51 — Game modules and controller manifests.** Each game is a package
   under `games/<id>/` with a `manifest.json` (id, version, name, player range,
   controller definition), a screen module (`GameModule`), and an optional
   controller module (`ControllerModule`). The controller definition is either a
   declarative `layout` or a `custom` module with an input schema. Game and
   controller code comes only from this repository; no third-party uploads.
-- **D-50 — Protocol version 2.** WebSocket + JSON with the same envelope and
+- **D-52 — Protocol version 2.** WebSocket + JSON with the same envelope and
   `v: 2`. Rooms, host resume, generic schema-based input (`axes`, `buttons`),
   send-on-change input with a keepalive, and pass-through game messages. The
   draft is [`protocol-v2.md`](../06-development/protocol-v2.md). Protocol

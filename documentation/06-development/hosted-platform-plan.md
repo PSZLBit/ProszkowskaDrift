@@ -4,7 +4,7 @@ Status: Decided
 Last updated: 2026-12-15
 
 This plan executes [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)
-(D-47 to D-50, Decided 2026-12-15). Until the cutover (H8), the implemented
+(D-49 to D-52, Decided 2026-12-15). Until the cutover (H8), the implemented
 system is the local one described in [`architecture.md`](architecture.md) and
 [`protocol.md`](protocol.md).
 
@@ -54,7 +54,7 @@ system is the local one described in [`architecture.md`](architecture.md) and
 | QR code | `qrcode-generator`, rendered in the host page |
 | Tests | Vitest; `@cloudflare/vitest-pool-workers` for the Durable Object; Playwright with one host and several mobile contexts on `wrangler dev` |
 | Deploy | GitHub Actions running `wrangler deploy` with the `CLOUDFLARE_API_TOKEN` secret; `*.workers.dev` domain |
-| Transport | WebSocket + JSON, protocol version 2 (D-50), behind a `Transport` interface in the SDK so a WebRTC data channel can be added later if latency requires it (new decision needed) |
+| Transport | WebSocket + JSON, protocol version 2 (D-52), behind a `Transport` interface in the SDK so a WebRTC data channel can be added later if latency requires it (new decision needed) |
 
 Versions are pinned in `tooling-plan.md` when each package is added (H1–H7).
 
@@ -99,7 +99,7 @@ Root `package.json` with npm workspaces. Vite builds every front end into one
 output folder that the Worker serves as Static Assets, with hashed, immutable
 file names. Each game's screen and controller module are separate chunks.
 
-## Game and Controller Model (D-49)
+## Game and Controller Model (D-51)
 
 `games/<id>/manifest.json`:
 
@@ -163,7 +163,7 @@ Each phase is its own issue and pull request.
 
 | Phase | Content | Exit |
 |-------|---------|------|
-| H0 | ADR-0006, decision log D-47–D-50, this plan, protocol v2 draft, AGENTS.md, router, glossary | Docs merged; `mkdocs build --strict` passes |
+| H0 | ADR-0006, decision log D-49–D-52, this plan, protocol v2 draft, AGENTS.md, router, glossary | Docs merged; `mkdocs build --strict` passes |
 | H1 | Root npm workspaces, shared tsconfig, `packages/protocol` (v2 types, validators, manifest schema), test-first | Type check and unit tests pass in CI |
 | H2 | `packages/room-core`: port of session and validation logic, test-first | Ported Go test cases pass |
 | H3 | `apps/worker`: Worker, Room Durable Object, hibernation, alarms, room creation and rate limits, Static Assets | `@cloudflare/vitest-pool-workers` tests pass |

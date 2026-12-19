@@ -13,7 +13,7 @@ Monorepo layout (D-07): `server/` (Go), `game/` (TypeScript + Phaser 3 per
 D-43; Godot 4 until the D-43 cutover), `controller-android/` (minimal Kotlin,
 API 19), `documentation/`.
 
-Planned platform (D-47 to D-50, ADR-0006, Decided 2026-12-15): the project
+Planned platform (D-49 to D-52, ADR-0006, Decided 2026-12-15): the project
 becomes a hosted multi-game web platform. A gamemaster's browser page is the
 game screen and shows a QR code; players join with their own phones and get a
 controller chosen for the game. The backend is a TypeScript Cloudflare Worker
@@ -54,15 +54,15 @@ is the implemented one. Work follows
 - D-44: the Phaser spike is waived; MVP implementation of the Phaser client
   starts directly, gated by the P7 parity gate before cutover and by the
   target-laptop checks (D-23).
-- D-47: hosted multi-game platform; host page in the gamemaster's browser is
+- D-49: hosted multi-game platform; host page in the gamemaster's browser is
   the screen and room owner; phones join by QR code; hosted-only; tablets and
   `controller-android/` retired at cutover.
-- D-48: backend on Cloudflare Workers + Durable Objects (free plan), in
+- D-50: backend on Cloudflare Workers + Durable Objects (free plan), in
   TypeScript; one Durable Object per room; Worker serves bundles as Static
   Assets; Go server ported and removed at cutover.
-- D-49: games are packages `games/<id>/` with a manifest, a screen module, and a
+- D-51: games are packages `games/<id>/` with a manifest, a screen module, and a
   declarative controller layout or a custom controller module loaded on demand.
-- D-50: protocol version 2 (draft in `06-development/protocol-v2.md`); version 1
+- D-52: protocol version 2 (draft in `06-development/protocol-v2.md`); version 1
   stays implemented until cutover.
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on the real tablets. Do not hard-code a scheme as final.
@@ -171,10 +171,10 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
 - Do not introduce a new server language, game engine, transport, database,
   hosting platform, or major library. The MVP stack is fixed by D-22 and
   ADR-0001; the hosted platform stack (Cloudflare Workers + Durable Objects,
-  TypeScript, Preact, `qrcode-generator`) is fixed by D-47/D-48 and ADR-0006.
+  TypeScript, Preact, `qrcode-generator`) is fixed by D-49/D-50 and ADR-0006.
   Any other change requires a new dated decision/ADR.
 - Do not introduce Rust, Next.js runtime code, a database, or a cloud service
-  other than Cloudflare Workers + Durable Objects (D-48). Keep the stack to Go,
+  other than Cloudflare Workers + Durable Objects (D-50). Keep the stack to Go,
   TypeScript, and Kotlin until the hosted-platform cutover (H8), and to
   TypeScript after it. GDScript is only the legacy client until the D-43
   cutover.

@@ -13,7 +13,7 @@ original seven-week plan does not fit, so the Minimum Festival Demo (MFD) is the
 committed scope and the full MVP is a stretch goal. Cut scope by moving items to
 Post-MVP, not by extending the MVP or the festival date.
 
-> **Planned change (D-47, Decided 2026-12-15):** the next delivery is the hosted web platform, phases H0–H8: protocol and room logic first, then the Worker, the controller shell, the host page, the Proszkowska Drift port, deployment and measurements, and the cutover. H0 (decision and docs) is this change. See
+> **Planned change (D-49, Decided 2026-12-15):** the next delivery is the hosted web platform, phases H0–H8: protocol and room logic first, then the Worker, the controller shell, the host page, the Proszkowska Drift port, deployment and measurements, and the cutover. H0 (decision and docs) is this change. See
 > [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md) and
 > [`hosted-platform-plan.md`](hosted-platform-plan.md). This
 > document describes the implemented local system until the cutover (H8).

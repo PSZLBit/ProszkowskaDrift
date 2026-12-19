@@ -16,7 +16,7 @@ The game is built for a student team and a science-club festival stand. It must
 be easy to understand in seconds, playable in short rounds, readable to
 spectators, and independent of internet access or accounts.
 
-> **Planned change (D-47, Decided 2026-12-15):** the vision moves to a hosted
+> **Planned change (D-49, Decided 2026-12-15):** the vision moves to a hosted
 > multi-game party platform. A gamemaster opens a web page that is the game
 > screen and shows a QR code; players join with their own phones and get a
 > controller made for the chosen game. Proszkowska Drift is the first game. The

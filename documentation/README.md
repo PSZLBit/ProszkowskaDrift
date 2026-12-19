@@ -73,7 +73,7 @@ Superseded decisions stay in the log. Do not delete history.
 - Stack: Go server + Godot 4 game + minimal Kotlin controller (D-22). Game-client
   change to Phaser 3 + TypeScript: D-43 (Decided 2026-12-09), [ADR-0005](05-architecture-decisions/adr-0005-phaser-game-client.md); plan in
   [`phaser-migration-plan.md`](06-development/phaser-migration-plan.md).
-- Planned platform (D-47 to D-50, Decided 2026-12-15): hosted web platform on
+- Planned platform (D-49 to D-52, Decided 2026-12-15): hosted web platform on
   Cloudflare Workers + Durable Objects, host page in the gamemaster's browser,
   phone controllers chosen per game, protocol version 2;
   [ADR-0006](05-architecture-decisions/adr-0006-hosted-web-platform.md), plan in
