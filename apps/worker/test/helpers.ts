@@ -116,3 +116,13 @@ export async function openClient(path: string, cookie?: string): Promise<Client>
   }
   return new Client(response.webSocket);
 }
+
+/** Seeds an invitation; returns the raw token for the link. */
+export async function seedInvitation(options: { expiresAt?: number; redeemedAt?: number } = {}): Promise<string> {
+  const token = `invite-${crypto.randomUUID()}`;
+  const now = Date.now();
+  await env.DB.prepare('INSERT INTO invitations (token_hash, created_at, expires_at, redeemed_at) VALUES (?1, ?2, ?3, ?4)')
+    .bind(await sha256Hex(token), now, options.expiresAt ?? now + 7 * 86_400_000, options.redeemedAt ?? null)
+    .run();
+  return token;
+}
