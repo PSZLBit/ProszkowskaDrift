@@ -1,12 +1,13 @@
 /**
- * Round orchestration for the MFD (P6). Port of the round part of
+ * Round orchestration for the MFD (P6, H6). Port of the round part of
  * `game/scripts/server_input.gd`: start, pause, resume, reset, end, kick, early
- * finish, expiry, the F12 serverless debug round, and the live scoreboard rows.
+ * finish, expiry, the F12 debug round, and the live scoreboard rows.
  *
- * The server is the authority for phase and slots (ADR-0004: roundId comes from
- * the server). This controller follows the host commands it receives and sends
- * the task results back. It owns the clock, the score model, and the task
- * manager, and it does not touch the network directly: `send` is injected.
+ * The room is the authority for phase and slots (ADR-0004: roundId comes from
+ * the room). This controller follows the round commands it receives and
+ * reports phases and results through the injected `send`, which the hosted
+ * screen module turns into `HostSdk` calls (D-63). It owns the clock, the score
+ * model, and the task manager, and it does not touch the network directly.
  */
 import { RoundClock, DEFAULT_ROUND_LENGTH_MS } from './roundClock';
 import { ScoreModel } from '../scoring/scoreModel';
@@ -24,10 +25,10 @@ export interface BoardRow {
 }
 
 export interface RoundControllerOptions {
-  /** Sends one message to the server. Returns false when it cannot be sent. */
+  /** Reports `phase`, `task_result`, or `round_result`. Returns false when it cannot be sent. */
   send: (type: string, data: Record<string, unknown>) => boolean;
-  /** True while a server connection is open; the debug round is refused then. */
-  isConnected: () => boolean;
+  /** True while a player is connected; the debug round is refused then. */
+  debugBlocked: () => boolean;
 }
 
 /**
@@ -35,28 +36,6 @@ export interface RoundControllerOptions {
  * slot that left mid-round and keeps its task (D-24), `empty` otherwise.
  */
 export type CarPresence = 'driving' | 'reserved' | 'empty';
-
-export type HostKeyCommand = 'start' | 'pause' | 'resume' | 'reset';
-
-/**
- * Maps a host key to a host command for the phase, as the Godot client does:
- * Enter starts or resumes, P pauses or resumes, R resets. Null means no command.
- */
-export function hostKeyCommand(phase: RoundPhase, key: 'Enter' | 'p' | 'r'): HostKeyCommand | null {
-  switch (key) {
-    case 'Enter':
-      if (phase === 'paused') return 'resume';
-      if (phase === 'attract' || phase === 'ready' || phase === 'results') return 'start';
-      return null;
-    case 'p':
-      if (phase === 'paused') return 'resume';
-      if (phase === 'playing') return 'pause';
-      return null;
-    case 'r':
-      if (phase === 'playing' || phase === 'paused' || phase === 'results') return 'reset';
-      return null;
-  }
-}
 
 export class RoundController {
   readonly clock = new RoundClock(DEFAULT_ROUND_LENGTH_MS);
@@ -67,6 +46,8 @@ export class RoundController {
   roundId = 0;
   /** Set by the scene to show short notices such as "P1 parked!". */
   onNotice: ((text: string) => void) | null = null;
+  /** Called for each collision counted against a slot (player feedback, D-63). */
+  onCollision: ((slot: number) => void) | null = null;
 
   private readonly active = new Set<number>();
   private roundDurationMs = DEFAULT_ROUND_LENGTH_MS;
@@ -81,7 +62,7 @@ export class RoundController {
     this.clock.onFinished = () => this.endRound();
   }
 
-  /** Round length from the server config. Applies to the next round. */
+  /** Round length (the host's `roundSeconds` option, D-63). Applies to the next round. */
   configure(durationMs: number): void {
     this.roundDurationMs = Math.max(1, Math.trunc(durationMs));
     this.clock.configure(this.roundDurationMs);
@@ -99,25 +80,6 @@ export class RoundController {
   }
 
   /**
-   * The server connection dropped. The server returns the session to attract and
-   * keeps the slots reserved (server.go onGameDisconnected, session.ResetForGame),
-   * and the Godot client resets its clock, scores, and lobby the same way
-   * (server_input.gd _reset_connection_state). A round that is still running
-   * would otherwise expire and send stale results. An ended session stays ended;
-   * only its round state is dropped.
-   */
-  connectionLost(): void {
-    if (this.phase !== 'ended') {
-      this.phase = 'attract';
-      this.roundId = 0;
-    }
-    this.clearRound();
-    this.active.clear();
-    this.clock.reset();
-    this.scores.resetRound();
-  }
-
-  /**
    * Feeds one car step to the round. Each flag counts as its own collision, as in
    * Godot (task_manager.gd connects collision_started and bump_hit to the same
    * register_collision), so a frame with both counts twice.
@@ -127,7 +89,7 @@ export class RoundController {
     if (step.bumpHit) this.handleCollision(slot);
   }
 
-  /** Applies a host command the server has accepted. */
+  /** Applies a round command the room has accepted. */
   hostCommand(command: string, slot: number, roundId: number): void {
     switch (command) {
       case 'start':
@@ -171,6 +133,7 @@ export class RoundController {
   /** A car touched the environment. Counted against its unfinished task. */
   handleCollision(slot: number): void {
     this.tasks.registerCollision(slot);
+    this.onCollision?.(slot);
   }
 
   /**
@@ -183,12 +146,12 @@ export class RoundController {
   }
 
   /**
-   * Toggles the serverless debug round (F12): slot 1 driven by the arrow keys.
-   * Refused while connected, so it cannot disturb a real server round. Returns
+   * Toggles the debug round (F12): slot 1 driven by the arrow keys. Refused
+   * while a player is connected, so it cannot disturb a real round. Returns
    * false when refused.
    */
   toggleDebugDrive(): boolean {
-    if (this.options.isConnected()) {
+    if (this.options.debugBlocked()) {
       return false;
     }
     if (this.debugDrive) {
@@ -209,13 +172,20 @@ export class RoundController {
    * a tester does not need F12 twice. Returns false outside the debug results.
    */
   restartDebugRound(): boolean {
-    if (!this.debugDrive || this.phase !== 'results' || this.options.isConnected()) {
+    if (!this.debugDrive || this.phase !== 'results' || this.options.debugBlocked()) {
       return false;
     }
     this.debugRoundId += 1;
     this.roundId = this.debugRoundId;
     this.startRound();
     return true;
+  }
+
+  /** Ends the debug round even when it is blocked now, e.g. because a player joined. */
+  stopDebugDrive(): void {
+    if (!this.debugDrive) return;
+    this.debugDrive = false;
+    this.stopDebugRound();
   }
 
   isDebugDrive(): boolean {
@@ -252,10 +222,9 @@ export class RoundController {
       case 'results':
         return 'Round over';
       case 'ended':
-        // The server rejects every reconnect after a session end.
-        return 'Session ended. Restart the server';
+        return 'Room ended';
       default:
-        return 'Press Enter to start';
+        return 'Waiting for the host to start';
     }
   }
 
