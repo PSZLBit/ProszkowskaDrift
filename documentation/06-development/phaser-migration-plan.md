@@ -202,7 +202,7 @@ as of 2026-12-09.
 | `scripts/parking_lot_tileset_builder.gd` | 97 | build step in `tools/` (Node) | Only if placeholders are still used. |
 | `scripts/parking_detector.gd` | 81 | `src/parking/parkingDetector.ts` | D-42 margins. |
 | `scripts/slot_input_store.gd` | 75 | `src/input/slotInputStore.ts` | 500 ms timeout, sequence filter. |
-| `scripts/parking_lot_art.gd` | 67 | `src/render/artSheets.ts`, `src/render/artUrls.ts` | Build-time selection per sheet: the local purchased sheet when present, else the committed placeholder (D-35, D-48). |
+| `scripts/parking_lot_art.gd` | 67 | `src/render/artSheets.ts`, `src/render/artUrls.ts` | Build-time selection per sheet: the local purchased sheet when present, else the committed placeholder (D-39, D-48). |
 | `scripts/target_spot.gd` | 53 | `src/map/targetSpot.ts` | Beacon highlight. |
 | `scripts/task_assignment.gd` | 45 | `src/tasks/taskAssignment.ts` | |
 | `scenes/*.tscn` (315 lines) | — | `src/scenes/*.ts` | Scenes become code; no editor step. |

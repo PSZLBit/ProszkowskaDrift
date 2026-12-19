@@ -1,5 +1,5 @@
 /**
- * Build-time lookup of the parking-lot sheets (D-34, D-35). `import.meta.glob`
+ * Build-time lookup of the parking-lot sheets (D-34, D-39). `import.meta.glob`
  * matches nothing when the purchased folder is absent, so the build never fails
  * on a fresh clone or in CI; the placeholders are used instead. A local build
  * with the purchased folder copies those sheets into `dist/`: do not publish or
