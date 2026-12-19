@@ -806,11 +806,12 @@ export class Room {
       gameId: this.state.game.id,
       phase: this.state.phase,
       roundId: this.state.roundId,
-      slots: this.state.slots.map(({ slot, label, color, connId }) => ({
+      slots: this.state.slots.map(({ slot, label, color, connId, tokenHash }) => ({
         slot,
         label,
         color,
         connected: connId !== undefined,
+        reserved: tokenHash !== undefined,
       })),
     };
   }

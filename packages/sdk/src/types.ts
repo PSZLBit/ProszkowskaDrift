@@ -1,4 +1,5 @@
-import type { InputValues, JsonObject, Phase } from '@pd/protocol';
+import type { GameManifest, InputValues, JsonObject, Phase, PhaseUpdate, SlotInfo } from '@pd/protocol';
+import type { RoomToHostMessage } from './hostConnection';
 
 /** What the controller shell gives a custom controller module (D-51, D-60). */
 export type ControllerSdk = {
@@ -22,8 +23,37 @@ export type ControllerModule = {
   unmount(): void;
 };
 
-/** A game's screen module for the host page; defined in H5. */
+/** Room events a game screen can listen to (protocol v2, Room → Host). */
+export type HostSdkEvents = {
+  input: RoomToHostMessage<'input'>;
+  custom: RoomToHostMessage<'custom'>;
+  player_joined: RoomToHostMessage<'player_joined'>;
+  player_left: RoomToHostMessage<'player_left'>;
+  /** Accepted round commands (start, pause, resume, reset, kick, end) from the host shell. */
+  host_command: RoomToHostMessage<'host_command'>;
+};
+
+/**
+ * What the host page gives a game's screen module (D-51, D-61). The shell owns
+ * the room: sign-in, lobby, kick, and the round commands. The game owns the
+ * simulation and reports its phase back.
+ */
+export type HostSdk = {
+  readonly code: string;
+  readonly game: GameManifest;
+  /** The room's slots, with their connection state. */
+  players(): readonly SlotInfo[];
+  /** The game reports its phase; the room forwards it to controllers. */
+  reportPhase(update: PhaseUpdate): void;
+  /** Feedback for one player's controller. */
+  toPlayer(slot: number, payload: JsonObject): void;
+  /** Feedback for every controller. */
+  broadcast(payload: JsonObject): void;
+  on<K extends keyof HostSdkEvents>(event: K, listener: (value: HostSdkEvents[K]) => void): () => void;
+};
+
+/** A game's screen module: the default export of the manifest's `screen` entry (D-61). */
 export type GameModule = {
-  mount(element: HTMLElement, sdk: unknown): void;
+  mount(element: HTMLElement, sdk: HostSdk): void;
   unmount(): void;
 };
