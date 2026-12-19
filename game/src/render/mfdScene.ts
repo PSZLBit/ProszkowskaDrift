@@ -25,7 +25,7 @@ import {
   spotRect,
 } from '../map/mfdMap';
 import type { ServerConnection } from '../net/serverConnection';
-import { hostKeyCommand, type RoundController, type BoardRow, type RoundPhase } from '../round/roundController';
+import { hostKeyCommand, type CarPresence, type RoundController, type BoardRow, type RoundPhase } from '../round/roundController';
 import type { CarSample } from '../tasks/taskManager';
 import { formatBoardRow, formatRemaining } from '../ui/roundText';
 import { ART_FRAMES, SHEETS, carFrame, type ArtFrame } from './artSheets';
@@ -34,6 +34,9 @@ import { MAP_COLS, MAP_ROWS, MAP_OFFSET_Y, TILE } from './mfdLayout';
 
 export const SCREEN_WIDTH = 1920;
 export const SCREEN_HEIGHT = 1080;
+
+/** Car opacity by slot presence: absent cars stay visible but faded. */
+const PRESENCE_ALPHA: Record<CarPresence, number> = { driving: 1, reserved: 0.5, empty: 0.25 };
 
 /** How long a notice such as "P1 parked!" stays on the state line (hud.gd NOTICE_SEC). */
 const NOTICE_MS = 2000;
@@ -73,6 +76,7 @@ export interface MfdSceneOptions {
 interface CarEntry {
   car: Car;
   view: Phaser.GameObjects.Container;
+  presence: CarPresence;
   badge: Phaser.GameObjects.Text;
 }
 
@@ -138,10 +142,24 @@ export class MfdScene extends Phaser.Scene {
     this.options.connection?.tick(dt);
     this.respawnOnRoundChange();
 
+    const drivable = controller.drivable();
     const samples = new Map<number, CarSample>();
     for (const [slot, entry] of this.cars) {
-      const result = entry.car.step(dt, this.inputFor(slot), ENVIRONMENT_RECTS);
-      controller.handleCarStep(slot, result);
+      const presence = controller.carPresence(slot);
+      if (presence !== entry.presence) {
+        // A kicked or departed slot's car goes back to its spawn.
+        if (presence === 'empty') this.respawn(slot, entry);
+        entry.view.setAlpha(PRESENCE_ALPHA[presence]);
+        entry.badge.setAlpha(PRESENCE_ALPHA[presence]);
+        entry.presence = presence;
+      }
+      if (drivable && presence === 'driving') {
+        const result = entry.car.step(dt, this.inputFor(slot), ENVIRONMENT_RECTS);
+        controller.handleCarStep(slot, result);
+      } else {
+        // Paused, results, lobby, or a disconnected slot (D-24): the car holds still.
+        entry.car.stop();
+      }
       this.placeCar(entry);
       samples.set(slot, {
         position: entry.car.position,
@@ -153,19 +171,26 @@ export class MfdScene extends Phaser.Scene {
     this.renderHud();
   }
 
-  /** Cars return to their spawn points when a round starts or is reset (not on resume). */
+  /**
+   * Cars return to their spawn points when a round starts, is reset, ends the
+   * session, or is abandoned after a lost connection (not on resume).
+   */
   private respawnOnRoundChange(): void {
     const phase = this.options.controller.phase;
     const previous = this.lastPhase;
     this.lastPhase = phase;
     if (phase === previous) return;
     const starting = phase === 'playing' && previous !== 'paused';
-    if (!starting && phase !== 'ready' && phase !== 'ended') return;
+    if (!starting && phase !== 'ready' && phase !== 'ended' && phase !== 'attract') return;
     for (const [slot, entry] of this.cars) {
-      const spawn = SPAWNS[slot];
-      if (spawn === undefined) continue;
-      entry.car.reset(spawn.pos, (spawn.facingDeg * Math.PI) / 180);
+      this.respawn(slot, entry);
     }
+  }
+
+  private respawn(slot: number, entry: CarEntry): void {
+    const spawn = SPAWNS[slot];
+    if (spawn === undefined) return;
+    entry.car.reset(spawn.pos, (spawn.facingDeg * Math.PI) / 180);
   }
 
   private inputFor(slot: number): CarInput {
@@ -194,7 +219,12 @@ export class MfdScene extends Phaser.Scene {
       if (event?.repeat === true) return;
       const command = hostKeyCommand(this.options.controller.phase, key);
       const connection = this.options.connection;
-      // Host keys only reach the server; without a connection they do nothing (Godot parity).
+      // Without a server, Enter only restarts a finished debug round.
+      if (connection === null && command === 'start') {
+        this.options.controller.restartDebugRound();
+        return;
+      }
+      // Otherwise host keys only reach the server; without a connection they do nothing (Godot parity).
       if (command !== null && connection !== null && connection.isConnected()) {
         connection.sendHostRequest(command);
       }
@@ -431,7 +461,9 @@ export class MfdScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(10);
 
-      const entry = { car, view, badge };
+      view.setAlpha(PRESENCE_ALPHA.empty);
+      badge.setAlpha(PRESENCE_ALPHA.empty);
+      const entry: CarEntry = { car, view, badge, presence: 'empty' };
       this.placeCar(entry);
       this.cars.set(slot, entry);
     }
@@ -563,7 +595,7 @@ export class MfdScene extends Phaser.Scene {
     }
 
     if (connection === null) {
-      this.statusText?.setText(controller.isDebugDrive() ? 'Debug round: arrows drive P1 · F12 stops' : 'No server · F12 starts a debug round');
+      this.statusText?.setText(controller.isDebugDrive() ? 'Debug round: arrows drive P1 · Enter restarts after the results · F12 stops' : 'No server · F12 starts a debug round');
     } else {
       const link = connection.isConnected() ? 'connected' : 'disconnected';
       // The round phase, not the connection's: the connection's phase is not updated when the round ends locally.

@@ -122,7 +122,15 @@ export class TaskManager {
     this.connected.delete(slot);
   }
 
+  /**
+   * Counts one environment hit against the slot's unfinished task. Ignored while
+   * the round is not running (paused or over), so a car that is still moving
+   * after the results cannot change them.
+   */
   registerCollision(slot: number): void {
+    if (!this.running) {
+      return;
+    }
     const task = this.tasks.get(slot);
     if (task === undefined || task.state === 'completed') {
       return;

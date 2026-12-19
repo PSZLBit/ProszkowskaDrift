@@ -135,6 +135,14 @@ export class Car {
     this.lastBump = -1;
   }
 
+  /** Halts the car on its current pose, for example when the round pauses or ends. */
+  stop(): void {
+    this.speed = 0;
+    this.velocity = { x: 0, y: 0 };
+    this.steer = 0;
+    this.throttle = 0;
+  }
+
   /** Length of the velocity vector, px/s. */
   velocityLength(): number {
     return Math.hypot(this.velocity.x, this.velocity.y);

@@ -24,12 +24,17 @@ export interface BoardRow {
 }
 
 export interface RoundControllerOptions {
-  now: () => number;
   /** Sends one message to the server. Returns false when it cannot be sent. */
   send: (type: string, data: Record<string, unknown>) => boolean;
   /** True while a server connection is open; the debug round is refused then. */
   isConnected: () => boolean;
 }
+
+/**
+ * How a slot's car takes part: `driving` for a joined slot, `reserved` for a
+ * slot that left mid-round and keeps its task (D-24), `empty` otherwise.
+ */
+export type CarPresence = 'driving' | 'reserved' | 'empty';
 
 export type HostKeyCommand = 'start' | 'pause' | 'resume' | 'reset';
 
@@ -98,7 +103,8 @@ export class RoundController {
    * keeps the slots reserved (server.go onGameDisconnected, session.ResetForGame),
    * and the Godot client resets its clock, scores, and lobby the same way
    * (server_input.gd _reset_connection_state). A round that is still running
-   * would otherwise expire and send stale results. An ended session stays ended.
+   * would otherwise expire and send stale results. An ended session stays ended;
+   * only its round state is dropped.
    */
   connectionLost(): void {
     if (this.phase !== 'ended') {
@@ -132,12 +138,12 @@ export class RoundController {
         return;
       case 'pause':
         this.phase = 'paused';
-        this.tasks.setRunning(false, this.options.now());
+        this.tasks.setRunning(false, this.roundTimeMs());
         this.clock.pause();
         return;
       case 'resume':
         this.phase = 'playing';
-        this.tasks.setRunning(true, this.options.now());
+        this.tasks.setRunning(true, this.roundTimeMs());
         this.clock.resume();
         return;
       case 'reset':
@@ -173,7 +179,7 @@ export class RoundController {
    */
   update(deltaSec: number, cars: ReadonlyMap<number, CarSample>): void {
     this.clock.tick(deltaSec);
-    this.tasks.updateTasks(deltaSec, cars, this.options.now());
+    this.tasks.updateTasks(deltaSec, cars, this.roundTimeMs());
   }
 
   /**
@@ -198,6 +204,20 @@ export class RoundController {
     return true;
   }
 
+  /**
+   * Starts the next debug round from the results (Enter in the debug round), so
+   * a tester does not need F12 twice. Returns false outside the debug results.
+   */
+  restartDebugRound(): boolean {
+    if (!this.debugDrive || this.phase !== 'results' || this.options.isConnected()) {
+      return false;
+    }
+    this.debugRoundId += 1;
+    this.roundId = this.debugRoundId;
+    this.startRound();
+    return true;
+  }
+
   isDebugDrive(): boolean {
     return this.debugDrive;
   }
@@ -209,6 +229,12 @@ export class RoundController {
 
   remainingMs(): number {
     return this.clock.remainingMs;
+  }
+
+  carPresence(slot: number): CarPresence {
+    if (this.active.has(slot)) return 'driving';
+    if (this.tasks.getTask(slot) !== undefined || this.scores.hasPlayer(slot)) return 'reserved';
+    return 'empty';
   }
 
   /** Sorted slots currently joined. */
@@ -225,6 +251,9 @@ export class RoundController {
         return 'Paused';
       case 'results':
         return 'Round over';
+      case 'ended':
+        // The server rejects every reconnect after a session end.
+        return 'Session ended. Restart the server';
       default:
         return 'Press Enter to start';
     }
@@ -248,6 +277,9 @@ export class RoundController {
             if (joined) status = task.spotLabel;
           }
           if (status === '' && !joined) status = 'Reconnecting';
+          // Late join is between rounds (D-24): a slot that joined mid-round has
+          // no task and plays from the next start.
+          if (task === undefined && joined && this.roundInProgress()) status = 'Next round';
         }
         return { slot, score: this.scores.total(slot), status, hits };
       });
@@ -273,7 +305,6 @@ export class RoundController {
   }
 
   private startRound(): void {
-    const now = this.options.now();
     this.phase = 'playing';
     const slots = this.activeSlots();
     this.scores.resetRound();
@@ -282,6 +313,7 @@ export class RoundController {
     }
     this.clock.configure(this.roundDurationMs);
     this.clock.start();
+    const now = this.roundTimeMs();
     this.tasks.startRound(slots, this.roundId, this.roundDurationMs, now);
     this.tasks.setRunning(true, now);
     this.options.send('phase', {
@@ -300,7 +332,7 @@ export class RoundController {
   }
 
   private clearRound(): void {
-    this.tasks.setRunning(false, this.options.now());
+    this.tasks.setRunning(false, this.roundTimeMs());
     this.tasks.clearRound();
   }
 
@@ -323,22 +355,42 @@ export class RoundController {
     this.checkEarlyFinish();
   }
 
-  /** Ends the round early when at least one slot is joined and all joined slots have parked. */
+  /**
+   * Round time in ms: how much of the round the clock has run. Task completion
+   * times use it, so they always agree with the HUD timer, exclude paused time,
+   * and do not jump when a slow frame is capped.
+   */
+  private roundTimeMs(): number {
+    return this.clock.roundLengthMs - this.clock.remainingMs;
+  }
+
+  /** A round has started and its results are not cleared yet. */
+  private roundInProgress(): boolean {
+    return this.phase === 'playing' || this.phase === 'paused' || this.phase === 'results';
+  }
+
+  /**
+   * Ends the round early when at least one joined slot has a task and every
+   * joined slot with a task has parked. A slot that joined mid-round has no
+   * task (D-24) and neither blocks nor triggers the early finish.
+   */
   private checkEarlyFinish(): void {
     if (this.phase !== 'playing') return;
-    const slots = this.activeSlots();
-    if (slots.length === 0) return;
-    for (const slot of slots) {
-      if (this.tasks.getTask(slot)?.state !== 'completed') return;
+    let withTask = 0;
+    for (const slot of this.active) {
+      const task = this.tasks.getTask(slot);
+      if (task === undefined) continue;
+      if (task.state !== 'completed') return;
+      withTask += 1;
     }
-    this.endRound();
+    if (withTask > 0) this.endRound();
   }
 
   /** Stops detection, freezes the scores, and publishes the results. */
   private endRound(): void {
     if (this.phase !== 'playing') return;
     this.phase = 'results';
-    this.tasks.setRunning(false, this.options.now());
+    this.tasks.setRunning(false, this.roundTimeMs());
     this.syncCollisions();
     this.clock.showResults();
     this.options.send('phase', { phase: 'results', roundId: this.roundId, timeLeftMs: 0 });

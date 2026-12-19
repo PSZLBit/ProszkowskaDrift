@@ -1,7 +1,7 @@
 # Phaser Migration Plan
 
 Status: Decided
-Last updated: 2026-12-15
+Last updated: 2026-12-19
 
 This plan executes the decision in
 [ADR-0005](../05-architecture-decisions/adr-0005-phaser-game-client.md)
@@ -65,14 +65,19 @@ P6 (round lifecycle and HUD) is ported in code: `RoundController` handles start,
 pause, resume, reset, end, kick, early finish, expiry, connection loss, and the
 F12 debug round, and it sends task_result and round_result. The HUD (D-46) shows
 the timer, state line, scoreboard, results panel, and notices, and the host keys
-Enter, P, and R send host requests. Unit tests cover the lifecycle (182 unit tests
+Enter, P, and R send host requests. Unit tests cover the lifecycle (227 unit tests
 in total; the 6 integration tests run with `PD_SERVER_INTEGRATION=1`). Checked by
-hand: F12 starts a round and the HUD shows it. Not yet checked: a full round with
-four real controllers against the Go server, the results panel on screen, and the
-disconnect behavior with the real server. Connection loss returns the round to
-attract, as the Go server and the Godot client do: the clock stops, the scores and
-tasks are cleared, and no results are sent for the old round. The Godot client
-remains the implemented game until P7 and P8.
+hand: F12 starts a round and the HUD shows it, with P1 drawn solid and the absent
+cars faded. Not yet checked: a full round with four real controllers against the
+Go server, the results panel on screen, and the disconnect behavior with the real
+server. Fixed 2026-12-14: a lost server connection abandons the round (the server
+resets to `attract`: the clock stops, the scores and tasks are cleared, and no
+results are sent for the old round), cars hold still and hits are not counted
+outside `playing`, and a slot that joins mid-round no longer blocks the early
+finish. Also 2026-12-14: completion times use the round clock, a disconnected car
+stops at once, absent cars are faded and a kicked car respawns, the ended phase
+asks for a server restart, and Enter restarts a finished debug round. The Godot
+client remains the implemented game until P7 and P8.
 
 ### P0 — Documentation and decision (done 2026-12-09)
 
