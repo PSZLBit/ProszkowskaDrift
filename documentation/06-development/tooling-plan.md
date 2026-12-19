@@ -108,15 +108,20 @@ site activated the free-tier gates that do not need extra tooling:
    TypeScript 5.9.3, Phaser 3.90.0.
    Platform job (hosted platform H1, D-55, added 2026-12-19):
    `.github/workflows/platform.yml` runs `npm ci`, `npm run typecheck` (`tsc
-   --noEmit` in every workspace), and `npm test` (Vitest projects over
-   `packages/*`) at the repository root when the root workspace files or
-   `packages/**` change. Node 24 (LTS); pins in the root `package.json`:
+   --noEmit` in every workspace; `apps/worker` first runs `wrangler types`),
+   and `npm test` (Vitest projects over `packages/*` and `apps/*`) at the
+   repository root when the root workspace files, `packages/**`, `apps/**`, or
+   `games/**` change. Node 24 (LTS); pins in the root `package.json`:
    TypeScript 5.9.3 and Vitest 5.1.2, the same versions as `game/`. The shared
    compiler settings are in `tsconfig.base.json` (strict,
    `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, no DOM types so
-   packages also run in Workers). Workspaces: `packages/*` only; `apps/*` and
-   `games/*` join in the phases that create them (H3–H6), and `game/` keeps its
-   own lockfile until it moves in H6.
+   packages also run in Workers). Workspaces: `packages/*` and `apps/*`;
+   `games/*` joins when a game gets code (H6), and `game/` keeps its own
+   lockfile until it moves in H6. `apps/worker` (H3, D-57) pins Wrangler
+   4.176.0 and `@cloudflare/vitest-plugin` 1.13.0, which runs the worker tests
+   inside workerd on the same Vitest 5.1.2 (the older
+   `@cloudflare/vitest-pool-workers` is deprecated and needed Vitest 4). The
+   generated `worker-configuration.d.ts` is not committed.
 4. Docs job: `mkdocs build --strict` when documentation, the MkDocs config, or
    its requirements change — active in `.github/workflows/docs.yml`.
 5. Sample environment smoke jobs: build the Go server and (for the controller

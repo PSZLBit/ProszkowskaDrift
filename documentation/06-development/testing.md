@@ -227,6 +227,27 @@ D-56), `TestHelloRejectsInvalidToken` (token format is checked in
 `packages/protocol`), and `TestSequenceFirstValueCanBeNegative` (v2 rejects a
 negative `seq`).
 
+The Cloudflare Worker and the Room Durable Object (D-57) are tested in
+`apps/worker/test` inside workerd (`@cloudflare/vitest-plugin`, local D1 with
+the migrations applied, local rate limiter):
+
+- `session.test.ts`: cookie parsing; valid, missing, unknown, expired session;
+  session of a deleted account.
+- `api.test.ts`: game catalog validation; `POST /api/rooms` without or with an
+  expired session (401), success shape, no raw host token in storage, bad body
+  (400), unknown game (404), rate limit (429 on the 11th request), code
+  collision retry, method check.
+- `sockets.test.ts`: host socket without a session (401), upgrade and code
+  checks, host resume, join, start, input forwarding and schema rejection,
+  `ping`/`pong` auto-response, wrong host token, kick and blocked token,
+  malformed-frame counting, disconnect and reconnect.
+- `lifecycle.test.ts`: alarm at the room's next deadline, room end from the
+  alarm after an eviction (no storage or alarm left), host `end` (players told,
+  sockets closed, storage empty), restore of the room and its hibernated
+  sockets after eviction.
+
+Not covered yet: real Cloudflare deployment, quota, and latency (H7).
+
 CI: `.github/workflows/platform.yml`.
 
 ## Go Server Tests
