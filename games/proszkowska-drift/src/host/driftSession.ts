@@ -4,7 +4,7 @@
  * accepted round commands; the game reports the phases that follow and sends
  * per-player feedback with `toPlayer`. Results stay on the host page.
  */
-import { layoutFeedback, type LayoutFeedback, type Phase } from '@pd/protocol';
+import { layoutFeedback, type LayoutFeedback, type Phase, type SlotInfo } from '@pd/protocol';
 import type { HostSdk } from '@pd/sdk';
 import { SlotInputStore } from '../input/slotInputStore';
 import { RoundController } from '../round/roundController';
@@ -66,6 +66,7 @@ export class DriftSession {
         this.inputs.setInput(slot, steer, throttle, seq, this.options.now());
       }),
       sdk.on('host_command', ({ command, slot, roundId }) => this.onHostCommand(command, slot ?? 0, roundId ?? 0)),
+      sdk.on('room_state', (state) => this.onRoomState(state.phase, state.roundId, state.slots)),
     ];
   }
 
@@ -97,6 +98,37 @@ export class DriftSession {
         sdk.broadcast(layoutFeedback({ status: '' }));
         return;
     }
+  }
+
+  /**
+   * The host page reconnected (D-63). Room events and the game's own reports
+   * from the gap were dropped, so take the room's slots, follow a pause the
+   * room made (all phones gone), report a phase the room missed (e.g. the
+   * results of a round that expired), and send every phone its status again.
+   */
+  private onRoomState(phase: Phase, roundId: number, slots: readonly SlotInfo[]): void {
+    const { controller } = this;
+    const active = new Set(controller.activeSlots());
+    for (const { slot, connected } of slots) {
+      if (connected && !active.has(slot)) {
+        this.inputs.clearSlot(slot);
+        controller.slotJoined(slot);
+      } else if (!connected && active.has(slot)) {
+        this.inputs.clearSlot(slot);
+        controller.slotLeft(slot);
+      }
+    }
+    if (controller.isDebugDrive() || controller.roundId <= 0 || roundId !== controller.roundId) return;
+    if (phase === 'paused' && controller.phase === 'playing') {
+      this.onHostCommand('pause', 0, 0);
+    } else if (phase !== controller.phase) {
+      this.options.sdk.reportPhase({
+        phase: controller.phase,
+        roundId: controller.roundId,
+        timeLeftMs: controller.remainingMs(),
+      });
+    }
+    for (const slot of controller.activeSlots()) this.sendStatus(slot);
   }
 
   private onControllerSend(type: string, data: Record<string, unknown>): boolean {

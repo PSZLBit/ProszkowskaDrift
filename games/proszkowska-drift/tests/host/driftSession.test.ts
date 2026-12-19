@@ -1,3 +1,4 @@
+import type { SlotInfo } from '@pd/protocol';
 import { describe, expect, it } from 'vitest';
 import { DriftSession } from '../../src/host/driftSession';
 import { COLLISION_BUZZ_MS } from '../../src/host/feedback';
@@ -173,6 +174,55 @@ describe('DriftSession: round phases', () => {
   it('reports nothing at start in a fresh room', () => {
     const h = setup();
     expect(h.phases).toEqual([]);
+  });
+});
+
+describe('DriftSession: host page reconnect', () => {
+  it('reports the results and ranks of a round that ended while the host was offline', () => {
+    const h = setup({}, 5_000);
+    h.join(1);
+    h.join(2);
+    h.emit('host_command', { command: 'start', roundId: 1 });
+    h.disconnect();
+    h.session.controller.update(6, new Map());
+    h.reconnect({ phase: 'playing', roundId: 1 });
+    expect(h.phases.at(-1)).toEqual({ phase: 'results', roundId: 1, timeLeftMs: 0 });
+    expect(h.toPlayer.slice(-2).map(({ slot, payload }) => [slot, payload['status']])).toEqual([
+      [1, '1st · 0 pts'],
+      [2, '2nd · 0 pts'],
+    ]);
+  });
+
+  it('follows a pause the room made while the host was offline', () => {
+    const h = setup();
+    h.join(1);
+    h.emit('host_command', { command: 'start', roundId: 1 });
+    h.disconnect();
+    h.reconnect({ phase: 'paused', roundId: 1 });
+    expect(h.session.controller.phase).toBe('paused');
+    expect(h.phases.at(-1)).toMatchObject({ phase: 'paused', roundId: 1 });
+  });
+
+  it('takes players who left or joined while the host was offline', () => {
+    const h = setup();
+    h.join(1);
+    h.join(2);
+    h.disconnect();
+    const slots = h.sdk.players() as SlotInfo[];
+    slots.find((entry) => entry.slot === 2)!.connected = false;
+    slots.push(connected(3));
+    h.reconnect({ phase: 'ready', roundId: 0 });
+    expect(h.session.controller.activeSlots()).toEqual([1, 3]);
+  });
+
+  it('reports nothing when the room already has the game phase', () => {
+    const h = setup();
+    h.join(1);
+    h.emit('host_command', { command: 'start', roundId: 1 });
+    const reported = h.phases.length;
+    h.disconnect();
+    h.reconnect({ phase: 'playing', roundId: 1 });
+    expect(h.phases).toHaveLength(reported);
   });
 });
 
