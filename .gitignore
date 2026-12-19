@@ -85,3 +85,9 @@ apps/worker/public/play/
 
 # Host page build output, served by the Worker (D-61)
 apps/worker/public/host/
+
+# Platform end-to-end test state and reports (D-61)
+e2e/.wrangler/
+e2e/.auth/
+e2e/test-results/
+e2e/playwright-report/
