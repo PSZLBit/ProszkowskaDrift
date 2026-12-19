@@ -97,6 +97,11 @@ export async function githubCallback(request: Request, env: Env, fetcher: Fetche
       clear,
     );
   }
+  // A new sign-in replaces this browser's session; end the old one so it cannot be reused.
+  const previous = readCookie(request, SESSION_COOKIE);
+  if (previous && previous.length <= 128) {
+    await deleteSession(env.DB, previous);
+  }
   const sessionId = await createSession(env.DB, result.accountId, now);
   const headers = new Headers({ Location: AFTER_SIGN_IN, 'Cache-Control': 'no-store' });
   headers.append('Set-Cookie', clearCookie(OAUTH_COOKIE));
