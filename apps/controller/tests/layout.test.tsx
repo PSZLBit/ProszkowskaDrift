@@ -122,4 +122,59 @@ describe('Layout', () => {
     pointer('throttle', 'pointerup', 5);
     expect(latest.axes).toMatchObject({ steer: 0, throttle: 0.75 });
   });
+
+  it('releases a button whose finger lost pointer capture without a pointerup', () => {
+    pointer('left', 'pointerdown', 1);
+    pointer('left', 'lostpointercapture', 1);
+    expect(latest.buttons['left']).toBe(false);
+    pointer('left', 'pointerdown', 2);
+    pointer('left', 'pointerup', 2);
+    expect(latest.buttons['left']).toBe(false);
+  });
+
+  it('frees a drag control whose finger lost pointer capture', () => {
+    place('stick', 0, 0);
+    pointer('stick', 'pointerdown', 7, 200, 100);
+    pointer('stick', 'lostpointercapture', 7);
+    expect(latest.axes).toMatchObject({ 'stick.x': 0, 'stick.y': 0 });
+    pointer('stick', 'pointerdown', 9, 100, 0);
+    expect(latest.axes).toMatchObject({ 'stick.x': 0, 'stick.y': 1 });
+  });
+
+  it('releases every held control when the page loses focus, but keeps the slider', () => {
+    place('stick', 0, 0);
+    place('pad', 0, 0);
+    place('steer', 0, 0);
+    place('throttle', 0, 0);
+    pointer('left', 'pointerdown', 1);
+    pointer('stick', 'pointerdown', 2, 200, 100);
+    pointer('pad', 'pointerdown', 3, 180, 20);
+    pointer('steer', 'pointerdown', 4, 50, 100);
+    pointer('throttle', 'pointerdown', 5, 150, 100);
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
+    expect(latest.buttons).toMatchObject({ left: false, 'pad.up': false, 'pad.right': false });
+    expect(latest.axes).toMatchObject({ 'stick.x': 0, 'stick.y': 0, steer: 0, throttle: 0.75 });
+    pointer('left', 'pointerdown', 6);
+    pointer('left', 'pointerup', 6);
+    expect(latest.buttons['left']).toBe(false);
+  });
+
+  it('releases held controls when the page is hidden', () => {
+    pointer('left', 'pointerdown', 1);
+    const visibility = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    try {
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    } finally {
+      delete (document as { visibilityState?: unknown }).visibilityState;
+      if (!visibility) {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      }
+    }
+    expect(latest.buttons['left']).toBe(false);
+  });
 });
