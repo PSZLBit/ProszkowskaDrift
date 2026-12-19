@@ -11,6 +11,8 @@ export type GameManifest = {
   minPlayers: number;
   maxPlayers: number;
   controller: ControllerDefinition;
+  /** The game's screen module for the host page (D-61); the host's test screen when absent. */
+  screen?: string;
 };
 
 export const CONTROL_TYPES = ['button', 'axis-x', 'joystick', 'dpad', 'slider'] as const;
@@ -35,6 +37,11 @@ const CONTROL_ID_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
 const INPUT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,31}(\.[a-z][a-z0-9-]{0,15})?$/;
 /** A relative module path inside the game folder. */
 const ENTRY_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_./-]*\.(ts|js)$/;
+
+/** A relative `.ts` or `.js` path inside the game folder, with no `..` segment. */
+function isModuleEntry(value: unknown): value is string {
+  return typeof value === 'string' && ENTRY_PATTERN.test(value) && !value.split('/').includes('..');
+}
 
 function invalid(message: string): Failure {
   return fail('invalid_input', message);
@@ -66,7 +73,19 @@ export function parseManifest(value: unknown): Result<GameManifest> {
   if (!controller.ok) {
     return controller;
   }
-  return ok({ id, version, name, minPlayers, maxPlayers, controller: controller.value });
+  const screen = value['screen'];
+  if (screen !== undefined && !isModuleEntry(screen)) {
+    return invalid('manifest screen must be a relative .ts or .js path inside the game folder');
+  }
+  return ok({
+    id,
+    version,
+    name,
+    minPlayers,
+    maxPlayers,
+    controller: controller.value,
+    ...(screen === undefined ? {} : { screen }),
+  });
 }
 
 function isPlayerCount(value: unknown): value is number {
@@ -125,7 +144,7 @@ function parseLayout(layout: unknown): Result<ControllerDefinition> {
 }
 
 function parseCustom(entry: unknown, rawSchema: unknown): Result<ControllerDefinition> {
-  if (typeof entry !== 'string' || !ENTRY_PATTERN.test(entry) || entry.split('/').includes('..')) {
+  if (!isModuleEntry(entry)) {
     return invalid('controller.entry must be a relative .ts or .js path inside the game folder');
   }
   if (!isJsonObject(rawSchema)) {
