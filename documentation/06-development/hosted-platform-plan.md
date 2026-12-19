@@ -35,9 +35,11 @@ system is the local one described in [`architecture.md`](architecture.md) and
   `alarm()` runs the timers: host grace (60 s), empty-room expiry (5 min), idle
   expiry (2 h), and the all-disconnected pause (D-24). Room end calls
   `deleteAll()`.
-- **Host app:** creates the room, shows the QR code and the player list, kicks
-  players, starts rounds, loads the selected game's screen module, and resumes
-  its room with the host token after a page reload.
+- **Host app:** the gamemaster signs in first (invite-only account, D-54). It then
+  creates the room, shows the QR code and the player list, kicks players, starts
+  rounds, loads the selected game's screen module, and resumes its room with the
+  host token after a page reload. Players never see the sign-in page; they join
+  by QR code only.
 - **Controller shell:** joins with a random player token from `localStorage`,
   reconnects with capped backoff, renders the game's layout or loads its custom
   module, sends input on change (at most 30 Hz) with a 4 Hz keepalive, keeps
@@ -54,6 +56,7 @@ system is the local one described in [`architecture.md`](architecture.md) and
 | QR code | `qrcode-generator`, rendered in the host page |
 | Tests | Vitest; `@cloudflare/vitest-pool-workers` for the Durable Object; Playwright with one host and several mobile contexts on `wrangler dev` |
 | Deploy | Cloudflare Workers Builds (Git integration) builds and deploys `main`; no Cloudflare token in GitHub; GitHub Actions keeps tests and docs; `*.workers.dev` domain (D-53) |
+| Gamemaster accounts | Invite-only. Sign-in with Google or GitHub (OAuth); single-use invitation links; accounts and invitations in Cloudflare D1; session cookie checked by the Worker for room creation and host connections (D-54, ADR-0006 amendment). Players have no accounts. |
 | Transport | WebSocket + JSON, protocol version 2 (D-52), behind a `Transport` interface in the SDK so a WebRTC data channel can be added later if latency requires it (new decision needed) |
 
 Versions are pinned in `tooling-plan.md` when each package is added (H1–H7).
@@ -62,6 +65,7 @@ Versions are pinned in `tooling-plan.md` when each package is added (H1–H7).
 
 | Component | Owns |
 |-----------|------|
+| Worker | Gamemaster sign-in (OAuth callback), invitation redemption, session check, account and invitation storage in D1; only gamemasters can create rooms |
 | Room Durable Object | Room code, host and player tokens, slot assignment, kick, phases, input validation against the manifest schema, rate and size limits |
 | Host page | Simulation, collisions, task assignment, scoring, rendering, for its own room only |
 | Controller | Nothing. Untrusted input source; never talks to the host directly |
@@ -166,9 +170,9 @@ Each phase is its own issue and pull request.
 | H0 | ADR-0006, decision log D-49–D-52, this plan, protocol v2 draft, AGENTS.md, router, glossary | Docs merged; `mkdocs build --strict` passes |
 | H1 | Root npm workspaces, shared tsconfig, `packages/protocol` (v2 types, validators, manifest schema), test-first | Type check and unit tests pass in CI |
 | H2 | `packages/room-core`: port of session and validation logic, test-first | Ported Go test cases pass |
-| H3 | `apps/worker`: Worker, Room Durable Object, hibernation, alarms, room creation and rate limits, Static Assets | `@cloudflare/vitest-pool-workers` tests pass |
+| H3 | `apps/worker`: Worker, Room Durable Object, hibernation, alarms, room creation and rate limits, Static Assets; gamemaster OAuth sign-in, invitation redemption, D1 schema and session check (D-54) | `@cloudflare/vitest-pool-workers` tests pass; room creation without a valid session is refused |
 | H4 | `apps/controller`: shell, token, reconnect, layout renderer (multi-touch), send-on-change, wake lock, fullscreen, vibration, custom-module loading | Unit tests and a manual phone check |
-| H5 | `apps/host`: lobby, QR, player list, kick, start, fullscreen, game import, host resume | Playwright test with one host and two phone contexts |
+| H5 | `apps/host`: sign-in gate, lobby, QR, player list, kick, start, fullscreen, game import, host resume | Playwright test with one signed-in host and two phone contexts; a signed-out visit to the host page shows only sign-in |
 | H6 | Proszkowska Drift as a `GameModule` with the interim layout and per-player feedback | Existing game tests pass; a full round in the e2e test |
 | H7 | Workers Builds deploys `main` (root directory and build command set for `apps/worker`; CI required before merge); measurements on real phones | Latency p50/p95 and requests per hour recorded in `testing.md` |
 | H8 | Second small game with a custom controller (needs its own decision), then cutover: remove `server/`, Godot files, `controller-android/`, old CI; rewrite the affected docs | Old stack removed; docs describe the new runtime as implemented |
@@ -181,6 +185,9 @@ Order: H0 → H1 → H2 → H3, with H4 and H5 in parallel after H1 → H6 → H
 - Durable Object tests with `@cloudflare/vitest-pool-workers`: room create and
   resume, state after hibernation, alarm timers, kick, all-disconnected pause,
   limits.
+- Worker tests for D-54: room creation and host WebSocket upgrade refused
+  without a session; an invitation works once and expires; an account can be
+  deleted and its D1 row is gone; no room or score data is written to D1.
 - Playwright on `wrangler dev`: one host context and two mobile contexts —
   create room, join, input moves a car, kick, reconnect, game change swaps the
   pad.
