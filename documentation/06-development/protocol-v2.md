@@ -3,7 +3,7 @@
 Status: Decided
 Last updated: 2026-12-19
 
-Wire contract for the hosted platform (D-52, D-55, D-56,
+Wire contract for the hosted platform (D-52, D-55, D-56, D-57,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
 the cutover (H8). The types, parsers, and validators of this contract are
@@ -15,9 +15,18 @@ client uses them yet (H2–H6).
 - WebSocket over TLS (`wss://`) to the Cloudflare Worker. JSON text frames,
   UTF-8. Maximum frame size: 4096 bytes, counted in UTF-8 bytes; a larger frame
   is rejected with `payload_too_large`. Custom payloads: 1024 bytes (see below).
-- `POST /api/rooms` with `{"gameId": "<id>"}` → `{"code": "K7M2Q", "hostToken":
-  "<random>"}`. Rate-limited per client.
-- Host socket: `/ws/host/<code>`. Controller socket: `/ws/play/<code>`.
+- `POST /api/rooms` with `{"gameId": "<id>"}` → `201 {"code": "K7M2Q",
+  "hostToken": "<random>"}`. Requires the gamemaster session cookie (D-54);
+  rate-limited per account (10 per minute). Errors are `{"error": "<code>"}`:
+  `401 auth_required`, `429 rate_limited`, `400 invalid_input`,
+  `404 game_not_found`.
+- Host socket: `/ws/host/<code>` (session cookie required, else `401`).
+  Controller socket: `/ws/play/<code>`. A request without a WebSocket upgrade
+  is `426`; a malformed code or a room that does not exist is `404` before
+  the upgrade.
+- Protocol `close` effects send `error {code, message}` and then close the
+  socket with status `4000` and the error code as the reason. Room end closes
+  every socket with `1000` `room_ended`.
 - Join page: `/j/<code>` (the QR code target).
 - `ping` / `pong` text frames are answered by the Durable Object auto-response
   and are not routed to room logic.

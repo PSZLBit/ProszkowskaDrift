@@ -54,7 +54,7 @@ system is the local one described in [`architecture.md`](architecture.md) and
 | Shell UI (host, controller) | Preact (small bundle for phones) |
 | Games | Phaser 3.90.0 (pinned), `GameModule` interface |
 | QR code | `qrcode-generator`, rendered in the host page |
-| Tests | Vitest; `@cloudflare/vitest-pool-workers` for the Durable Object; Playwright with one host and several mobile contexts on `wrangler dev` |
+| Tests | Vitest; `@cloudflare/vitest-plugin` (the renamed `@cloudflare/vitest-pool-workers`, D-57) for the Worker and the Durable Object; Playwright with one host and several mobile contexts on `wrangler dev` |
 | Deploy | Cloudflare Workers Builds (Git integration) builds and deploys `main`; no Cloudflare token in GitHub; GitHub Actions keeps tests and docs; `*.workers.dev` domain (D-53) |
 | Gamemaster accounts | Invite-only. Sign-in with Google or GitHub (OAuth); single-use invitation links; accounts and invitations in Cloudflare D1; session cookie checked by the Worker for room creation and host connections (D-54, ADR-0006 amendment). Players have no accounts. |
 | Transport | WebSocket + JSON, protocol version 2 (D-52), behind a `Transport` interface in the SDK so a WebRTC data channel can be added later if latency requires it (new decision needed) |
@@ -170,7 +170,7 @@ Each phase is its own issue and pull request.
 | H0 | ADR-0006, decision log D-49–D-52, this plan, protocol v2 draft, AGENTS.md, router, glossary | Docs merged; `mkdocs build --strict` passes |
 | H1 | Root npm workspaces, shared tsconfig, `packages/protocol` (v2 types, validators, manifest schema), test-first | Type check and unit tests pass in CI |
 | H2 | `packages/room-core`: port of session and validation logic, test-first | Ported Go test cases pass |
-| H3 | `apps/worker`: Worker, Room Durable Object, hibernation, alarms, room creation and rate limits, Static Assets; gamemaster OAuth sign-in, invitation redemption, D1 schema and session check (D-54) | `@cloudflare/vitest-pool-workers` tests pass; room creation without a valid session is refused |
+| H3 | Two pull requests (D-57). PR 1: `apps/worker` Worker, Room Durable Object, hibernation, alarms, room creation and rate limits, Static Assets, D1 schema and session check. PR 2 (after the OAuth open item): gamemaster OAuth sign-in, invitation redemption and issuing, account deletion (D-54) | `@cloudflare/vitest-plugin` tests pass; room creation and host sockets without a valid session are refused (PR 1); sign-in and invitations work (PR 2) |
 | H4 | `apps/controller`: shell, token, reconnect, layout renderer (multi-touch), send-on-change, wake lock, fullscreen, vibration, custom-module loading | Unit tests and a manual phone check |
 | H5 | `apps/host`: sign-in gate, lobby, QR, player list, kick, start, fullscreen, game import, host resume | Playwright test with one signed-in host and two phone contexts; a signed-out visit to the host page shows only sign-in |
 | H6 | Proszkowska Drift as a `GameModule` with the interim layout and per-player feedback | Existing game tests pass; a full round in the e2e test |
@@ -182,7 +182,7 @@ Order: H0 → H1 → H2 → H3, with H4 and H5 in parallel after H1 → H6 → H
 ## Checks
 
 - Unit tests (Vitest) for protocol, manifests, room-core, and game logic.
-- Durable Object tests with `@cloudflare/vitest-pool-workers`: room create and
+- Durable Object tests with `@cloudflare/vitest-plugin`: room create and
   resume, state after hibernation, alarm timers, kick, all-disconnected pause,
   limits.
 - Worker tests for D-54: room creation and host WebSocket upgrade refused
