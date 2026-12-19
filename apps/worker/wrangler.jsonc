@@ -30,5 +30,12 @@
       "namespace_id": "1001",
       "simple": { "limit": 10, "period": 60 },
     },
+    {
+      // Per client IP on sign-in and session routes (D-59): caps D1 reads and
+      // GitHub calls that need no account.
+      "name": "AUTH_LIMIT",
+      "namespace_id": "1002",
+      "simple": { "limit": 60, "period": 60 },
+    },
   ],
 }

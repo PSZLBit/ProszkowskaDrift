@@ -13,14 +13,31 @@ D-58). Players never have accounts. The code is in `apps/worker`
    default, at most 30).
 2. The gamemaster opens `/invite/<token>` and signs in with GitHub (OAuth with
    PKCE, scope `user:email`). The Worker reads only the numeric GitHub user id
-   and the primary verified e-mail address; the GitHub access token is dropped
-   at once.
+   and the primary verified e-mail address, then revokes the GitHub access
+   token (best effort; a failed revocation does not block sign-in).
 3. The first sign-in with a valid invitation creates the account and uses up
    the invitation. Later sign-ins use `/auth/github/start` and need no
    invitation. A GitHub user without an account gets a "no gamemaster account"
-   page.
+   page. An invitation opened by someone who already has an account is used
+   up too, so a forwarded link cannot create a second account.
 4. The Worker sets the session cookie `__Host-pd_session` (HttpOnly, Secure,
    SameSite=Lax, 30 days). D1 stores only the SHA-256 hash of the session id.
+   Signing in again ends the session the browser had before.
+
+## Limits and Known Gaps (D-59)
+
+- Requests to `/auth/*`, `/invite/*`, `/api/*`, and `/ws/host/*` are limited to
+  60 per minute per client IP (`AUTH_LIMIT` in `wrangler.jsonc`); the answer
+  over the limit is `429`. This caps D1 reads and GitHub calls that anonymous
+  clients can cause. Players' sockets and static pages are not limited.
+- Logout and account deletion do not close a host WebSocket that is already
+  open. The session is checked when the socket opens; the room itself is
+  protected by its host token. Close the host page to end it.
+- Workers observability can log request URLs, which include invitation tokens.
+  The tokens are single-use and expire, so treat logs as confidential but no
+  extra step is needed.
+- Safari does not keep `Secure` cookies on `http://localhost`; use Chrome or
+  Firefox for local sign-in.
 
 ## OAuth Apps (PSZLBit Organization)
 

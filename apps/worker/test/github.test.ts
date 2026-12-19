@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorizeUrl, exchangeCode, fetchIdentity, pkceChallenge, type Fetcher } from '../src/github';
+import { authorizeUrl, exchangeCode, fetchIdentity, pkceChallenge, revokeToken, type Fetcher } from '../src/github';
 
 type Call = { url: string; init: RequestInit | undefined };
 
@@ -108,5 +108,27 @@ describe('fetchIdentity', () => {
     expect(await fetchIdentity('t', broken.fetcher)).toEqual({ ok: false, reason: 'provider_error' });
     const noId = fakeGitHub({ [USER_URL]: json({ login: 'x' }), [EMAILS_URL]: json([]) });
     expect(await fetchIdentity('t', noId.fetcher)).toEqual({ ok: false, reason: 'provider_error' });
+  });
+});
+
+describe('revokeToken', () => {
+  const REVOKE_URL = 'https://api.github.com/applications/client-1/token';
+
+  it('deletes the token with the app credentials', async () => {
+    const { fetcher, calls } = fakeGitHub({ [REVOKE_URL]: () => new Response(null, { status: 204 }) });
+    expect(await revokeToken({ clientId: 'client-1', clientSecret: 'secret-1', token: 'gho_abc' }, fetcher)).toBe(true);
+    expect(calls[0]?.url).toBe(REVOKE_URL);
+    expect(calls[0]?.init?.method).toBe('DELETE');
+    expect(new Headers(calls[0]?.init?.headers).get('Authorization')).toBe(`Basic ${btoa('client-1:secret-1')}`);
+    expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ access_token: 'gho_abc' });
+  });
+
+  it('returns false instead of throwing when GitHub fails', async () => {
+    const failing = fakeGitHub({ [REVOKE_URL]: () => new Response('down', { status: 503 }) });
+    expect(await revokeToken({ clientId: 'client-1', clientSecret: 'secret-1', token: 't' }, failing.fetcher)).toBe(false);
+    const throwing: Fetcher = async () => {
+      throw new Error('network');
+    };
+    expect(await revokeToken({ clientId: 'client-1', clientSecret: 'secret-1', token: 't' }, throwing)).toBe(false);
   });
 });
