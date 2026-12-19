@@ -25,6 +25,9 @@ describe('admin SQL', () => {
     const sql = devSessionSql(HASH, 1000, 2000);
     expect(sql).toContain("INSERT OR IGNORE INTO accounts");
     expect(sql).toContain(`VALUES ('${HASH}', 'dev-host', 1000, 2000);`);
+    // Earlier dev host sessions are removed so they do not pile up locally.
+    expect(sql).toContain("DELETE FROM sessions WHERE account_id = 'dev-host';");
+    expect(sql.indexOf('DELETE FROM sessions')).toBeLessThan(sql.indexOf('INSERT INTO sessions'));
     expect(() => devSessionSql('nope', 1000, 2000)).toThrow();
   });
 });
