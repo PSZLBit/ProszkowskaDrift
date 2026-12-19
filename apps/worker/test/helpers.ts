@@ -30,7 +30,7 @@ export async function seedSession(options: { expiresAt?: number } = {}): Promise
 export async function createRoomViaApi(cookie: string, gameId = 'proszkowska-drift'): Promise<{ code: string; hostToken: string }> {
   const response = await SELF.fetch(`${ORIGIN}/api/rooms`, {
     method: 'POST',
-    headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    headers: { Cookie: cookie, Origin: ORIGIN, 'Content-Type': 'application/json' },
     body: JSON.stringify({ gameId }),
   });
   if (response.status !== 201) {
@@ -102,7 +102,7 @@ export class Client {
 }
 
 export async function connect(path: string, cookie?: string): Promise<Response> {
-  const headers: Record<string, string> = { Upgrade: 'websocket' };
+  const headers: Record<string, string> = { Upgrade: 'websocket', Origin: ORIGIN };
   if (cookie) {
     headers['Cookie'] = cookie;
   }
@@ -115,4 +115,14 @@ export async function openClient(path: string, cookie?: string): Promise<Client>
     throw new Error(`no WebSocket: ${response.status} ${await response.text()}`);
   }
   return new Client(response.webSocket);
+}
+
+/** Seeds an invitation; returns the raw token for the link. */
+export async function seedInvitation(options: { expiresAt?: number; redeemedAt?: number } = {}): Promise<string> {
+  const token = `invite-${crypto.randomUUID()}`;
+  const now = Date.now();
+  await env.DB.prepare('INSERT INTO invitations (token_hash, created_at, expires_at, redeemed_at) VALUES (?1, ?2, ?3, ?4)')
+    .bind(await sha256Hex(token), now, options.expiresAt ?? now + 7 * 86_400_000, options.redeemedAt ?? null)
+    .run();
+  return token;
 }

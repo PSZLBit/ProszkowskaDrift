@@ -1,13 +1,15 @@
 import { generateRoomCode, isRoomCode } from '@pd/protocol';
+import { deleteOwnAccount, githubCallback, invitation, logout, me, startSignIn } from './auth';
 import { resolveGame } from './catalog';
 import { randomInt, randomToken, sha256Hex } from './crypto';
-import { error, json } from './http';
+import { error, isSameOrigin, json } from './http';
 import { ROLE_HEADER } from './roomObject';
 import { getSession } from './session';
 
 export { RoomObject } from './roomObject';
 
 const SOCKET_PATH = /^\/ws\/(host|play)\/([^/]+)$/;
+const INVITE_PATH = /^\/invite\/([^/]+)$/;
 const MAX_CODE_ATTEMPTS = 5;
 /** Keep new rooms near the team (ADR-0006). */
 const LOCATION_HINT = 'eeur';
@@ -21,6 +23,9 @@ export async function createRoom(
   env: Env,
   randomIndex: (max: number) => number = randomInt,
 ): Promise<Response> {
+  if (!isSameOrigin(request)) {
+    return error('forbidden', 403);
+  }
   const session = await getSession(request, env.DB, Date.now());
   if (!session) {
     return error('auth_required', 401);
@@ -63,6 +68,9 @@ async function forwardSocket(request: Request, env: Env, kind: string, code: str
   if (!isRoomCode(code)) {
     return error('room_not_found', 404);
   }
+  if (kind === 'host' && !isSameOrigin(request)) {
+    return error('forbidden', 403);
+  }
   if (kind === 'host' && !(await getSession(request, env.DB, Date.now()))) {
     return error('auth_required', 401);
   }
@@ -75,6 +83,26 @@ async function forwardSocket(request: Request, env: Env, kind: string, code: str
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
+    const get = request.method === 'GET' || request.method === 'HEAD';
+    if (url.pathname === '/auth/github/start') {
+      return get ? startSignIn(request, env) : error('method_not_allowed', 405);
+    }
+    if (url.pathname === '/auth/github/callback') {
+      return get ? githubCallback(request, env) : error('method_not_allowed', 405);
+    }
+    if (url.pathname === '/auth/logout') {
+      return request.method === 'POST' ? logout(request, env) : error('method_not_allowed', 405);
+    }
+    if (url.pathname === '/api/account') {
+      return request.method === 'DELETE' ? deleteOwnAccount(request, env) : error('method_not_allowed', 405);
+    }
+    if (url.pathname === '/api/me') {
+      return get ? me(request, env) : error('method_not_allowed', 405);
+    }
+    const invite = INVITE_PATH.exec(url.pathname);
+    if (invite) {
+      return get ? invitation(request, env, invite[1] ?? '') : error('method_not_allowed', 405);
+    }
     if (url.pathname === '/api/rooms') {
       return request.method === 'POST' ? createRoom(request, env) : error('method_not_allowed', 405);
     }

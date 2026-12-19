@@ -245,8 +245,31 @@ the migrations applied, local rate limiter):
   alarm after an eviction (no storage or alarm left), host `end` (players told,
   sockets closed, storage empty), restore of the room and its hibernated
   sockets after eviction.
+- `github.test.ts` (D-58, fake GitHub): PKCE challenge (RFC 7636 example),
+  authorize URL parameters, code exchange success and errors, identity with the
+  primary verified e-mail, unverified or missing e-mail, provider failure.
+- `accounts.test.ts`: invitation validity; one account per invitation; second,
+  expired, and missing invitation refused; concurrent redemption gives one
+  account; existing account signs in without using an invitation; session
+  creation, expiry, pruning, and deletion; account deletion removes sessions
+  and keeps the invitation row.
+- `auth.test.ts`: sign-in redirect and OAuth cookie flags; invitation links
+  (usable, unknown, expired, used, malformed); callback creating an account
+  that can then create a room; second user on a used link, user without an
+  invitation (no row written), returning user, state mismatch, missing cookie,
+  denied consent, unverified e-mail, GitHub down; `/api/me` without a session.
+- `account.test.ts`: logout, own-account deletion, cross-origin refusal on room
+  creation, logout, deletion, and the host socket; D1 holds only `accounts`,
+  `invitations`, and `sessions`.
+- `adminSql.test.ts`: SQL built by the admin scripts (validated values, quoted
+  e-mail, control characters refused).
 
-Not covered yet: real Cloudflare deployment, quota, and latency (H7).
+Not covered yet: real Cloudflare deployment, quota, and latency (H7); sign-in
+against the real GitHub (manual check M-H3-SIGNIN below).
+
+| ID | Check | Expected |
+|----|-------|----------|
+| M-H3-SIGNIN | With the development OAuth app in `apps/worker/.dev.vars`, local migrations applied, and `wrangler dev` running: issue an invitation with `npm run invite -w @pd/worker -- --local --origin http://localhost:8787`, open it, sign in with GitHub, open `/api/me`, create a room from the browser console, log out, open the invitation again | Sign-in lands on `/`; `/api/me` shows the e-mail; room creation returns `201`; after logout `/api/me` is `401`; the used invitation shows the `410` page |
 
 CI: `.github/workflows/platform.yml`.
 

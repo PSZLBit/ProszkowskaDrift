@@ -72,8 +72,12 @@ is the implemented one. Work follows
 - D-57: H3 in two PRs; `apps/worker` Worker + Room Durable Object, D1
   sessions keyed by a hashed cookie id, per-account rate limit, manifests in
   `games/<id>/`; worker tests with `@cloudflare/vitest-plugin` on Vitest 5.
+- D-58: gamemaster sign-in is GitHub only (PSZLBit-owned OAuth apps, PKCE);
+  invitations and account deletion by admin scripts in `apps/worker/scripts`,
+  plus self-service `DELETE /api/account`; 30-day sessions; `Origin` check on
+  cookie-authenticated requests. Runbook: `06-development/gamemaster-accounts.md`.
 - D-54: gamemaster accounts are invite-only and required to host (sign-in with
-  Google or GitHub, single-use invitation links, accounts in Cloudflare D1).
+  GitHub per D-58, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster
   role only.
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
@@ -187,8 +191,8 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
   Any other change requires a new dated decision/ADR.
 - Do not introduce Rust, Next.js runtime code, a database, or a cloud service
   other than Cloudflare Workers + Durable Objects (D-50). The one exception is
-  D-54: Cloudflare D1 for gamemaster accounts and invitations, and the Google
-  and GitHub OAuth providers for gamemaster sign-in. Keep the stack to Go,
+  D-54: Cloudflare D1 for gamemaster accounts and invitations, and GitHub OAuth
+  for gamemaster sign-in (D-58). Keep the stack to Go,
   TypeScript, and Kotlin until the hosted-platform cutover (H8), and to
   TypeScript after it. GDScript is only the legacy client until the D-43
   cutover.

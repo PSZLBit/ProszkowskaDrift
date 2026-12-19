@@ -6,8 +6,10 @@
   "description": "Cloudflare Worker and Room Durable Object for the hosted platform (H3, D-50).",
   "scripts": {
     "dev": "wrangler dev",
-    "typecheck": "wrangler types && tsc --noEmit -p .",
-    "test": "vitest run"
+    "typecheck": "wrangler types && tsc --noEmit -p . && tsc --noEmit -p tsconfig.scripts.json",
+    "test": "vitest run",
+    "invite": "node scripts/invite.ts",
+    "account:delete": "node scripts/delete-account.ts"
   },
   "dependencies": {
     "@pd/protocol": "0.0.0",
@@ -15,6 +17,7 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.13.0",
+    "@types/node": "24.19.5",
     "wrangler": "4.176.0"
   }
 }
