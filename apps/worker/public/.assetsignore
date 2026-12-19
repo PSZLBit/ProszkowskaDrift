@@ -1,0 +1,3 @@
+# Keeps apps/worker/public in git: the front-end builds land in play/ and host/
+# (gitignored), and wrangler refuses an assets directory that does not exist.
+# Wrangler never uploads this file; patterns listed here stay out of Static Assets.
