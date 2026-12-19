@@ -23,6 +23,12 @@ D-58). Players never have accounts. The code is in `apps/worker`
 4. The Worker sets the session cookie `__Host-pd_session` (HttpOnly, Secure,
    SameSite=Lax, 30 days). D1 stores only the SHA-256 hash of the session id.
    Signing in again ends the session the browser had before.
+5. Sign-in lands on the host page at `/` (D-61). Signed out, it shows only
+   "Sign in with GitHub". Signed in, it shows the e-mail, **Sign out**, and
+   **Delete account…**, which asks for confirmation and then deletes the
+   account (`DELETE /api/account`) and its sessions. Signing out or deleting
+   the account leaves the current room, which then ends after the host grace
+   (60 s) or, with nobody connected, the empty-room expiry (5 min).
 
 ## Limits and Known Gaps (D-59)
 
@@ -32,7 +38,8 @@ D-58). Players never have accounts. The code is in `apps/worker`
   clients can cause. Players' sockets and static pages are not limited.
 - Logout and account deletion do not close a host WebSocket that is already
   open. The session is checked when the socket opens; the room itself is
-  protected by its host token. Close the host page to end it.
+  protected by its host token. The host page closes its socket when the
+  gamemaster signs out or deletes the account.
 - Workers observability can log request URLs, which include invitation tokens.
   The tokens are single-use and expire, so treat logs as confidential but no
   extra step is needed.

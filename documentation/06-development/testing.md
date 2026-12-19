@@ -280,6 +280,9 @@ the migrations applied, local rate limiter):
   build, `GET`/`HEAD` only, and the built page is served with
   `Cache-Control: no-cache` (skipped when the controller is not built; CI
   builds the front ends before the tests so it runs there).
+- `hostPage.test.ts` (D-61): `/` maps to the host build, `GET`/`HEAD` only,
+  and the built page is served with `Cache-Control: no-cache` (skipped when
+  the host page is not built).
 
 The SDK (`packages/sdk/tests`, plain Vitest with a fake socket and fake
 timers, D-60):
@@ -291,6 +294,13 @@ timers, D-60):
   sockets; stop on each fatal code and on room end; retry on `token_in_use`
   and `room_full`; ping every 25 s with the 10 s pong watchdog; clean leave;
   custom payloads.
+- `hostConnection.test.ts` (D-61): socket URL; `resume` on every open;
+  connected only after `room_state`, reported once; player, input, custom,
+  command echo, and denial events; host messages refused until connected;
+  backoff reset after a room state; retry on `token_in_use`; stop on
+  `auth_failed`, `room_not_found`, `protocol_mismatch`, and room end; ping
+  watchdog; dispose without reconnecting. The controller connection tests
+  cover the shared `ReconnectingSocket`.
 - `inputScheduler.test.ts`: nothing outside `playing`; current state on
   entering `playing`; 30 Hz cap with one trailing send; unchanged updates
   ignored; 4 Hz keepalive restarted after each change; held state resent on
@@ -317,16 +327,57 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
   controller; kicked screen; room-full notice; `token_in_use` notice that
   does not blame another tab.
 
+The host page (`apps/host/tests`, happy-dom, D-61):
+
+- `room.test.ts`: the room view from `room_state`, joins, leaves, kicks,
+  command echoes, and reported phases (reserved slots taken from `room_state`,
+  also on a fresh load, D-62); which commands each phase allows.
+- `roomStore.test.ts`: the room kept in `sessionStorage` for a reload; broken
+  entries ignored.
+- `catalog.test.ts`: manifests validated and sorted, every game in `games/`
+  present; the test screen for a game without `screen`; the screen module's
+  default export; the test screen when the chunk fails or is not a module.
+- `app.test.tsx`: signed out shows only the sign-in link and resumes no room;
+  unreachable server with retry; e-mail, sign out, account deletion only after
+  confirmation, fullscreen toggle; room creation with `resume` on the new
+  socket, rate-limit notice, expired session back to the gate; QR code, room
+  code, and slots; Kick for a reserved slot of a disconnected player after a
+  reload; an unreachable room with a lost session back to the sign-in gate,
+  room kept; Leave room for an unreachable room; join and kick; start with the test screen's `phase` report
+  and input shown; denied command notice; end only after confirmation, back to
+  the lobby; a room the server no longer knows is dropped; game switch; QR
+  path.
+
+End-to-end (`e2e/`, Playwright 1.66.0, D-61): `npm run build`, then
+`npm run test:e2e` at the root. Playwright starts `wrangler dev` on port 8799
+with its own local state in `e2e/.wrangler/` (migrations applied first), and
+its global setup writes a dev gamemaster session into that D1 and its cookie
+into a storage state, so no GitHub sign-in is needed. `host.e2e.ts`:
+
+- A signed-out visit to `/` shows only the sign-in link, and room creation is
+  `401`.
+- A signed-in host creates a room (code and QR code shown); two phone contexts
+  (Pixel 7, landscape) join; the host lists P1 and P2 as connected; Start
+  makes the phones show the round and a button held on phone 1 shows on the
+  test screen; Kick shows the removed screen on phone 2; a host reload
+  resumes the room with P1 connected; Reset reaches the phones; the game
+  switcher is usable between rounds; End shows the end on the phone and
+  returns the host to the lobby.
+
 Not covered yet: real Cloudflare deployment, quota, and latency (H7); sign-in
 against the real GitHub (manual check M-H3-SIGNIN below); real phones (manual
-check M-H4-PHONES below).
+check M-H4-PHONES below); a game screen module (H6); `game_changed` swapping
+the pad end to end (needs a second game, H8).
 
 | ID | Check | Expected |
 |----|-------|----------|
 | M-H3-SIGNIN | With the development OAuth app in `apps/worker/.dev.vars`, local migrations applied, and `wrangler dev` running: issue an invitation with `npm run invite -w @pd/worker -- --local --origin http://localhost:8787`, open it, sign in with GitHub, open `/api/me`, create a room from the browser console, log out, open the invitation again | Sign-in lands on `/`; `/api/me` shows the e-mail; room creation returns `201`; after logout `/api/me` is `401`; the used invitation shows the `410` page |
 | M-H4-PHONES | Run `npm run build`, then `npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https` and `node apps/worker/scripts/dev-host.ts` (local migrations applied). On an Android phone (Chrome) and an iPhone (Safari) on the same Wi-Fi, open the printed LAN join link and accept the self-signed certificate; tap to join, then in the dev host: `start`, press several buttons at once, turn on airplane mode for 10 s and off, `pause`/`resume`, hold a button and pull down the notification shade, `kick <slot>`, reload the page, then open the join link with one letter of the code changed | Each phone gets its own slot and color; the dev host logs every press and release, including two buttons held together; the screen stays on; Android goes fullscreen in landscape, iOS shows the rotate hint in portrait; after airplane mode the phone reconnects to the same slot; a press held through pause is sent again on resume; the held button is released when the shade opens; kick shows the removed screen, and a reload is refused; the changed code shows that the room does not exist and stops retrying |
 
-CI: `.github/workflows/platform.yml`.
+| M-H5-HOST | With the development OAuth app in `apps/worker/.dev.vars`, local migrations applied, `npm run build`, and `npx -w @pd/worker wrangler dev` (Chrome or Firefox): open `http://localhost:8787/` signed out, sign in with GitHub, create a room on the laptop connected to the TV, press Fullscreen, open the join link in two phone-sized browser windows, start, reload the host page during the round, then sign out and sign in again, and End | Signed out shows only the sign-in button; after sign-in the lobby shows the e-mail; the room code and QR code are readable from across the room in fullscreen; the reload resumes the same room and both players keep their slots; End returns the host to the lobby. Scanning the QR code with real phones is part of the H7 check on `*.workers.dev`, because the join link of a local host page points at `localhost` |
+
+CI: `.github/workflows/platform.yml` (type check, build, unit tests, and the
+end-to-end test).
 
 ## Go Server Tests
 

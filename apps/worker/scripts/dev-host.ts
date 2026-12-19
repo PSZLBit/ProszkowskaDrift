@@ -1,5 +1,8 @@
 /**
- * A stand-in host for manual phone checks until the host page exists (H5).
+ * A stand-in host for manual phone checks over LAN HTTPS (D-60, D-61). The host
+ * page at `/` needs GitHub sign-in, and the development OAuth app only calls
+ * back to `http://localhost:8787`, so phone checks on `--local-protocol https`
+ * use this script instead.
  * Development only, against `wrangler dev` and its local D1 (D-60):
  *
  *   npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https
