@@ -12,6 +12,7 @@ on:
       - "packages/**"
       - "apps/**"
       - "games/**"
+      - "e2e/**"
       - ".github/workflows/platform.yml"
   pull_request:
     paths:
@@ -22,6 +23,7 @@ on:
       - "packages/**"
       - "apps/**"
       - "games/**"
+      - "e2e/**"
       - ".github/workflows/platform.yml"
   workflow_dispatch:
 
@@ -35,7 +37,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -53,9 +55,28 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      # Before the tests, so the Worker test of the served controller page runs.
+      # Before the tests, so the Worker tests of the served host and controller pages run.
       - name: Build front ends
         run: npm run build
 
       - name: Unit tests
         run: npm test
+
+      - name: Install Chromium for the end-to-end test
+        run: npx playwright install --with-deps chromium
+
+      # One signed-in host page and two phone contexts on wrangler dev (H5, D-61).
+      - name: End-to-end test
+        run: npm run test:e2e
+        env:
+          CI: "1"
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: platform-playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          if-no-files-found: ignore
