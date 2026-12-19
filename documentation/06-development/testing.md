@@ -247,17 +247,25 @@ the migrations applied, local rate limiter):
   sockets after eviction.
 - `github.test.ts` (D-58, fake GitHub): PKCE challenge (RFC 7636 example),
   authorize URL parameters, code exchange success and errors, identity with the
-  primary verified e-mail, unverified or missing e-mail, provider failure.
+  primary verified e-mail, unverified or missing e-mail, provider failure,
+  token revocation request and failure (D-59).
 - `accounts.test.ts`: invitation validity; one account per invitation; second,
   expired, and missing invitation refused; concurrent redemption gives one
-  account; existing account signs in without using an invitation; session
+  account; existing account signs in and uses up the invitation it came with
+  (D-59); session
   creation, expiry, pruning, and deletion; account deletion removes sessions
   and keeps the invitation row.
 - `auth.test.ts`: sign-in redirect and OAuth cookie flags; invitation links
   (usable, unknown, expired, used, malformed); callback creating an account
   that can then create a room; second user on a used link, user without an
   invitation (no row written), returning user, state mismatch, missing cookie,
-  denied consent, unverified e-mail, GitHub down; `/api/me` without a session.
+  denied consent, unverified e-mail, GitHub down; invitation used up by an
+  existing gamemaster, previous session ended on a new sign-in, token revoked
+  after success and after refusal, sign-in despite a failed revocation, `GET`
+  only on sign-in routes (D-59); `/api/me` without a session.
+- `ratelimit.test.ts` (D-59): `429` on the 61st request a minute from one
+  `CF-Connecting-IP`, shared across the limited routes and separate per
+  address; player sockets and static assets not limited.
 - `account.test.ts`: logout, own-account deletion, cross-origin refusal on room
   creation, logout, deletion, and the host socket; D1 holds only `accounts`,
   `invitations`, and `sessions`.
