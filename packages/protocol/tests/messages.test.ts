@@ -159,8 +159,9 @@ describe('parseControllerMessage', () => {
 
 describe('parseRoomToHost', () => {
   const slots = [
-    { slot: 1, label: 'P1', color: 'red', connected: true },
-    { slot: 2, label: 'P2', color: 'blue', connected: false },
+    { slot: 1, label: 'P1', color: 'red', connected: true, reserved: true },
+    { slot: 2, label: 'P2', color: 'blue', connected: false, reserved: true },
+    { slot: 3, label: 'P3', color: 'green', connected: false, reserved: false },
   ];
 
   it.each([
@@ -192,6 +193,16 @@ describe('parseRoomToHost', () => {
   it.each([
     [env('room_state', { code: 'bad', gameId: 'proszkowska-drift', phase: 'ready', roundId: 0, slots }), /code/],
     [env('room_state', { code: 'K7M2Q', gameId: 'proszkowska-drift', phase: 'ready', roundId: 0, slots: [{ slot: 1 }] }), /label/],
+    [
+      env('room_state', {
+        code: 'K7M2Q',
+        gameId: 'proszkowska-drift',
+        phase: 'ready',
+        roundId: 0,
+        slots: [{ slot: 1, label: 'P1', color: 'red', connected: false }],
+      }),
+      /reserved/,
+    ],
     [env('room_state', { code: 'K7M2Q', gameId: 'proszkowska-drift', phase: 'ready', roundId: 0, slots: {} }), /slots/],
     [env('player_left', { slot: 2 }), /reason/],
     [env('input', { slot: 1, axes: {} }), /seq/],
