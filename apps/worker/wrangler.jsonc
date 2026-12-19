@@ -1,6 +1,7 @@
 // Cloudflare Worker and Room Durable Object for the hosted platform (H3, D-50,
-// D-57). Workers Builds deploys main (D-53); the build settings and the real
-// D1 database_id are configured in H7.
+// D-57). Workers Builds deploys main (D-53); its build settings and the remote
+// D1 migrations are configured in H7. The database_id is an identifier, not a
+// secret; API tokens and OAuth secrets never go into this file.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "proszkowskadrift",
@@ -9,25 +10,25 @@
   "observability": { "enabled": true },
   "assets": {
     "directory": "./public",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
   },
   "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "RoomObject" }]
+    "bindings": [{ "name": "ROOMS", "class_name": "RoomObject" }],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomObject"] }],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "proszkowskadrift-accounts",
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
-    }
+      "database_id": "14f7a342-75f0-4124-834d-20de68ec7213",
+      "migrations_dir": "migrations",
+    },
   ],
   "ratelimits": [
     {
       "name": "ROOM_CREATE_LIMIT",
       "namespace_id": "1001",
-      "simple": { "limit": 10, "period": 60 }
-    }
-  ]
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
 }
