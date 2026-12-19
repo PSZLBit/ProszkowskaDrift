@@ -200,6 +200,8 @@ Vitest suites in `packages/protocol/tests`:
   host commands, `kick` without a slot, unknown types dropped, custom payload
   limit, controller input sequence in the envelope.
 - `input.test.ts`: axis range and finiteness, button types, undeclared keys.
+- `feedback.test.ts` (D-63): layout feedback status and vibration limits,
+  invalid fields ignored, builder round trip.
 - `manifest.test.ts`: the Proszkowska Drift example manifest, every control
   type, invalid ids, versions, names, player counts, controls, custom entries,
   and input schemas; layout-to-input-key mapping.
@@ -214,7 +216,8 @@ names the Go test it ports:
 - `slots.test.ts`: slot order, labels and colors, `maxPlayers` from the
   manifest, duplicate token, reconnect, leave, kick and blocked token, end.
 - `host.test.ts`: host resume and auth, the host-command transition table,
-  `minPlayers` for start, host phase, `select_game`, feedback routing, no
+  `minPlayers` for start, host phase (a reported `ready` or `attract` without
+  a round id clears the round, D-63), `select_game`, feedback routing, no
   tokens in outbound messages.
 - `input.test.ts`: phase gating, schema and sequence checks, rate limit per
   slot, reconnect keeps the rate window, abuse thresholds (10 invalid,
@@ -322,7 +325,8 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
   controller loading.
 - `app.test.tsx`: invalid link; tap to join (fullscreen, wake lock, `join`
   frame); player label and orientation lock; input only while `playing` and
-  round-start vibration; swap to a custom controller and back on
+  round-start vibration; layout feedback status line and vibration, invalid
+  fields ignored, status cleared on a game change (D-63); swap to a custom controller and back on
   `game_changed` (orientation unlocked for the custom pad); missing custom
   controller; kicked screen; room-full notice; `token_in_use` notice that
   does not blame another tab.
@@ -331,7 +335,9 @@ The host page (`apps/host/tests`, happy-dom, D-61):
 
 - `room.test.ts`: the room view from `room_state`, joins, leaves, kicks,
   command echoes, and reported phases (reserved slots taken from `room_state`,
-  also on a fresh load, D-62); which commands each phase allows.
+  also on a fresh load, D-62; `ready` or `attract` without a round id clears
+  the round, D-63); which commands each phase allows.
+- `hostSdk.test.ts` (D-63): the screen module reads the room phase live.
 - `roomStore.test.ts`: the room kept in `sessionStorage` for a reload; broken
   entries ignored.
 - `catalog.test.ts`: manifests validated and sorted, every game in `games/`
@@ -356,17 +362,24 @@ into a storage state, so no GitHub sign-in is needed. `host.e2e.ts`:
 
 - A signed-out visit to `/` shows only the sign-in link, and room creation is
   `401`.
-- A signed-in host creates a room (code and QR code shown); two phone contexts
-  (Pixel 7, landscape) join; the host lists P1 and P2 as connected; Start
-  makes the phones show the round and a button held on phone 1 shows on the
-  test screen; Kick shows the removed screen on phone 2; a host reload
-  resumes the room with P1 connected; Reset reaches the phones; the game
-  switcher is usable between rounds; End shows the end on the phone and
-  returns the host to the lobby.
+- A signed-in host opens `/?roundSeconds=5` and creates a room (code and QR
+  code shown); the Proszkowska Drift screen module loads (canvas, four cars,
+  no test screen); two phone contexts (Pixel 7, landscape) join; the host
+  lists P1 and P2 as connected; Start makes the phones show the round and
+  each phone its spot (`Park in …`); holding Forward on phone 1 moves car 1;
+  the round expires into Results on the host, `Round over` and a rank
+  (`1st · … pts`) on each phone; a second round starts from the results;
+  Kick shows the removed screen on phone 2; a host reload resumes the room
+  with P1 connected and puts the lost round back to Ready, which reaches the
+  phone and clears its status (D-63); the game switcher is usable between
+  rounds; End shows the end on the phone and returns the host to the lobby.
+  The full-round test has a 90 s timeout, because CI renders WebGL in
+  software.
 
 Not covered yet: real Cloudflare deployment, quota, and latency (H7); sign-in
 against the real GitHub (manual check M-H3-SIGNIN below); real phones (manual
-check M-H4-PHONES below); a game screen module (H6); `game_changed` swapping
+check M-H4-PHONES below); parking a car end to end (manual check M-H6-DRIVE
+below; the unit tests park a car in `DriftSession`); `game_changed` swapping
 the pad end to end (needs a second game, H8).
 
 | ID | Check | Expected |
@@ -374,6 +387,7 @@ the pad end to end (needs a second game, H8).
 | M-H3-SIGNIN | With the development OAuth app in `apps/worker/.dev.vars`, local migrations applied, and `wrangler dev` running: issue an invitation with `npm run invite -w @pd/worker -- --local --origin http://localhost:8787`, open it, sign in with GitHub, open `/api/me`, create a room from the browser console, log out, open the invitation again | Sign-in lands on `/`; `/api/me` shows the e-mail; room creation returns `201`; after logout `/api/me` is `401`; the used invitation shows the `410` page |
 | M-H4-PHONES | Run `npm run build`, then `npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https` and `node apps/worker/scripts/dev-host.ts` (local migrations applied). On an Android phone (Chrome) and an iPhone (Safari) on the same Wi-Fi, open the printed LAN join link and accept the self-signed certificate; tap to join, then in the dev host: `start`, press several buttons at once, turn on airplane mode for 10 s and off, `pause`/`resume`, hold a button and pull down the notification shade, `kick <slot>`, reload the page, then open the join link with one letter of the code changed | Each phone gets its own slot and color; the dev host logs every press and release, including two buttons held together; the screen stays on; Android goes fullscreen in landscape, iOS shows the rotate hint in portrait; after airplane mode the phone reconnects to the same slot; a press held through pause is sent again on resume; the held button is released when the shade opens; kick shows the removed screen, and a reload is refused; the changed code shows that the room does not exist and stops retrying |
 
+| M-H6-DRIVE | With local migrations applied, `npm run build`, `npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https`, and a signed-in host page on the laptop (M-H5-HOST): create a Proszkowska Drift room, press F12 with nobody joined, then join one real phone (LAN link as in M-H4-PHONES), press F12 again, start, drive into the assigned spot, hit a wall, let a second round expire, and watch the frame rate (browser performance overlay) | The F12 debug round runs with the arrow keys and stops when the phone joins; F12 is refused while the phone is connected; the phone shows `Park in <spot>`, buzzes on the wall hit, shows `Parked! +<points>` with a longer buzz, and its rank at the results; the TV shows the scoreboard and results; 60 FPS on the laptop. Record date, browser, and commit; real-phone latency is measured in H7 |
 | M-H5-HOST | With the development OAuth app in `apps/worker/.dev.vars`, local migrations applied, `npm run build`, and `npx -w @pd/worker wrangler dev` (Chrome or Firefox): open `http://localhost:8787/` signed out, sign in with GitHub, create a room on the laptop connected to the TV, press Fullscreen, open the join link in two phone-sized browser windows, start, reload the host page during the round, then sign out and sign in again, and End | Signed out shows only the sign-in button; after sign-in the lobby shows the e-mail; the room code and QR code are readable from across the room in fullscreen; the reload resumes the same room and both players keep their slots; End returns the host to the lobby. Scanning the QR code with real phones is part of the H7 check on `*.workers.dev`, because the join link of a local host page points at `localhost` |
 
 CI: `.github/workflows/platform.yml` (type check, build, unit tests, and the
@@ -1018,14 +1032,29 @@ tablet model, and whether it reproduces on hardware.
 Use fake tokens, fake slot labels, and no real names. Do not commit logs or
 screenshots containing personal data. Session test data is ephemeral.
 
-## Planned Game Tests (D-43, Decided)
+## Phaser Game Tests (D-43, D-63)
 
-Applies at cutover (P8). Until then, the Godot tests above are the current gate. The full migration plan and parity table are in
-[`phaser-migration-plan.md`](phaser-migration-plan.md).
+Since H6 (D-63), the Phaser game is the hosted game module
+`games/proszkowska-drift`, and the local Phaser client in `game/` is removed;
+the Godot tests above stay the gate for the local system until H8. Its tests
+run with the platform workspaces at the root (`npm run typecheck`,
+`npm test`; Vitest project `proszkowska-drift`), the game runs in the host
+page, and the end-to-end test above plays a full round. The v1 protocol and
+server connection tests and their Go-server integration run are removed with
+the local client; the Playwright smoke of the local page is replaced by the
+end-to-end test. Hosted-module tests in `games/proszkowska-drift/tests/host`:
+`inputMapping.test.ts` (interim layout buttons to steer and throttle),
+`roundLength.test.ts` (`roundSeconds` default, clamping, invalid values),
+`feedback.test.ts` (spot, parked, rank texts, ordinals, collision buzz
+throttle), and `driftSession.test.ts` (players and input from the room,
+reconnect sequence, stale input, phase reports for start, pause, resume,
+reset, and results, spot, parked, and rank feedback, a reloaded page resetting
+a lost round, collision buzzes, the debug round refused while a player is
+connected and stopped when one joins, listener disposal). The round
+controller tests drop the host keys and the v1 connection loss (D-63).
 
-Automated (after the scaffold, phase P2):
-
-Commands (run from the repository root; the scaffold is in `game/`):
+The record below is the state before H6 (2026-12-19). Commands then (run from
+the repository root; the scaffold was in `game/`):
 
 ```powershell
 npm --prefix game ci
@@ -1034,7 +1063,7 @@ npm --prefix game test
 npm --prefix game run build
 ```
 
-Status (2026-12-19): the scaffold, the pure logic, the server connection, and
+Status (2026-12-19, before H6): the scaffold, the pure logic, the server connection, and
 the P5 car model, MFD layout, and the P6 round controller are in place with
 Vitest tests (227 unit tests; 6 integration tests run with `PD_SERVER_INTEGRATION=1`): round clock, slot input store, MFD score model,
 protocol parsing and validation, parking detector, task assignment, task manager,
@@ -1078,7 +1107,10 @@ handshake, four joins, start, input, pause, resume, reset, and kick (6 tests).
   F12 round, and reports no console errors (automated, in CI). A screenshot
   comparison with a reference made from placeholders only is not yet added.
 
-Manual, recorded with date, browser version, laptop OS, and commit:
+Manual, recorded with date, browser version, laptop OS, and commit. M-P1-03,
+M-P7-01, and M-P7-02 are superseded by H8 and M-H6-DRIVE (D-63); M-P5-ART now
+runs as `npm run build` plus M-H6-DRIVE with
+`games/proszkowska-drift/assets/Large Parking Lot/` present, then absent:
 
 | ID | Check | Pass criterion |
 |---|---|---|

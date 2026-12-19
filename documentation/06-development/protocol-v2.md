@@ -3,7 +3,7 @@
 Status: Decided
 Last updated: 2026-12-19
 
-Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59, D-60, D-61,
+Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59, D-60, D-61, D-63,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
 the cutover (H8). The types, parsers, and validators of this contract are
@@ -77,7 +77,7 @@ Unchanged from version 1, with `v: 2`:
 | `resume` | `{hostToken}` | First message on every host socket; also after a reload |
 | `select_game` | `{gameId}` | Only between rounds; controllers receive `game_changed` |
 | `host_command` | `{command, slot?}` | `start`, `pause`, `resume`, `reset`, `end`, `kick`; `slot` is required for `kick` and ignored otherwise |
-| `phase` | `{phase, timeLeftMs?, roundId}` | Game-reported phase, forwarded to controllers |
+| `phase` | `{phase, timeLeftMs?, roundId}` | Game-reported phase, forwarded to controllers; `ended` is denied; `ready` or `attract` with `roundId` 0 clears the round (D-63) |
 | `to_player` | `{slot, payload}` | Game feedback for one player (task, score, state) |
 | `broadcast` | `{payload}` | Game feedback for all players |
 
@@ -117,6 +117,21 @@ In room-to-host `input`, `seq` is the controller's envelope sequence, carried in
 | `phase` | `{phase, timeLeftMs?, roundId}` |
 | `feedback` | `{payload}` (from `to_player` or `broadcast`) |
 | `error` | `{code, message}` |
+
+### Layout Feedback (D-63)
+
+For a game with a `layout` controller, the controller shell reads these
+`feedback` payload fields; a custom controller gets the raw payload instead:
+
+| Field | Rule | Shell behavior |
+|-------|------|----------------|
+| `status` | String, at most 64 characters | Shown as one line above the controls; `""` clears it; the line is also cleared when the game changes |
+| `vibrate` | 1–8 integers, each 0–2000 (ms) | Passed to `navigator.vibrate` |
+
+Invalid or unknown fields are ignored, not errors. `parseLayoutFeedback` and
+`layoutFeedback` in `packages/protocol` read and build the payload. Every
+host message counts against the room's request budget, so games send feedback
+only on changes.
 
 ## Field Rules
 

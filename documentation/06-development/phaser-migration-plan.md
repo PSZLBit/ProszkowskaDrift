@@ -8,6 +8,14 @@ This plan executes the decision in
 (D-43, Decided 2026-12-09). Until the cutover (P8), the implemented game is the
 Godot 4 project in `game/`, and the rest of the documentation describes it.
 
+> **Superseded in part (D-63, 2026-12-19):** the hosted platform (ADR-0006)
+> took over the Phaser port. In H6 the Phaser logic moved to
+> `games/proszkowska-drift` and runs as a hosted game module; the local Phaser
+> client (`game/src/main.ts`, the v1 server connection, and the Node tooling in
+> `game/`) is removed. P7 and P8 do not run: Godot stays the local client
+> until the hosted cutover (H8), which removes it. P2–P6 below are the record
+> of the port.
+
 Scope: the game client only (`game/`). Unchanged: `server/` (Go),
 `controller-android/` (Kotlin), the protocol in `protocol.md`, and the session
 rules in ADR-0003.
