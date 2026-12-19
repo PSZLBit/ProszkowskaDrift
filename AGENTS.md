@@ -9,9 +9,9 @@ complete a sequence of parking tasks in three-minute rounds and score points for
 speed, precision, and clean driving. No accounts, no internet play, no personal
 data. Drift and racing are post-MVP.
 
-Monorepo layout (D-07): `server/` (Go), `game/` (TypeScript + Phaser 3 per
-D-43; Godot 4 until the D-43 cutover), `controller-android/` (minimal Kotlin,
-API 19), `documentation/`.
+Monorepo layout (D-07): `server/` (Go), `game/` (Godot 4, the local client
+until the H8 cutover; the Phaser game moved to `games/proszkowska-drift` in H6,
+D-63), `controller-android/` (minimal Kotlin, API 19), `documentation/`.
 
 Planned platform (D-49 to D-52, ADR-0006, Decided 2026-12-15): the project
 becomes a hosted multi-game web platform. A gamemaster's browser page is the
@@ -92,6 +92,11 @@ is the implemented one. Work follows
   end-to-end test in `e2e/` on `wrangler dev`.
 - D-62: `room_state` slots carry `reserved`; the host page checks `/api/me`
   when its room stays unreachable and offers Leave room.
+- D-63: H6 moved the Phaser game to `games/proszkowska-drift` as a hosted
+  `GameModule` (screen `src/screen.ts`); the local Phaser client is removed and
+  P7/P8 are superseded by H8; layout feedback `{status, vibrate}` on phones;
+  `?roundSeconds=` on the host page; F12 debug round only while nobody is
+  connected; no host keys; a reported `ready` clears the round.
 - D-54: gamemaster accounts are invite-only and required to host (sign-in with
   GitHub per D-58, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster

@@ -1,6 +1,6 @@
-import type { ErrorCode, GameRef, Phase } from '@pd/protocol';
+import { parseLayoutFeedback, type ErrorCode, type GameRef, type Phase } from '@pd/protocol';
 import type { ConnectionStatus, ControllerConnection } from '@pd/sdk';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ControllerRegistry } from './customControllers';
 import type { Device } from './device';
 import { CustomPad, LayoutPad } from './pads';
@@ -49,11 +49,24 @@ export function App({ code, createConnection, device, registry }: AppProps) {
   const [game, setGame] = useState<GameRef | undefined>(undefined);
   const [phase, setPhase] = useState<Phase>('attract');
   const [notice, setNotice] = useState<string | undefined>(undefined);
+  // Layout feedback (D-63) is kept here, not in the pad, so a status the game
+  // sends right after the welcome is not lost before the pad has rendered.
+  const [feedbackStatus, setFeedbackStatus] = useState('');
+  const gameRef = useRef<GameRef | undefined>(undefined);
 
   useEffect(() => {
     if (!connection) {
       return;
     }
+    // A new game clears the status line; a rejoin to the same game keeps it.
+    const take = (next: GameRef) => {
+      const current = gameRef.current;
+      if (!current || current.id !== next.id || current.version !== next.version) {
+        setFeedbackStatus('');
+      }
+      gameRef.current = next;
+      setGame(next);
+    };
     const lock = (next: GameRef) => {
       if (next.controller.kind === 'layout') {
         device.lockOrientation(next.controller.layout.orientation);
@@ -71,12 +84,25 @@ export function App({ code, createConnection, device, registry }: AppProps) {
       connection.on('welcome', ({ slot, label, color, phase: current, game: next }) => {
         setPlayer({ slot, label, color });
         setPhase(current);
-        setGame(next);
+        take(next);
         lock(next);
       }),
       connection.on('game_changed', ({ game: next }) => {
-        setGame(next);
+        take(next);
         lock(next);
+      }),
+      connection.on('feedback', ({ payload }) => {
+        // Custom controllers get the raw payload from their pad instead.
+        if (gameRef.current?.controller.kind !== 'layout') {
+          return;
+        }
+        const feedback = parseLayoutFeedback(payload);
+        if (feedback.status !== undefined) {
+          setFeedbackStatus(feedback.status);
+        }
+        if (feedback.vibrate !== undefined) {
+          device.vibrate(feedback.vibrate);
+        }
       }),
       connection.on('phase', ({ phase: next }) => setPhase(next)),
       connection.on('error', ({ code: errorCode }) => {
@@ -143,7 +169,14 @@ export function App({ code, createConnection, device, registry }: AppProps) {
         <span class="phase">{reconnecting ? (notice ?? 'Reconnecting…') : PHASE_TEXT[phase]}</span>
       </header>
       {game.controller.kind === 'layout' ? (
-        <LayoutPad key={`${game.id}@${game.version}`} game={game} phase={phase} connection={connection} device={device} />
+        <LayoutPad
+          key={`${game.id}@${game.version}`}
+          game={game}
+          phase={phase}
+          connection={connection}
+          device={device}
+          status={feedbackStatus}
+        />
       ) : (
         <CustomPad
           key={`${game.id}@${game.version}`}

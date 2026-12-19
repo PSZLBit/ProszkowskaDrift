@@ -1,0 +1,23 @@
+{
+  "name": "@pd/game-proszkowska-drift",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Proszkowska Drift as a hosted game module: manifest, Phaser screen module, and game logic (H6, D-63).",
+  "exports": {
+    "./manifest.json": "./manifest.json",
+    "./screen": "./src/screen.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pd/protocol": "0.0.0",
+    "@pd/sdk": "0.0.0",
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.4"
+  }
+}

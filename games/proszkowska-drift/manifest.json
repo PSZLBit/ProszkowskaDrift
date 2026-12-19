@@ -4,6 +4,7 @@
   "name": "Proszkowska Drift",
   "minPlayers": 1,
   "maxPlayers": 4,
+  "screen": "src/screen.ts",
   "controller": {
     "kind": "layout",
     "layout": {

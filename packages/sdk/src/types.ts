@@ -25,6 +25,11 @@ export type ControllerModule = {
 
 /** Room events a game screen can listen to (protocol v2, Room → Host). */
 export type HostSdkEvents = {
+  /**
+   * The room's full state, sent again after the host page reconnects. Messages
+   * the game sent while disconnected were dropped, so a game reconciles here.
+   */
+  room_state: RoomToHostMessage<'room_state'>;
   input: RoomToHostMessage<'input'>;
   custom: RoomToHostMessage<'custom'>;
   player_joined: RoomToHostMessage<'player_joined'>;
@@ -43,6 +48,8 @@ export type HostSdk = {
   readonly game: GameManifest;
   /** The room's slots, with their connection state. */
   players(): readonly SlotInfo[];
+  /** The room's phase as the host page last saw it, e.g. a round still running after a reload. */
+  phase(): Phase;
   /** The game reports its phase; the room forwards it to controllers. */
   reportPhase(update: PhaseUpdate): void;
   /** Feedback for one player's controller. */

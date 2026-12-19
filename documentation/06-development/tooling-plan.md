@@ -100,8 +100,8 @@ site activated the free-tier gates that do not need extra tooling:
    `phaser-migration-plan.md`): headless import plus `game/tests/run_tests.gd` — active in
    `.github/workflows/game.yml` since the game scaffold. It pins Godot 4.7.2 and
    downloads it in CI. Export only on tags if CI time becomes a problem.
-   Node job (D-43, added 2026-12-11, runs next to the Godot job in the same
-   workflow): `npm ci`, `tsc --noEmit`, Vitest, `vite build`, and the Playwright
+   Node job (D-43, added 2026-12-11, removed in H6 by D-63 with the local
+   Phaser client; the game's checks moved to the Platform job): `npm ci`, `tsc --noEmit`, Vitest, `vite build`, and the Playwright
    browser smoke (`game/tests/e2e`, Chromium installed in CI). Node 24 (LTS),
    pins in `game/package.json`: Vite 7.3.8, Vitest 5.1.2 (bumped from 3.2.7 by
    Dependabot, which removed the `tinypool` advisory), Playwright 1.66.0,
@@ -115,9 +115,10 @@ site activated the free-tier gates that do not need extra tooling:
    TypeScript 5.9.3 and Vitest 5.1.2, the same versions as `game/`. The shared
    compiler settings are in `tsconfig.base.json` (strict,
    `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, no DOM types so
-   packages also run in Workers). Workspaces: `packages/*` and `apps/*`;
-   `games/*` joins when a game gets code (H6), and `game/` keeps its own
-   lockfile until it moves in H6. `apps/worker` (H3, D-57) pins Wrangler
+   packages also run in Workers). Workspaces: `packages/*`, `apps/*`, and
+   `games/*` (since H6, D-63: `games/proszkowska-drift` pins Phaser 3.90.0
+   and builds with the host's Vite 8.4.4; `game/package.json` and its
+   lockfile are removed). `apps/worker` (H3, D-57) pins Wrangler
    4.176.0 and `@cloudflare/vitest-plugin` 1.13.0, which runs the worker tests
    inside workerd on the same Vitest 5.1.2 (the older
    `@cloudflare/vitest-pool-workers` is deprecated and needed Vitest 4). The
@@ -126,7 +127,7 @@ site activated the free-tier gates that do not need extra tooling:
    typechecked with `tsconfig.scripts.json` and `@types/node` 24.19.5. Local
    OAuth secrets live in the gitignored `apps/worker/.dev.vars`.
    `apps/controller` (H4, D-60) pins Preact 11.3.0, Vite 8.4.4 (the version
-   Vitest already uses; `game/` keeps 7.3.8 in its own lockfile until H6), and
+   Vitest already uses; the 7.3.8 of the old `game/` lockfile is gone since H6), and
    happy-dom 21.0.4 for its tests; JSX uses Vite's built-in transform, so there
    is no `@preact/preset-vite` or Babel. `npm run build` at the root builds
    every workspace that has a `build` script; the controller goes to the
@@ -135,8 +136,10 @@ site activated the free-tier gates that do not need extra tooling:
    `apps/host` (H5, D-61) uses the same Preact, Vite, and happy-dom pins and
    adds `qrcode-generator` 2.0.4 (fixed by ADR-0006); it builds into the
    gitignored `apps/worker/public/host/`. `apps/worker/public/.assetsignore` is
-   tracked so the assets folder exists before a build (D-62). The end-to-end test uses Playwright
-   1.66.0 (the same pin as `game/`) and `@types/node` 24.19.5 as root
+   tracked so the assets folder exists before a build (D-62). The host build
+   emits each game's screen module as its own lazy chunk; the warning limit is
+   1.5 MB for the Phaser chunk (D-63). The end-to-end test uses Playwright
+   1.66.0 (the pin the old `game/` used) and `@types/node` 24.19.5 as root
    devDependencies, with its config in `e2e/`; the Platform job installs
    Chromium and runs `npm run test:e2e` after the unit tests and uploads the
    report on failure. `npm run typecheck` also checks `e2e/`.

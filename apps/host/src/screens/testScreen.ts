@@ -10,8 +10,8 @@ const PHASE_AFTER: Partial<Record<HostCommand, Phase>> = {
 };
 
 /**
- * The built-in screen for games without a screen module (D-61), used until
- * H6. It shows every slot's latest input and reports the obvious phase for
+ * The built-in screen for games without a screen module (D-61), also shown
+ * when a game's screen chunk fails to load. It shows every slot's latest input and reports the obvious phase for
  * each accepted round command, so controllers follow the round.
  */
 export function createTestScreen(): GameModule {

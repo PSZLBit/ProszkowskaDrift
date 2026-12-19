@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hostKeyCommand, RoundController } from '../src/round/roundController';
+import { RoundController } from '../src/round/roundController';
 import type { CarSample } from '../src/tasks/taskManager';
 import { rectCenter } from '../src/geometry/geometry';
 import { DEFAULT_ROUND_LENGTH_MS } from '../src/round/roundClock';
@@ -18,7 +18,7 @@ function harness(options: { connected?: boolean } = {}) {
       sent.push({ type, data });
       return connected;
     },
-    isConnected: () => connected,
+    debugBlocked: () => connected,
   });
   controller.onNotice = (text) => notices.push(text);
   return {
@@ -213,6 +213,29 @@ describe('task completion and early finish', () => {
 });
 
 describe('pause, resume, reset, end, kick', () => {
+  it('ignores a pause that arrives after the round has ended', () => {
+    // The room accepted the pause before it saw the game's results report.
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.configure(5_000);
+    h.c.hostCommand('start', 0, 1);
+    h.c.update(6, new Map());
+    expect(h.c.phase).toBe('results');
+    h.c.hostCommand('pause', 0, 0);
+    expect(h.c.phase).toBe('results');
+    h.c.hostCommand('resume', 0, 0);
+    expect(h.c.phase).toBe('results');
+  });
+
+  it('ignores a resume while not paused and a pause while not playing', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('resume', 0, 0);
+    expect(h.c.phase).toBe('attract');
+    h.c.hostCommand('pause', 0, 0);
+    expect(h.c.phase).toBe('attract');
+  });
+
   it('excludes paused time from the completion time', () => {
     const h = harness();
     h.c.slotJoined(1);
@@ -340,78 +363,16 @@ describe('scoreboard', () => {
 
   it('uses the state line text for each phase', () => {
     const h = harness();
-    expect(h.c.stateText()).toBe('Press Enter to start');
+    expect(h.c.stateText()).toBe('Waiting for the host to start');
     h.c.slotJoined(1);
     h.c.hostCommand('start', 0, 1);
     expect(h.c.stateText()).toBe('Drive to your spot');
   });
 
-  it('tells the host to restart the server after the session ends', () => {
+  it('says the room has ended after end', () => {
     const h = harness();
     h.c.hostCommand('end', 0, 0);
-    expect(h.c.stateText()).toBe('Session ended. Restart the server');
-    expect(hostKeyCommand('ended', 'Enter')).toBeNull();
-  });
-});
-
-describe('connection loss', () => {
-  // The server resets the session to attract when the game connection drops
-  // (protocol.md), so the game abandons its round to match.
-  it('abandons a running round and returns to attract', () => {
-    const h = harness();
-    h.c.slotJoined(1);
-    h.c.slotJoined(2);
-    h.c.hostCommand('start', 0, 3);
-    h.c.handleCollision(1);
-    h.c.connectionLost();
-    expect(h.c.phase).toBe('attract');
-    expect(h.c.roundId).toBe(0);
-    expect(h.c.activeSlots()).toEqual([]);
-    expect(h.c.boardRows()).toEqual([]);
-    expect(h.c.tasks.taskCount()).toBe(0);
-    expect(h.c.clock.phase).toBe(0);
-    expect(h.c.remainingMs()).toBe(180_000);
-  });
-
-  it('does not end the round or send results while offline', () => {
-    const h = harness();
-    h.c.slotJoined(1);
-    h.c.hostCommand('start', 0, 1);
-    h.c.connectionLost();
-    h.sent.length = 0;
-    h.c.update(200, new Map());
-    expect(h.c.phase).toBe('attract');
-    expect(h.sent).toEqual([]);
-  });
-
-  it('a new start after reconnecting runs a fresh round', () => {
-    const h = harness();
-    h.c.slotJoined(1);
-    h.c.hostCommand('start', 0, 1);
-    h.c.hostCommand('pause', 0, 1);
-    h.c.connectionLost();
-    h.c.slotJoined(1);
-    h.c.hostCommand('start', 0, 1);
-    expect(h.c.phase).toBe('playing');
-    expect(h.c.tasks.taskCount()).toBe(1);
-    h.c.update(0.5, parkedCars(h.c, [1]));
-    expect(h.c.phase).toBe('results');
-  });
-
-  it('an ended session stays ended', () => {
-    const h = harness();
-    h.c.slotJoined(1);
-    h.c.hostCommand('end', 0, 0);
-    h.c.connectionLost();
-    expect(h.c.phase).toBe('ended');
-  });
-
-  it('leaves the lobby as it is when no round was running', () => {
-    const h = harness();
-    h.c.slotJoined(1);
-    h.c.connectionLost();
-    expect(h.c.phase).toBe('attract');
-    expect(h.c.activeSlots()).toEqual([]);
+    expect(h.c.stateText()).toBe('Room ended');
   });
 });
 
@@ -432,6 +393,16 @@ describe('car collisions', () => {
     expect(h.c.tasks.getTask(1)?.collisions).toBe(2);
   });
 
+  it('reports each counted hit to the collision listener', () => {
+    const h = harness();
+    const hits: number[] = [];
+    h.c.onCollision = (slot) => hits.push(slot);
+    h.c.slotJoined(2);
+    h.c.hostCommand('start', 0, 1);
+    h.c.handleCarStep(2, { collisionStarted: true, bumpHit: true });
+    expect(hits).toEqual([2, 2]);
+  });
+
   it('counts nothing when the step has no hit', () => {
     const h = harness();
     h.c.slotJoined(1);
@@ -442,7 +413,7 @@ describe('car collisions', () => {
 });
 
 describe('debug drive (F12)', () => {
-  it('is refused while connected', () => {
+  it('is refused while a player is connected', () => {
     const h = harness({ connected: true });
     expect(h.c.toggleDebugDrive()).toBe(false);
     expect(h.c.phase).toBe('attract');
@@ -458,6 +429,26 @@ describe('debug drive (F12)', () => {
     expect(h.c.phase).toBe('ready');
     expect(h.c.activeSlots()).toEqual([]);
     expect(h.c.tasks.taskCount()).toBe(0);
+  });
+});
+
+describe('debug drive stop', () => {
+  it('ends the debug round even once a player blocks the toggle', () => {
+    let blocked = false;
+    const c = new RoundController({ send: () => true, debugBlocked: () => blocked });
+    c.toggleDebugDrive();
+    blocked = true;
+    expect(c.toggleDebugDrive()).toBe(false);
+    c.stopDebugDrive();
+    expect(c.isDebugDrive()).toBe(false);
+    expect(c.phase).toBe('ready');
+    expect(c.activeSlots()).toEqual([]);
+  });
+
+  it('does nothing without a debug round', () => {
+    const c = new RoundController({ send: () => true, debugBlocked: () => false });
+    c.stopDebugDrive();
+    expect(c.phase).toBe('attract');
   });
 });
 
@@ -516,29 +507,5 @@ describe('car presence', () => {
     h.c.slotJoined(3);
     h.c.slotLeft(3);
     expect(h.c.carPresence(3)).toBe('empty');
-  });
-});
-
-describe('host keys (Enter, P, R)', () => {
-  it('Enter starts from attract, ready, and results, and resumes when paused', () => {
-    expect(hostKeyCommand('attract', 'Enter')).toBe('start');
-    expect(hostKeyCommand('ready', 'Enter')).toBe('start');
-    expect(hostKeyCommand('results', 'Enter')).toBe('start');
-    expect(hostKeyCommand('paused', 'Enter')).toBe('resume');
-    expect(hostKeyCommand('playing', 'Enter')).toBeNull();
-    expect(hostKeyCommand('ended', 'Enter')).toBeNull();
-  });
-
-  it('P pauses while playing and resumes while paused', () => {
-    expect(hostKeyCommand('playing', 'p')).toBe('pause');
-    expect(hostKeyCommand('paused', 'p')).toBe('resume');
-    expect(hostKeyCommand('attract', 'p')).toBeNull();
-  });
-
-  it('R resets while playing, paused, or showing results', () => {
-    expect(hostKeyCommand('playing', 'r')).toBe('reset');
-    expect(hostKeyCommand('paused', 'r')).toBe('reset');
-    expect(hostKeyCommand('results', 'r')).toBe('reset');
-    expect(hostKeyCommand('attract', 'r')).toBeNull();
   });
 });
