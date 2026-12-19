@@ -37,3 +37,21 @@ export function deleteAccountSql(email: string): string {
   }
   return `DELETE FROM accounts WHERE email = ${quote(email)} RETURNING id, provider, email;`;
 }
+
+/** The fixed local account the dev host signs in as (development database only). */
+export const DEV_ACCOUNT_ID = 'dev-host';
+
+/** A local gamemaster account and one session for the dev host script (D-60). */
+export function devSessionSql(sessionHash: string, createdAt: number, expiresAt: number): string {
+  if (!HEX_HASH.test(sessionHash)) {
+    throw new Error('session hash must be 64 lowercase hex characters');
+  }
+  if (expiresAt <= createdAt) {
+    throw new Error('expiry must be after creation');
+  }
+  const created = integer(createdAt, 'createdAt');
+  return [
+    `INSERT OR IGNORE INTO accounts (id, provider, provider_user_id, email, created_at) VALUES ('${DEV_ACCOUNT_ID}', 'github', '${DEV_ACCOUNT_ID}', 'dev-host@localhost', ${created});`,
+    `INSERT INTO sessions (id_hash, account_id, created_at, expires_at) VALUES ('${sessionHash}', '${DEV_ACCOUNT_ID}', ${created}, ${integer(expiresAt, 'expiresAt')});`,
+  ].join(' ');
+}

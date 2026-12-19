@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deleteAccountSql, invitationInsertSql, quote } from '../scripts/adminSql';
+import { deleteAccountSql, devSessionSql, invitationInsertSql, quote } from '../scripts/adminSql';
 
 const HASH = 'a'.repeat(64);
 
@@ -19,5 +19,12 @@ describe('admin SQL', () => {
     );
     expect(() => deleteAccountSql('not an e-mail')).toThrow();
     expect(() => quote('a\nb')).toThrow();
+  });
+
+  it('builds the dev host account and session from validated values', () => {
+    const sql = devSessionSql(HASH, 1000, 2000);
+    expect(sql).toContain("INSERT OR IGNORE INTO accounts");
+    expect(sql).toContain(`VALUES ('${HASH}', 'dev-host', 1000, 2000);`);
+    expect(() => devSessionSql('nope', 1000, 2000)).toThrow();
   });
 });
