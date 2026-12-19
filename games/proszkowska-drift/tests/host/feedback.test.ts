@@ -14,7 +14,7 @@ describe('feedback texts', () => {
   });
 
   it('shows the points and buzzes when parked', () => {
-    expect(parkedFeedback(950)).toEqual({ status: 'Parked! +950', vibrate: [60, 40, 60] });
+    expect(parkedFeedback(950)).toEqual({ status: 'Parked! +950', vibrate: [80, 40, 80, 40, 160] });
   });
 
   it('shows the rank and score at the results', () => {
