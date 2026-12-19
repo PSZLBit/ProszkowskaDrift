@@ -1,7 +1,7 @@
 # Vision and Scope
 
 Status: Decided
-Last updated: 2026-12-15
+Last updated: 2026-12-20
 
 ## Vision
 
@@ -78,7 +78,8 @@ spectators, and independent of internet access or accounts.
 
 ## Non-Goals for MVP
 
-- Internet play, accounts, persistent profiles, personal data, player names.
+- Internet play, accounts, persistent profiles, personal data, player names
+  (the hosted platform adds optional ephemeral names after the MVP system, D-65).
 - iOS controllers, phones as controllers, bring-your-own devices.
 - 3D graphics, realistic vehicle physics, drifting as a core mechanic.
 - Car-to-car collisions or PvP collisions.
