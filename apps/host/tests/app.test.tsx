@@ -143,7 +143,7 @@ describe('sign-in gate', () => {
   it('shows only the sign-in link when signed out', async () => {
     api.me.mockResolvedValue(undefined);
     await mount();
-    const link = root.querySelector('a.primary');
+    const link = root.querySelector('a[href="/auth/github/start"]');
     expect(link?.getAttribute('href')).toBe('/auth/github/start');
     expect(link?.textContent).toBe('Sign in with GitHub');
     expect(root.querySelectorAll('button')).toHaveLength(0);
@@ -188,11 +188,6 @@ describe('account controls', () => {
     expect(root.textContent).toContain('Sign in with GitHub');
   });
 
-  it('toggles fullscreen', async () => {
-    await mount();
-    await click('Fullscreen');
-    expect(fullscreen.toggle).toHaveBeenCalled();
-  });
 });
 
 describe('lobby', () => {
@@ -223,6 +218,22 @@ describe('lobby', () => {
 });
 
 describe('room view', () => {
+  it('toggles fullscreen', async () => {
+    await inRoom();
+    await click('Fullscreen');
+    expect(fullscreen.toggle).toHaveBeenCalled();
+  });
+
+  it('shows the lobby between rounds and the game screen during a round', async () => {
+    const socket = await inRoom();
+    expect(root.querySelector('.room')?.getAttribute('data-layout')).toBe('lobby');
+    expect(root.querySelector('.phase')?.textContent).toBe('Waiting for players');
+    await server(() => socket.receive('host_command', { command: 'start', roundId: 1 }));
+    expect(root.querySelector('.room')?.getAttribute('data-layout')).toBe('round');
+    // The game screen is the same element in both layouts, so the game is not remounted.
+    expect(root.querySelectorAll('.test-screen')).toHaveLength(1);
+  });
+
   it('shows the join QR code, the code, and the players', async () => {
     await inRoom();
     expect(root.querySelector('.code')?.textContent).toBe('K7M2Q');
@@ -307,12 +318,12 @@ describe('room view', () => {
   it('starts a round and the test screen reports the phase', async () => {
     const socket = await inRoom();
     expect(root.querySelector('.test-screen')?.textContent).toContain('has no screen module yet');
-    await click('Start');
+    await click('Start round');
     expect(socket.frames().at(-1)).toEqual({ v: 2, type: 'host_command', data: { command: 'start' } });
     await server(() => socket.receive('host_command', { command: 'start', roundId: 1 }));
     expect(socket.frames().at(-1)).toEqual({ v: 2, type: 'phase', data: { phase: 'playing', roundId: 1 } });
-    expect(root.querySelector('.phase')?.textContent).toBe('Round running · round 1');
-    expect(button('Start').disabled).toBe(true);
+    expect(root.querySelector('.phase')?.textContent).toBe('Round 1 running');
+    expect(button('Start round').disabled).toBe(true);
     expect(button('Pause').disabled).toBe(false);
 
     await server(() => socket.receive('input', { slot: 1, seq: 3, axes: {}, buttons: { forward: true, left: false } }));
@@ -321,7 +332,7 @@ describe('room view', () => {
 
   it('shows a denied command', async () => {
     const socket = await inRoom();
-    await click('Start');
+    await click('Start round');
     await server(() => socket.receive('host_denied', { command: 'start', code: 'no_players', message: 'Not enough players are connected.' }));
     expect(root.textContent).toContain('Not enough players are connected.');
   });

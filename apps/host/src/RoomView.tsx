@@ -3,6 +3,10 @@ import type { GameModule } from '@pd/sdk';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { loadScreen, type HostGame, type LoadedScreen } from './catalog';
 import { createHostSdk } from './hostSdk';
+import { slotColor } from '@pd/theme';
+import { CodeTiles } from './CodeTiles';
+import type { Fullscreen } from './fullscreen';
+import { phaseText } from './gameSummary';
 import { QrCode } from './QrCode';
 import { availableCommands, reduceRoom, type HostSlot } from './room';
 import type { StoredRoom } from './roomStore';
@@ -13,21 +17,12 @@ export type RoomViewProps = {
   origin: string;
   createConnection: (room: StoredRoom) => HostConnection;
   createTestScreen: () => GameModule;
+  fullscreen: Fullscreen;
   onClosed: (reason: StopReason) => void;
   /** The room stayed unreachable: the shell checks whether the session is gone. */
   onUnreachable: () => void;
   /** Leave the room on this page without ending it. */
   onLeave: () => void;
-};
-
-const PHASE_TEXT: Record<string, string> = {
-  attract: 'Waiting to start',
-  ready: 'Ready',
-  countdown: 'Countdown',
-  playing: 'Round running',
-  paused: 'Paused',
-  results: 'Results',
-  ended: 'Ended',
 };
 
 function slotStatus(slot: HostSlot): string {
@@ -37,13 +32,20 @@ function slotStatus(slot: HostSlot): string {
   return slot.reserved ? 'Disconnected' : 'Open';
 }
 
-/** One hosted room: join QR code, players, round controls, and the game screen (D-61). */
-export function RoomView({ stored, games, origin, createConnection, createTestScreen, onClosed, onUnreachable, onLeave }: RoomViewProps) {
+/**
+ * One hosted room on the TV (D-61, D-66). Between rounds it is the lobby: the
+ * code, the QR code, and the seats fill the screen. During a round the game's
+ * screen fills it under a compact bar. The screen element stays mounted in
+ * both layouts, so the game is never remounted when the layout changes.
+ */
+export function RoomView({ stored, games, origin, createConnection, createTestScreen, fullscreen, onClosed, onUnreachable, onLeave }: RoomViewProps) {
   const connection = useMemo(() => createConnection(stored), [stored.code, stored.hostToken]);
   const [room, dispatch] = useReducer(reduceRoom, undefined);
   const [status, setStatus] = useState<HostConnectionStatus>({ kind: 'connecting', attempt: 1, unreachable: false });
   const [notice, setNotice] = useState<string | undefined>(undefined);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [fullscreenActive, setFullscreenActive] = useState(fullscreen.isActive());
+  useEffect(() => fullscreen.onChange(() => setFullscreenActive(fullscreen.isActive())), [fullscreen]);
   const [screen, setScreen] = useState<LoadedScreen['kind'] | 'missing' | undefined>(undefined);
   const screenRef = useRef<HTMLDivElement>(null);
   const roomRef = useRef(room);
@@ -126,117 +128,153 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
   const command = (name: Parameters<HostConnection['command']>[0], slot?: number) => {
     connection.command(name, slot);
   };
+  const lobby = !room || room.phase === 'attract' || room.phase === 'ready';
+  const gameName = games.find((candidate) => candidate.manifest.id === room?.gameId)?.manifest.name ?? 'Your room';
 
   return (
-    <main class="room">
-      <aside class="side">
-        <section class="join">
-          <QrCode text={joinUrl} />
-          <div class="code" aria-label="Room code">
-            {stored.code}
-          </div>
-          <div class="join-url">{joinUrl.replace(/^https?:\/\//, '')}</div>
-        </section>
-
-        {status.kind === 'connecting' && (
-          <p class="notice" role="status">
-            {status.unreachable ? 'The room is not reachable. Retrying…' : 'Connecting to the room…'}
+    <main class="room" data-layout={lobby ? 'lobby' : 'round'}>
+      <header class="room-bar">
+        <div class="room-title">
+          <h1>{gameName}</h1>
+          <p class="phase" data-phase={room?.phase} role="status">
+            {room ? phaseText(room.phase, room.roundId) : 'Connecting to the room…'}
           </p>
-        )}
-        {status.kind === 'connecting' && status.unreachable && (
-          <button type="button" onClick={onLeave}>
-            Leave room
-          </button>
-        )}
-
-        {room && (
-          <>
-            <section class="round">
-              <div class="phase" data-phase={room.phase}>
-                {PHASE_TEXT[room.phase]}
-                {room.roundId > 0 && ` · round ${room.roundId}`}
-              </div>
-              <div class="commands">
-                <button type="button" class="primary" disabled={!online || !can.start} onClick={() => command('start')}>
-                  Start
-                </button>
-                {can.resume ? (
-                  <button type="button" disabled={!online} onClick={() => command('resume')}>
-                    Resume
-                  </button>
-                ) : (
-                  <button type="button" disabled={!online || !can.pause} onClick={() => command('pause')}>
-                    Pause
-                  </button>
-                )}
-                <button type="button" disabled={!online || !can.reset} onClick={() => command('reset')}>
-                  Reset
-                </button>
-                {confirmEnd ? (
-                  <>
-                    <button type="button" class="danger" disabled={!online} onClick={() => command('end')}>
-                      End for everyone
-                    </button>
-                    <button type="button" onClick={() => setConfirmEnd(false)}>
-                      Cancel
-                    </button>
-                  </>
-                ) : (
-                  <button type="button" disabled={!online || !can.end} onClick={() => setConfirmEnd(true)}>
-                    End room…
-                  </button>
-                )}
-              </div>
-              {notice && (
-                <p class="notice" role="status">
-                  {notice}
-                </p>
-              )}
-              <label class="game-switch">
-                Game
-                <select
-                  value={room.gameId}
-                  disabled={!online || !can.selectGame}
-                  onChange={(event) => connection.selectGame((event.currentTarget as HTMLSelectElement).value)}
-                >
-                  {games.map(({ manifest }) => (
-                    <option key={manifest.id} value={manifest.id}>
-                      {manifest.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </section>
-
-            <section class="players">
-              <h2>Players</h2>
-              <ul>
-                {room.slots.map((slot) => (
-                  <li
-                    key={slot.slot}
-                    class={`player ${slot.connected ? 'connected' : slot.reserved ? 'away' : 'open'}`}
-                    style={{ '--player-color': slot.color }}
-                    data-slot={slot.slot}
-                  >
-                    <span class="chip" />
-                    <span class="player-label">{slot.label}</span>
-                    <span class="player-status">{slotStatus(slot)}</span>
-                    {(slot.reserved || slot.connected) && (
-                      <button type="button" class="quiet" disabled={!online} onClick={() => command('kick', slot.slot)}>
-                        Kick
-                      </button>
-                    )}
-                  </li>
+        </div>
+        {!lobby && <CodeTiles code={stored.code} class="code-small" />}
+        <div class="room-actions">
+          {room && (
+            <label class="game-switch">
+              <span class="visually-hidden">Game</span>
+              <select
+                value={room.gameId}
+                disabled={!online || !can.selectGame}
+                onChange={(event) => connection.selectGame((event.currentTarget as HTMLSelectElement).value)}
+              >
+                {games.map(({ manifest }) => (
+                  <option key={manifest.id} value={manifest.id}>
+                    {manifest.name}
+                  </option>
                 ))}
-              </ul>
-            </section>
-          </>
-        )}
-      </aside>
+              </select>
+            </label>
+          )}
+          {fullscreen.supported && (
+            <button type="button" class="btn" onClick={() => fullscreen.toggle()}>
+              {fullscreenActive ? 'Exit fullscreen' : 'Fullscreen'}
+            </button>
+          )}
+          {confirmEnd ? (
+            <span class="confirm-end" role="group" aria-label="End the room">
+              <button type="button" class="btn btn-light" disabled={!online} onClick={() => command('end')}>
+                End for everyone
+              </button>
+              <button type="button" class="btn" onClick={() => setConfirmEnd(false)}>
+                Cancel
+              </button>
+            </span>
+          ) : (
+            <button type="button" class="btn" disabled={!online || !can.end} onClick={() => setConfirmEnd(true)}>
+              End room…
+            </button>
+          )}
+        </div>
+      </header>
 
-      <section class="stage">
-        {screen === 'failed' && <p class="notice">The game screen did not load; showing the test screen.</p>}
-        {screen === 'missing' && <p class="notice">This page does not know the room's game. Reload the page.</p>}
+      {status.kind === 'connecting' && (
+        <div class="room-notice" role="status">
+          <p>{status.unreachable ? 'The room is not reachable. Retrying…' : 'Connecting to the room…'}</p>
+          {status.unreachable && (
+            <button type="button" class="btn" onClick={onLeave}>
+              Leave room
+            </button>
+          )}
+        </div>
+      )}
+
+      {lobby && (
+        <section class="join" aria-labelledby="join-heading">
+          <div class="join-text">
+            <h2 id="join-heading">
+              Scan the code with your phone, or open <span class="join-url">{joinUrl.replace(/^https?:\/\//, '')}</span>
+            </h2>
+            <CodeTiles code={stored.code} class="code-large" />
+          </div>
+          <div class="qr-frame">
+            <QrCode text={joinUrl} />
+          </div>
+        </section>
+      )}
+
+      {room && (
+        <ul class="players" aria-label="Seats">
+          {room.slots.map((slot) => {
+            const colors = slotColor(slot.color);
+            const state = slot.connected ? 'connected' : slot.reserved ? 'away' : 'open';
+            return (
+              <li
+                key={slot.slot}
+                class={`player ${state}`}
+                style={{ '--seat-fill': colors.fill, '--seat-text': colors.text }}
+                data-slot={slot.slot}
+              >
+                <span class="seat-label" aria-hidden="true">
+                  {slot.label}
+                </span>
+                <span class="seat-text">
+                  <strong class="player-label">{slot.label}</strong>
+                  <span class="player-status">{slotStatus(slot)}</span>
+                </span>
+                {(slot.reserved || slot.connected) && (
+                  <button
+                    type="button"
+                    class="btn btn-text seat-remove"
+                    aria-label={`Remove ${slot.label}`}
+                    disabled={!online}
+                    onClick={() => command('kick', slot.slot)}
+                  >
+                    Remove
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {room && (
+        <div class="round-controls">
+          <button type="button" class="btn btn-go start" disabled={!online || !can.start} onClick={() => command('start')}>
+            Start round
+          </button>
+          {lobby ? (
+            <p class="round-hint">The round starts with whoever has joined. Others can join between rounds.</p>
+          ) : (
+            <>
+              {can.resume ? (
+                <button type="button" class="btn" disabled={!online} onClick={() => command('resume')}>
+                  Resume
+                </button>
+              ) : (
+                <button type="button" class="btn" disabled={!online || !can.pause} onClick={() => command('pause')}>
+                  Pause
+                </button>
+              )}
+              <button type="button" class="btn" disabled={!online || !can.reset} onClick={() => command('reset')}>
+                Reset
+              </button>
+            </>
+          )}
+          {notice && (
+            <p class="notice" role="status">
+              {notice}
+            </p>
+          )}
+        </div>
+      )}
+
+      <section class="stage" aria-label="Game screen" aria-hidden={lobby ? 'true' : undefined}>
+        {screen === 'failed' && <p class="notice">The game screen did not load, so the test screen is shown.</p>}
+        {screen === 'missing' && <p class="notice">This page does not know the room’s game. Reload the page.</p>}
         <div class="screen" ref={screenRef} />
       </section>
     </main>

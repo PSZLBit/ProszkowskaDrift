@@ -27,7 +27,7 @@ export function QrCode({ text }: { text: string }) {
   return (
     <svg class="qr" viewBox={`${-QUIET_ZONE} ${-QUIET_ZONE} ${extent} ${extent}`} role="img" aria-label={`QR code for ${text}`} data-text={text}>
       <rect x={-QUIET_ZONE} y={-QUIET_ZONE} width={extent} height={extent} fill="#fff" />
-      <path d={path} fill="#000" shape-rendering="crispEdges" />
+      <path d={path} fill="#0B1440" shape-rendering="crispEdges" />
     </svg>
   );
 }
