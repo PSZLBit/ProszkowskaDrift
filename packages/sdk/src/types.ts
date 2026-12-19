@@ -43,6 +43,8 @@ export type HostSdk = {
   readonly game: GameManifest;
   /** The room's slots, with their connection state. */
   players(): readonly SlotInfo[];
+  /** The room's phase as the host page last saw it, e.g. a round still running after a reload. */
+  phase(): Phase;
   /** The game reports its phase; the room forwards it to controllers. */
   reportPhase(update: PhaseUpdate): void;
   /** Feedback for one player's controller. */

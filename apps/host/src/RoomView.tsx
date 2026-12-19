@@ -104,6 +104,7 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
         game: game.manifest,
         connection,
         players: () => roomRef.current?.slots ?? [],
+        phase: () => roomRef.current?.phase ?? 'attract',
         phaseReported: ({ phase, roundId }) => dispatch({ type: 'phase_reported', phase, roundId }),
       });
       module.mount(element, sdk);
