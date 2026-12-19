@@ -8,7 +8,8 @@ Owner: Brzana
 This ADR records decisions D-49 to D-52 (2026-12-15), D-53 (deploy path),
 D-54 (gamemaster accounts, 2026-12-19; see the amendment below), D-55
 (protocol v2 finalized in H1, 2026-12-19), D-56 (room-core reducer in H2,
-2026-12-19), and D-57 (Worker and Room Durable Object in H3, 2026-12-19). It changes the runtime
+2026-12-19), D-57 (Worker and Room Durable Object in H3, 2026-12-19), and D-58
+(GitHub-only sign-in, invitation and deletion process, 2026-12-19). It changes the runtime
 model from ADR-0001, ADR-0002, and ADR-0003. Until the cutover (phase H8 in
 [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md)) the
 implemented system is still the local one: the Go server, the Kotlin tablet
@@ -176,8 +177,8 @@ Players still have no accounts. The gamemaster role changes:
 
 - **Invite only.** An administrator issues a single-use, expiring invitation
   link. Redeeming it creates the gamemaster account. No self-registration.
-- **Sign-in required to host.** A gamemaster signs in with Google or GitHub
-  (OAuth). Only the provider user ID and e-mail address are requested. The
+- **Sign-in required to host.** A gamemaster signs in with GitHub (OAuth;
+  Google was dropped by D-58). Only the provider user ID and e-mail address are requested. The
   Worker issues a session cookie; `POST /api/rooms` and host WebSocket
   upgrades require it. Host resume still uses the host token from the room.
 - **Storage.** Cloudflare D1 holds accounts and invitations only. Room state,
@@ -191,14 +192,18 @@ Players still have no accounts. The gamemaster role changes:
   Room, player, and scoring rules are unchanged.
 
 Consequences: H3 adds the D1 schema, the OAuth callback, invitation redemption,
-and the session check. H5 adds the sign-in gate on the host page. Test
+and the session check.
+
+Update 2026-12-19 (D-58): sign-in is GitHub only. The PSZLBit organization owns
+a production and a development GitHub OAuth app. Administrators issue
+invitations and delete accounts with scripts in `apps/worker/scripts`;
+gamemasters can also delete their own account. Operations are described in
+[`gamemaster-accounts.md`](../06-development/gamemaster-accounts.md). H5 adds the sign-in gate on the host page. Test
 additions are listed in the hosted platform plan.
 
 ## Open Items
 
 - Cloudflare account owner and API token for CI (the team creates the account).
-- Gamemaster accounts: who creates the Google and GitHub OAuth apps, and how
-  administrators issue invitation links (D-54). Needed before H3.
 - Custom domain: optional, later; `*.workers.dev` is the default.
 - D-14 (Proszkowska Drift input scheme) stays `TBD`; the first layout is the
   interim 2+2 button scheme and is not final.
