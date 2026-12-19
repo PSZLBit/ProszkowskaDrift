@@ -1,9 +1,9 @@
 /**
  * Phaser scene for the MFD map, the four cars, and the round HUD (P5, P6).
  * Draws the map from the pure layout module, steps the car simulation each
- * frame, and feeds the round controller. Input comes from the server connection
- * while a round is playing. Without a server, the F12 debug round drives P1 with
- * the arrow keys.
+ * frame, and feeds the round controller. Input comes from the room's players
+ * while a round is playing (H6). While nobody is connected, the F12 debug round
+ * drives P1 with the arrow keys.
  *
  * Art comes from the "Large Parking Lot" sheets: the purchased copy when it is
  * installed locally, else the committed placeholders (D-34, D-39; artUrls.ts).
@@ -24,8 +24,7 @@ import {
   SPOTS,
   spotRect,
 } from '../map/mfdMap';
-import type { ServerConnection } from '../net/serverConnection';
-import { hostKeyCommand, type CarPresence, type RoundController, type BoardRow, type RoundPhase } from '../round/roundController';
+import { type CarPresence, type RoundController, type BoardRow, type RoundPhase } from '../round/roundController';
 import type { CarSample } from '../tasks/taskManager';
 import { formatBoardRow, formatRemaining } from '../ui/roundText';
 import { ART_FRAMES, SHEETS, carFrame, type ArtFrame } from './artSheets';
@@ -67,10 +66,16 @@ const MONO_FONT = 'Consolas, "Courier New", monospace';
 const PANEL_COLOR = 0x10141a;
 const PANEL_ALPHA = 0.82;
 
+/** The latest input of each slot from the room (neutral once stale). */
+export interface InputSource {
+  input(slot: number): CarInput;
+}
+
 export interface MfdSceneOptions {
-  /** Server connection, or null for the local debug round. */
-  connection: ServerConnection | null;
+  inputs: InputSource;
   controller: RoundController;
+  /** The room code, shown in the status line. */
+  roomCode: string;
 }
 
 interface CarEntry {
@@ -122,24 +127,26 @@ export class MfdScene extends Phaser.Scene {
     this.createHud();
     this.cursors = this.input.keyboard?.createCursorKeys() ?? null;
     this.bindKeys();
-    this.options.connection?.on('hostDenied', ({ command, message, code }) => {
-      this.showNotice(`Host ${command} denied: ${message !== '' ? message : code}`);
-    });
     this.options.controller.onNotice = (text) => {
       this.notice = text;
       this.noticeUntilMs = this.time.now + NOTICE_MS;
     };
   }
 
-  /** Number of cars drawn on the map (one per slot). Read by the browser smoke test. */
+  /** Number of cars drawn on the map (one per slot). Read by the end-to-end test. */
   carCount(): number {
     return this.cars.size;
+  }
+
+  /** A car's position in map pixels. Read by the end-to-end test. */
+  carPosition(slot: number): { x: number; y: number } | null {
+    const car = this.cars.get(slot)?.car;
+    return car === undefined ? null : { x: car.position.x, y: car.position.y };
   }
 
   override update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs, 100) / 1000;
     const controller = this.options.controller;
-    this.options.connection?.tick(dt);
     this.respawnOnRoundChange();
 
     const drivable = controller.drivable();
@@ -173,7 +180,7 @@ export class MfdScene extends Phaser.Scene {
 
   /**
    * Cars return to their spawn points when a round starts, is reset, ends the
-   * session, or is abandoned after a lost connection (not on resume).
+   * room, or is abandoned (not on resume).
    */
   private respawnOnRoundChange(): void {
     const phase = this.options.controller.phase;
@@ -198,9 +205,8 @@ export class MfdScene extends Phaser.Scene {
     if (!controller.drivable()) {
       return { steer: 0, throttle: 0 };
     }
-    if (this.options.connection !== null) {
-      const sample = this.options.connection.getInput(slot);
-      return { steer: sample.steer, throttle: sample.throttle };
+    if (!controller.isDebugDrive()) {
+      return this.options.inputs.input(slot);
     }
     if (slot !== 1 || this.cursors === null) {
       return { steer: 0, throttle: 0 };
@@ -214,27 +220,15 @@ export class MfdScene extends Phaser.Scene {
     const keyboard = this.input.keyboard;
     if (keyboard === null) return;
 
-    const hostKey = (key: 'Enter' | 'p' | 'r', event?: KeyboardEvent) => {
-      // Holding a key repeats keydown; send one request per press.
-      if (event?.repeat === true) return;
-      const command = hostKeyCommand(this.options.controller.phase, key);
-      const connection = this.options.connection;
-      // Without a server, Enter only restarts a finished debug round.
-      if (connection === null && command === 'start') {
-        this.options.controller.restartDebugRound();
-        return;
-      }
-      // Otherwise host keys only reach the server; without a connection they do nothing (Godot parity).
-      if (command !== null && connection !== null && connection.isConnected()) {
-        connection.sendHostRequest(command);
-      }
-    };
-    keyboard.on('keydown-ENTER', (event: KeyboardEvent) => hostKey('Enter', event));
-    keyboard.on('keydown-P', (event: KeyboardEvent) => hostKey('p', event));
-    keyboard.on('keydown-R', (event: KeyboardEvent) => hostKey('r', event));
+    // Round commands come from the host page's buttons (D-63). Enter only
+    // restarts a finished debug round.
+    keyboard.on('keydown-ENTER', (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      this.options.controller.restartDebugRound();
+    });
     keyboard.on('keydown-F12', () => {
       if (!this.options.controller.toggleDebugDrive()) {
-        this.showNotice('Disconnect from the server to use the debug round');
+        this.showNotice('The debug round needs a room without connected players');
       }
     });
   }
@@ -578,7 +572,6 @@ export class MfdScene extends Phaser.Scene {
 
   private renderHud(): void {
     const controller = this.options.controller;
-    const connection = this.options.connection;
 
     this.timerText?.setText(formatRemaining(controller.remainingMs()));
 
@@ -594,13 +587,11 @@ export class MfdScene extends Phaser.Scene {
       this.renderResults(['Round over',controller.winnerLine(), '', ...controller.resultLines()]);
     }
 
-    if (connection === null) {
-      this.statusText?.setText(controller.isDebugDrive() ? 'Debug round: arrows drive P1 · Enter restarts after the results · F12 stops' : 'No server · F12 starts a debug round');
-    } else {
-      const link = connection.isConnected() ? 'connected' : 'disconnected';
-      // The round phase, not the connection's: the connection's phase is not updated when the round ends locally.
-      this.statusText?.setText(`Server ${link} · phase ${controller.phase}`);
-    }
+    this.statusText?.setText(
+      controller.isDebugDrive()
+        ? 'Debug round: arrows drive P1 · Enter restarts after the results · F12 stops'
+        : `Room ${this.options.roomCode} · phase ${controller.phase}`,
+    );
   }
 }
 
@@ -609,7 +600,7 @@ function grow(rect: Rect, by: number): Rect {
 }
 
 /** Phaser game configuration for the fullscreen laptop page (1920x1080). */
-export function gameConfig(scene: MfdScene, parent: string): Phaser.Types.Core.GameConfig {
+export function gameConfig(scene: MfdScene, parent: HTMLElement): Phaser.Types.Core.GameConfig {
   return {
     type: Phaser.AUTO,
     parent,

@@ -44,7 +44,9 @@ function gameCatalog(): Plugin {
 
 // The host page builds into the Worker's Static Assets under /host/ and is
 // served for / (D-61), next to the controller under /play/. Hashed file names
-// make the assets immutable.
+// make the assets immutable. A game's screen chunk can be large (Phaser is
+// about 1.2 MB minified, D-63); it loads only when that game is hosted, so
+// the warning limit is raised to 1.5 MB.
 export default defineConfig({
   base: '/host/',
   plugins: [gameCatalog()],
@@ -53,5 +55,6 @@ export default defineConfig({
     outDir: '../worker/public/host',
     emptyOutDir: true,
     target: 'es2022',
+    chunkSizeWarningLimit: 1500,
   },
 });
