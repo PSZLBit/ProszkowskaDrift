@@ -6,7 +6,7 @@
  * the arrow keys.
  *
  * Art comes from the "Large Parking Lot" sheets: the purchased copy when it is
- * installed locally, else the committed placeholders (D-34, D-35; artUrls.ts).
+ * installed locally, else the committed placeholders (D-34, D-39; artUrls.ts).
  * Markings are painted on the authoritative spot, bump, and wall rects, so the
  * art lines up with detection exactly.
  */

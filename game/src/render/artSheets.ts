@@ -1,6 +1,6 @@
 /**
  * Sheets and frames from the "Large Parking Lot" pack used by the Phaser client
- * (D-34, D-35). The purchased sheets stay out of Git. Each sheet falls back to
+ * (D-34, D-39). The purchased sheets stay out of Git. Each sheet falls back to
  * the committed placeholder with the same size and 48 px grid, so frame
  * coordinates are valid for both and fresh clones and CI still render.
  */
