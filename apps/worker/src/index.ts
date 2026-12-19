@@ -1,0 +1,87 @@
+import { generateRoomCode, isRoomCode } from '@pd/protocol';
+import { resolveGame } from './catalog';
+import { randomInt, randomToken, sha256Hex } from './crypto';
+import { error, json } from './http';
+import { ROLE_HEADER } from './roomObject';
+import { getSession } from './session';
+
+export { RoomObject } from './roomObject';
+
+const SOCKET_PATH = /^\/ws\/(host|play)\/([^/]+)$/;
+const MAX_CODE_ATTEMPTS = 5;
+/** Keep new rooms near the team (ADR-0006). */
+const LOCATION_HINT = 'eeur';
+
+/**
+ * `POST /api/rooms` `{gameId}` → `{code, hostToken}`. Gamemasters only (D-54),
+ * rate-limited per account. `randomIndex` is injectable for tests.
+ */
+export async function createRoom(
+  request: Request,
+  env: Env,
+  randomIndex: (max: number) => number = randomInt,
+): Promise<Response> {
+  const session = await getSession(request, env.DB, Date.now());
+  if (!session) {
+    return error('auth_required', 401);
+  }
+  const { success } = await env.ROOM_CREATE_LIMIT.limit({ key: session.accountId });
+  if (!success) {
+    return error('rate_limited', 429);
+  }
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return error('invalid_input', 400);
+  }
+  const gameId = typeof body === 'object' && body !== null ? (body as Record<string, unknown>)['gameId'] : undefined;
+  if (typeof gameId !== 'string') {
+    return error('invalid_input', 400);
+  }
+  const game = resolveGame(gameId);
+  if (!game) {
+    return error('game_not_found', 404);
+  }
+
+  for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
+    const code = generateRoomCode(randomIndex);
+    const stub = env.ROOMS.get(env.ROOMS.idFromName(code), { locationHint: LOCATION_HINT });
+    const hostToken = randomToken();
+    if (await stub.init({ code, game, hostTokenHash: await sha256Hex(hostToken) })) {
+      return json({ code, hostToken }, 201);
+    }
+  }
+  return error('internal_error', 503);
+}
+
+/** `/ws/host/<code>` (gamemaster session required) and `/ws/play/<code>`. */
+async function forwardSocket(request: Request, env: Env, kind: string, code: string): Promise<Response> {
+  if (request.headers.get('Upgrade') !== 'websocket') {
+    return error('upgrade_required', 426);
+  }
+  if (!isRoomCode(code)) {
+    return error('room_not_found', 404);
+  }
+  if (kind === 'host' && !(await getSession(request, env.DB, Date.now()))) {
+    return error('auth_required', 401);
+  }
+  const headers = new Headers(request.headers);
+  headers.set(ROLE_HEADER, kind === 'host' ? 'host' : 'controller');
+  const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+  return stub.fetch(new Request(request.url, { headers }));
+}
+
+export default {
+  async fetch(request, env): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/rooms') {
+      return request.method === 'POST' ? createRoom(request, env) : error('method_not_allowed', 405);
+    }
+    const socket = SOCKET_PATH.exec(url.pathname);
+    if (socket) {
+      return forwardSocket(request, env, socket[1] ?? '', socket[2] ?? '');
+    }
+    return env.ASSETS.fetch(request);
+  },
+} satisfies ExportedHandler<Env>;

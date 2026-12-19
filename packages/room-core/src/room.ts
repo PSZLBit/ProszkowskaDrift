@@ -1,7 +1,10 @@
 import {
   inputSchemaFor,
+  isErrorCode,
+  isHostDeniedCode,
   validateInput,
   type ControllerToRoom,
+  type Failure,
   type ErrorCode,
   type GameManifest,
   type GameRef,
@@ -590,12 +593,19 @@ export class Room {
     this.toHost(effects, { type: 'custom', slot: slot.slot, payload });
   }
 
-  private rejectInvalid(conn: ConnId, connection: Connection, message: string, now: number, effects: Effect[]): void {
+  private rejectInvalid(
+    conn: ConnId,
+    connection: Connection,
+    message: string,
+    now: number,
+    effects: Effect[],
+    code: ErrorCode = 'invalid_input',
+  ): void {
     connection.invalid += 1;
     if (connection.invalid >= this.options.invalidThreshold) {
       this.close(conn, 'invalid_input', 'Too many invalid messages.', now, effects);
     } else {
-      effects.push({ kind: 'send', conn, message: { type: 'error', code: 'invalid_input', message } });
+      effects.push({ kind: 'send', conn, message: { type: 'error', code, message } });
     }
   }
 
@@ -606,6 +616,40 @@ export class Room {
     } else {
       effects.push({ kind: 'send', conn, message: { type: 'error', code: 'rate_limited', message: 'Input rate exceeded.' } });
     }
+  }
+
+  /**
+   * A frame failed `@pd/protocol` parsing (D-57). Unknown types are dropped;
+   * fatal failures close the socket. A controller gets an `error` and the
+   * failure counts toward the invalid threshold. The host gets `host_denied`
+   * for an unknown command; its other non-fatal failures are ignored.
+   */
+  rejectFrame(conn: ConnId, role: Role, type: string | undefined, failure: Failure, now: number): Effect[] {
+    return this.mutate(() => {
+      const effects: Effect[] = [];
+      if (this.isEnded || failure.code === 'unknown_type') {
+        return effects;
+      }
+      if (failure.fatal && isErrorCode(failure.code)) {
+        this.close(conn, failure.code, failure.message, now, effects);
+        return effects;
+      }
+      if (role === 'host') {
+        if (this.state.hostConnId === conn && isHostDeniedCode(failure.code)) {
+          this.deny(effects, type ?? 'unknown', failure.code, failure.message);
+        }
+        return effects;
+      }
+      let connection = this.connections.get(conn);
+      if (!connection) {
+        connection = { role: 'controller', authenticated: false, invalid: 0, rate: 0 };
+        this.connections.set(conn, connection);
+        this.updatePresence(now);
+      }
+      const code = isErrorCode(failure.code) ? failure.code : 'invalid_input';
+      this.rejectInvalid(conn, connection, failure.message, now, effects, code);
+      return effects;
+    });
   }
 
   // ---- Timers ------------------------------------------------------------

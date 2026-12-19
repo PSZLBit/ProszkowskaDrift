@@ -1,0 +1,20 @@
+{
+  "name": "@pd/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker and Room Durable Object for the hosted platform (H3, D-50).",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "wrangler types && tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pd/protocol": "0.0.0",
+    "@pd/room-core": "0.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.0",
+    "wrangler": "4.176.0"
+  }
+}
