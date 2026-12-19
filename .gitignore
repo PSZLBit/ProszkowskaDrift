@@ -79,3 +79,6 @@ apps/worker/worker-configuration.d.ts
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+
+# Controller build output, served by the Worker (D-60)
+apps/worker/public/play/

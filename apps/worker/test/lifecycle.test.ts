@@ -40,8 +40,8 @@ describe('alarms', () => {
 
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     expect(await stored(code)).toEqual({ snapshot: undefined, alarm: null, keys: 0 });
-    const phone = await openClient(`/ws/play/${code}`).catch((error: Error) => error);
-    expect(phone).toBeInstanceOf(Error);
+    const phone = await openClient(`/ws/play/${code}`);
+    expect(await phone.waitClosed()).toMatchObject({ code: 4000, reason: 'room_not_found' });
   });
 });
 
@@ -61,6 +61,10 @@ describe('room end', () => {
     expect((await phone.next('phase')).data).toEqual({ phase: 'ended', roundId: 0 });
     expect(await phone.waitClosed()).toMatchObject({ code: 1000, reason: 'room_ended' });
     expect(await host.waitClosed()).toMatchObject({ code: 1000, reason: 'room_ended' });
+
+    // A phone that reloads after the end learns that the room is gone (D-60).
+    const late = await openClient(`/ws/play/${code}`);
+    expect(await late.waitClosed()).toMatchObject({ code: 4000, reason: 'room_not_found' });
     expect(await stored(code)).toEqual({ snapshot: undefined, alarm: null, keys: 0 });
   });
 });
