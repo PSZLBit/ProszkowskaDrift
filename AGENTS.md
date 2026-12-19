@@ -97,6 +97,11 @@ is the implemented one. Work follows
   P7/P8 are superseded by H8; layout feedback `{status, vibrate}` on phones;
   `?roundSeconds=` on the host page; F12 debug round only while nobody is
   connected; no host keys; a reported `ready` clears the round.
+- D-64: H7 pre-deploy review: shell pages send frame, MIME-sniffing, and
+  referrer hardening headers (Worker and `public/_headers`); Workers Builds
+  root `/apps/worker/`, build `cd ../.. && npm ci && npm run build`, deploy
+  `npx wrangler deploy`, preview builds off; free-plan quota abuse is an
+  accepted risk with Workers Paid as the fallback.
 - D-54: gamemaster accounts are invite-only and required to host (sign-in with
   GitHub per D-58, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster
