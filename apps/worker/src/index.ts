@@ -10,11 +10,29 @@ export { RoomObject } from './roomObject';
 
 const SOCKET_PATH = /^\/ws\/(host|play)\/([^/]+)$/;
 const INVITE_PATH = /^\/invite\/([^/]+)$/;
+/** The QR code target; the controller page reads the code itself (D-60). */
+const JOIN_PATH = /^\/j\/[^/]*\/?$/;
 /** Routes that read D1 or call GitHub before any account is known; limited per client IP. */
 const IP_LIMITED_PATH = /^\/(?:auth|invite|api|ws\/host)\//;
 const MAX_CODE_ATTEMPTS = 5;
 /** Keep new rooms near the team (ADR-0006). */
 const LOCATION_HINT = 'eeur';
+
+/**
+ * The controller build lives in Static Assets under `/play/` (D-60); every
+ * `/j/<code>` gets its `index.html`. The HTML is revalidated on every visit so
+ * a new deploy reaches phones at once; the hashed assets stay immutable.
+ */
+export function controllerPageUrl(requestUrl: string): string {
+  return new URL('/play/', requestUrl).href;
+}
+
+async function controllerPage(request: Request, env: Env): Promise<Response> {
+  const asset = await env.ASSETS.fetch(new Request(controllerPageUrl(request.url), { method: request.method }));
+  const response = new Response(asset.body, asset);
+  response.headers.set('Cache-Control', 'no-cache');
+  return response;
+}
 
 /**
  * `POST /api/rooms` `{gameId}` → `{code, hostToken}`. Gamemasters only (D-54),
@@ -116,6 +134,9 @@ export default {
     }
     if (url.pathname === '/api/rooms') {
       return request.method === 'POST' ? createRoom(request, env) : error('method_not_allowed', 405);
+    }
+    if (JOIN_PATH.test(url.pathname)) {
+      return get ? controllerPage(request, env) : error('method_not_allowed', 405);
     }
     const socket = SOCKET_PATH.exec(url.pathname);
     if (socket) {
