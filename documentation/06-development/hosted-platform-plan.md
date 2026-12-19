@@ -154,8 +154,8 @@ Join flow:
 
 | Today | At cutover |
 |-------|------------|
-| `server/internal/session/session.go` and its tests | Ported to `packages/room-core`; the Go tests are the specification; `maxPlayers` from the manifest; player token instead of device token; `Tick` runs from `alarm()` |
-| `server/internal/validation/validation.go` | `Sequence` and `RateLimiter` ported; `ValidInput` becomes schema validation |
+| `server/internal/session/session.go` and its tests | Ported to `packages/room-core` (H2, D-56) as the `Room` reducer; the Go tests are the specification; `maxPlayers` from the manifest; hashed player token instead of device token; `tick()` runs from `alarm()` with `nextDeadline()`; the controller idle timeout is dropped |
+| `server/internal/validation/validation.go` | `Sequence` and `RateLimiter` ported to `packages/room-core`; `ValidInput` becomes schema validation in `packages/protocol` |
 | `server/internal/gameserver`, `protocol`, `supervisor`, `cmd/*` | Replaced by the Worker and Room Durable Object; removed |
 | `game/src/{sim,parking,scoring,round,tasks,map,geometry,ui,render}` | Moved to `games/proszkowska-drift/` without logic changes, with their tests |
 | `game/src/net/serverConnection.ts`, `game/src/protocol/protocol.ts` | Replaced by `packages/sdk` and `packages/protocol` |
