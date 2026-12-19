@@ -135,6 +135,35 @@ describe('DriftSession: round phases', () => {
     expect(parked?.payload['vibrate']).toEqual([80, 40, 80, 40, 160]);
   });
 
+  it('tells a player who rejoins mid-round their spot again', () => {
+    const h = setup();
+    h.join(1);
+    h.emit('host_command', { command: 'start', roundId: 1 });
+    h.leave(1);
+    h.toPlayer.length = 0;
+    h.join(1);
+    const spot = h.session.controller.tasks.getTask(1)!.spotLabel;
+    expect(h.toPlayer).toEqual([{ slot: 1, payload: { status: `Park in ${spot}` } }]);
+  });
+
+  it('tells a player who rejoins during the results their rank', () => {
+    const h = setup({}, 5_000);
+    h.join(1);
+    h.join(2);
+    h.emit('host_command', { command: 'start', roundId: 1 });
+    h.session.controller.update(6, new Map());
+    h.leave(2);
+    h.toPlayer.length = 0;
+    h.join(2);
+    expect(h.toPlayer).toEqual([{ slot: 2, payload: { status: '2nd · 0 pts' } }]);
+  });
+
+  it('sends nothing to a player who joins between rounds', () => {
+    const h = setup();
+    h.join(1);
+    expect(h.toPlayer).toEqual([]);
+  });
+
   it('resets a round left running by a host page reload', () => {
     const h = setup({ slots: [connected(1)], phase: 'playing' });
     expect(h.phases).toEqual([{ phase: 'ready', roundId: 0 }]);
