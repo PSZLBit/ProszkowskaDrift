@@ -3,7 +3,7 @@
 Status: Decided
 Last updated: 2026-12-19
 
-Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59,
+Wire contract for the hosted platform (D-52, D-55, D-56, D-57, D-58, D-60, D-59,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
 the cutover (H8). The types, parsers, and validators of this contract are
@@ -44,7 +44,8 @@ client uses them yet (H2–H6).
 - Protocol `close` effects send `error {code, message}` and then close the
   socket with status `4000` and the error code as the reason. Room end closes
   every socket with `1000` `room_ended`.
-- Join page: `/j/<code>` (the QR code target).
+- Join page: `/j/<code>` (the QR code target), served by the Worker from the
+  controller build under `/play/` (D-60); the page reads the code itself.
 - `ping` / `pong` text frames are answered by the Durable Object auto-response
   and are not routed to room logic.
 
@@ -170,6 +171,20 @@ The input schema of a layout is derived from its controls:
 | `axis-x`, `slider` | axis `<id>` |
 | `joystick` | axes `<id>.x`, `<id>.y` |
 | `dpad` | buttons `<id>.up`, `<id>.down`, `<id>.left`, `<id>.right` |
+
+Control values sent by the controller shell (D-60); the room validates only
+the `[-1, 1]` range and booleans:
+
+| Control type | Value |
+|--------------|-------|
+| `button` | `true` while any finger holds it |
+| `axis-x` | −1 (left) … 1 (right); returns to 0 on release |
+| `slider` | 0 … 1 along the track; keeps its value on release |
+| `joystick` | `x` right positive, `y` up positive, inside the unit circle; 0.15 dead zone; returns to 0 on release |
+| `dpad` | 8-way; a diagonal presses two buttons; all released on lift |
+
+Values are rounded to two decimals. Every message carries the complete state
+of every key in the schema.
 
 Custom controller:
 
