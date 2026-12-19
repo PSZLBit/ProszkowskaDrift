@@ -1,7 +1,7 @@
 import { SELF } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { controllerPageUrl } from '../src/index';
-import { ORIGIN } from './helpers';
+import { ORIGIN, expectShellHeaders } from './helpers';
 
 describe('controller page', () => {
   it('maps every join link to the controller build', () => {
@@ -21,6 +21,7 @@ describe('controller page', () => {
     const response = await SELF.fetch(`${ORIGIN}/j/K7M2Q`);
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-cache');
+    expectShellHeaders(response);
     const html = await response.text();
     expect(html).toContain('<div id="app">');
     expect(html).toMatch(/\/play\/assets\/index-[\w-]+\.js/);

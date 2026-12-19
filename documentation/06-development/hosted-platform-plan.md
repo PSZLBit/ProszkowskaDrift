@@ -178,7 +178,7 @@ Each phase is its own issue and pull request.
 | H4 | `apps/controller`: shell, token, reconnect, layout renderer (multi-touch), send-on-change, wake lock, fullscreen, vibration, custom-module loading; `packages/sdk` with the controller connection and input scheduler; `/j/<code>` served by the Worker; dev host script (D-60) | Unit tests and a manual phone check (M-H4-PHONES) |
 | H5 | `apps/host`: sign-in gate, lobby, QR, player list, kick, start, fullscreen, game import, host resume; `HostConnection` and `HostSdk` in `packages/sdk`; manifest `screen` field and a built-in test screen until H6 (D-61) | Playwright test with one signed-in host and two phone contexts; a signed-out visit to the host page shows only sign-in |
 | H6 | Proszkowska Drift as a `GameModule` with the interim layout and per-player feedback; the local Phaser client is removed (D-63) | Existing game tests pass; a full round in the e2e test |
-| H7 | Workers Builds deploys `main` (root directory and build command set for `apps/worker`; CI required before merge); measurements on real phones | Latency p50/p95 and requests per hour recorded in `testing.md` |
+| H7 | Pre-deploy review of H1–H6 (D-64); Workers Builds deploys `main` (settings in D-64, preview builds off; CI required before merge); measurements on real phones | Latency p50/p95 and requests per hour recorded in `testing.md` |
 | H8 | Second small game with a custom controller (needs its own decision), then cutover: remove `server/`, Godot files, `controller-android/`, old CI; rewrite the affected docs | Old stack removed; docs describe the new runtime as implemented |
 
 Order: H0 → H1 → H2 → H3, with H4 and H5 in parallel after H1 → H6 → H7 → H8.
