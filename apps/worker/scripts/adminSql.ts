@@ -42,7 +42,8 @@ export function deleteAccountSql(email: string): string {
 export const DEV_ACCOUNT_ID = 'dev-host';
 
 /**
- * A local gamemaster account and one session for the dev host script (D-60);
+ * A local gamemaster account and one session for the dev host script (D-60)
+ * and the end-to-end test (D-61);
  * earlier dev host sessions are removed so they do not pile up.
  */
 export function devSessionSql(sessionHash: string, createdAt: number, expiresAt: number): string {
