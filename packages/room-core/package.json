@@ -1,0 +1,17 @@
+{
+  "name": "@pd/room-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure room logic for the hosted platform: slots, tokens, phases, host commands, input validation, and timers (H2).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pd/protocol": "0.0.0"
+  }
+}
