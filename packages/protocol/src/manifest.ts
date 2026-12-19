@@ -1,4 +1,4 @@
-import { MAX_CONTROLS, MAX_SLOTS } from './constants';
+import { GAME_ID_PATTERN, GAME_VERSION_PATTERN, MAX_CONTROLS, MAX_SLOTS } from './constants';
 import type { InputSchema } from './input';
 import { isJsonObject } from './json';
 import { fail, ok, type Failure, type Result } from './result';
@@ -28,8 +28,6 @@ export type ControllerDefinition =
   | { kind: 'layout'; layout: { orientation: Orientation; controls: Control[] } }
   | { kind: 'custom'; entry: string; inputSchema: InputSchema };
 
-const GAME_ID_PATTERN = /^[a-z][a-z0-9-]{1,47}$/;
-const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 const MAX_NAME_LENGTH = 64;
 /** Control ids have no dot: composite controls derive `<id>.x` style keys. */
 const CONTROL_ID_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
@@ -55,7 +53,7 @@ export function parseManifest(value: unknown): Result<GameManifest> {
   if (typeof id !== 'string' || !GAME_ID_PATTERN.test(id)) {
     return invalid('manifest id must be lowercase kebab-case, 2 to 48 characters');
   }
-  if (typeof version !== 'string' || !VERSION_PATTERN.test(version)) {
+  if (typeof version !== 'string' || !GAME_VERSION_PATTERN.test(version)) {
     return invalid('manifest version must be MAJOR.MINOR.PATCH');
   }
   if (typeof name !== 'string' || name.length === 0 || name.length > MAX_NAME_LENGTH) {
