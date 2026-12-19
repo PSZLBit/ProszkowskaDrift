@@ -1,7 +1,7 @@
 # Hosted Platform Plan
 
 Status: Decided
-Last updated: 2026-12-15
+Last updated: 2026-12-19
 
 This plan executes [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)
 (D-49 to D-52, Decided 2026-12-15). Until the cutover (H8), the implemented
@@ -53,7 +53,7 @@ system is the local one described in [`architecture.md`](architecture.md) and
 | Games | Phaser 3.90.0 (pinned), `GameModule` interface |
 | QR code | `qrcode-generator`, rendered in the host page |
 | Tests | Vitest; `@cloudflare/vitest-pool-workers` for the Durable Object; Playwright with one host and several mobile contexts on `wrangler dev` |
-| Deploy | GitHub Actions running `wrangler deploy` with the `CLOUDFLARE_API_TOKEN` secret; `*.workers.dev` domain |
+| Deploy | Cloudflare Workers Builds (Git integration) builds and deploys `main`; no Cloudflare token in GitHub; GitHub Actions keeps tests and docs; `*.workers.dev` domain (D-53) |
 | Transport | WebSocket + JSON, protocol version 2 (D-52), behind a `Transport` interface in the SDK so a WebRTC data channel can be added later if latency requires it (new decision needed) |
 
 Versions are pinned in `tooling-plan.md` when each package is added (H1–H7).
@@ -170,7 +170,7 @@ Each phase is its own issue and pull request.
 | H4 | `apps/controller`: shell, token, reconnect, layout renderer (multi-touch), send-on-change, wake lock, fullscreen, vibration, custom-module loading | Unit tests and a manual phone check |
 | H5 | `apps/host`: lobby, QR, player list, kick, start, fullscreen, game import, host resume | Playwright test with one host and two phone contexts |
 | H6 | Proszkowska Drift as a `GameModule` with the interim layout and per-player feedback | Existing game tests pass; a full round in the e2e test |
-| H7 | GitHub Actions deploy with `wrangler deploy`; measurements on real phones | Latency p50/p95 and requests per hour recorded in `testing.md` |
+| H7 | Workers Builds deploys `main` (root directory and build command set for `apps/worker`; CI required before merge); measurements on real phones | Latency p50/p95 and requests per hour recorded in `testing.md` |
 | H8 | Second small game with a custom controller (needs its own decision), then cutover: remove `server/`, Godot files, `controller-android/`, old CI; rewrite the affected docs | Old stack removed; docs describe the new runtime as implemented |
 
 Order: H0 → H1 → H2 → H3, with H4 and H5 in parallel after H1 → H6 → H7 → H8.
