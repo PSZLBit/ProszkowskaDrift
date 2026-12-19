@@ -173,6 +173,28 @@ describe('App', () => {
     expect(root.querySelector('.status')?.textContent).toBe('');
   });
 
+  it('keeps layout feedback that arrives right after the welcome', () => {
+    // A phone that rejoins mid-round gets its spot as soon as the game sees
+    // it, possibly before the pad has rendered.
+    show('K7M2Q');
+    tapJoin();
+    act(() => {
+      const message = (type: string, data: object) =>
+        FakeSocket.last.onmessage?.({ data: JSON.stringify({ v: 2, type, data }) });
+      message('welcome', { slot: 2, label: 'P2', color: 'blue', phase: 'playing', game: LAYOUT_GAME });
+      message('feedback', { payload: { status: 'Park in B5' } });
+    });
+    expect(root.querySelector('.status')?.textContent).toBe('Park in B5');
+  });
+
+  it('keeps the status line across a rejoin to the same game', () => {
+    show('K7M2Q');
+    join();
+    server('feedback', { payload: { status: 'Park in A3' } });
+    server('welcome', { slot: 2, label: 'P2', color: 'blue', phase: 'playing', game: LAYOUT_GAME });
+    expect(root.querySelector('.status')?.textContent).toBe('Park in A3');
+  });
+
   it('ignores invalid layout feedback fields', () => {
     show('K7M2Q');
     join();

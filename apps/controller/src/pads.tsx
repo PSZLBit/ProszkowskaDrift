@@ -1,4 +1,4 @@
-import { inputSchemaFor, parseLayoutFeedback, type GameRef, type InputValues, type JsonObject, type Phase } from '@pd/protocol';
+import { inputSchemaFor, type GameRef, type InputValues, type JsonObject, type Phase } from '@pd/protocol';
 import { InputScheduler, type ControllerConnection, type ControllerSdk } from '@pd/sdk';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Layout } from './controls/Layout';
@@ -21,32 +21,17 @@ function useScheduler(connection: ControllerConnection, neutral: InputValues, ph
   return scheduler.current;
 }
 
-export function LayoutPad({ game, phase, connection, device }: PadProps) {
+/** `status` is the game's layout feedback line (D-63), kept by the shell. */
+export function LayoutPad({ game, phase, connection, device, status }: PadProps & { status: string }) {
   if (game.controller.kind !== 'layout') {
     throw new Error('LayoutPad needs a layout controller');
   }
   const { layout } = game.controller;
   const [states, setStates] = useState<Record<string, ControlState>>(() => neutralStates(layout));
   const scheduler = useScheduler(connection, toInputValues(layout, states), phase);
-  const [status, setStatus] = useState('');
   useEffect(() => {
     scheduler.update(toInputValues(layout, states));
   }, [states]);
-  // Layout feedback (D-63): a status line and a vibration from the game. The
-  // pad remounts on a game change, which clears the line.
-  useEffect(
-    () =>
-      connection.on('feedback', ({ payload }) => {
-        const feedback = parseLayoutFeedback(payload);
-        if (feedback.status !== undefined) {
-          setStatus(feedback.status);
-        }
-        if (feedback.vibrate !== undefined) {
-          device.vibrate(feedback.vibrate);
-        }
-      }),
-    [connection],
-  );
   return (
     <>
       <p class="status" role="status">
