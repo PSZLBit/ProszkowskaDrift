@@ -119,6 +119,20 @@ describe('parseManifest', () => {
     },
   );
 
+  it('accepts an optional screen module entry (D-61)', () => {
+    expect(parseManifest(manifest({ screen: 'screen.ts' }))).toMatchObject({ ok: true, value: { screen: 'screen.ts' } });
+    expect(parseManifest(manifest({ screen: 'src/screen/index.js' })).ok).toBe(true);
+    const without = parseManifest(manifest());
+    expect(without.ok && 'screen' in without.value).toBe(false);
+  });
+
+  it.each(['../screen.ts', '/screen.ts', 'a/../b.ts', '..\\screen.ts', 'src\\screen.ts', 'screen.css', '', 7])(
+    'rejects screen entry %j',
+    (screen) => {
+      expectInvalid(manifest({ screen }), /screen/);
+    },
+  );
+
   it('accepts a nested relative custom entry', () => {
     expect(parseManifest(manifest({ controller: custom({ entry: 'src/pad/controller.js' }) })).ok).toBe(true);
   });
