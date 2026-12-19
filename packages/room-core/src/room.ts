@@ -415,6 +415,9 @@ export class Room {
     this.state.phase = phase;
     if (roundId > 0) {
       this.state.roundId = roundId;
+    } else if (phase === 'ready' || phase === 'attract') {
+      // Between rounds without a round id: no round is left (D-63), as after reset.
+      this.state.roundId = 0;
     }
     this.updateAllDisconnected(now);
     this.toControllers(effects, {

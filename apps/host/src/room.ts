@@ -19,6 +19,12 @@ export type RoomEvent =
   | { type: 'host_command'; command: HostCommand; slot?: number; roundId?: number }
   | { type: 'phase_reported'; phase: Phase; roundId: number };
 
+/** A reported round id, or the kept one; `ready` and `attract` without one clear it (D-63). */
+function reportedRoundId(current: number, phase: Phase, reported: number): number {
+  if (reported > 0) return reported;
+  return phase === 'ready' || phase === 'attract' ? 0 : current;
+}
+
 /**
  * The host page's view of its room, from Room → Host messages and the phases
  * the game reported (D-61). `room_state` carries each slot's reservation
@@ -43,7 +49,7 @@ export function reduceRoom(room: HostRoom | undefined, event: RoomEvent): HostRo
     case 'player_left':
       return updateSlot(room, event.slot, { connected: false, ...(event.reason === 'kicked' ? { reserved: false } : {}) });
     case 'phase_reported':
-      return { ...room, phase: event.phase, roundId: event.roundId > 0 ? event.roundId : room.roundId };
+      return { ...room, phase: event.phase, roundId: reportedRoundId(room.roundId, event.phase, event.roundId) };
     case 'host_command':
       switch (event.command) {
         case 'start':

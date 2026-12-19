@@ -136,7 +136,11 @@ controller uses `{"kind": "custom", "entry": "controller.ts", "inputSchema":
 
 Interfaces (in `packages/sdk`):
 
-- `GameModule { mount(el, hostSdk), unmount() }` for the screen.
+- `GameModule { mount(el, hostSdk), unmount() }` for the screen. `HostSdk`
+  gives the room code, the manifest, the players, the room phase (D-63),
+  `reportPhase`, `toPlayer`, `broadcast`, and room events, including
+  `room_state` after the host page reconnects, so a game can send again what
+  the gap dropped (D-63).
 - `ControllerModule { mount(el, controllerSdk), unmount() }` for a custom pad.
 
 Join flow:
@@ -157,8 +161,8 @@ Join flow:
 | `server/internal/session/session.go` and its tests | Ported to `packages/room-core` (H2, D-56) as the `Room` reducer; the Go tests are the specification; `maxPlayers` from the manifest; hashed player token instead of device token; `tick()` runs from `alarm()` with `nextDeadline()`; the controller idle timeout is dropped |
 | `server/internal/validation/validation.go` | `Sequence` and `RateLimiter` ported to `packages/room-core`; `ValidInput` becomes schema validation in `packages/protocol` |
 | `server/internal/gameserver`, `protocol`, `supervisor`, `cmd/*` | Replaced by the Worker and Room Durable Object; removed |
-| `game/src/{sim,parking,scoring,round,tasks,map,geometry,ui,render}` | Moved to `games/proszkowska-drift/` without logic changes, with their tests |
-| `game/src/net/serverConnection.ts`, `game/src/protocol/protocol.ts` | Replaced by `packages/sdk` and `packages/protocol` |
+| `game/src/{sim,parking,scoring,round,tasks,map,geometry,ui,render,input}` | Moved to `games/proszkowska-drift/` with their tests (H6, D-63); the round controller lost the host keys and the v1 connection loss |
+| `game/src/main.ts`, `game/src/net/serverConnection.ts`, `game/src/protocol/protocol.ts` | Replaced by `packages/sdk`, `packages/protocol`, and the screen module `games/proszkowska-drift/src/screen.ts`; removed in H6 with the Node tooling of `game/` (D-63) |
 | Godot files in `game/`, `controller-android/`, Go/Godot/Android CI jobs | Removed |
 
 ## Phases
@@ -173,7 +177,7 @@ Each phase is its own issue and pull request.
 | H3 | Two pull requests (D-57). PR 1: `apps/worker` Worker, Room Durable Object, hibernation, alarms, room creation and rate limits, Static Assets, D1 schema and session check. PR 2 (D-58): GitHub sign-in, invitation redemption, admin scripts for issuing invitations and deleting accounts, self-service account deletion (D-54) | `@cloudflare/vitest-plugin` tests pass; room creation and host sockets without a valid session are refused (PR 1); sign-in and invitations work (PR 2) |
 | H4 | `apps/controller`: shell, token, reconnect, layout renderer (multi-touch), send-on-change, wake lock, fullscreen, vibration, custom-module loading; `packages/sdk` with the controller connection and input scheduler; `/j/<code>` served by the Worker; dev host script (D-60) | Unit tests and a manual phone check (M-H4-PHONES) |
 | H5 | `apps/host`: sign-in gate, lobby, QR, player list, kick, start, fullscreen, game import, host resume; `HostConnection` and `HostSdk` in `packages/sdk`; manifest `screen` field and a built-in test screen until H6 (D-61) | Playwright test with one signed-in host and two phone contexts; a signed-out visit to the host page shows only sign-in |
-| H6 | Proszkowska Drift as a `GameModule` with the interim layout and per-player feedback | Existing game tests pass; a full round in the e2e test |
+| H6 | Proszkowska Drift as a `GameModule` with the interim layout and per-player feedback; the local Phaser client is removed (D-63) | Existing game tests pass; a full round in the e2e test |
 | H7 | Workers Builds deploys `main` (root directory and build command set for `apps/worker`; CI required before merge); measurements on real phones | Latency p50/p95 and requests per hour recorded in `testing.md` |
 | H8 | Second small game with a custom controller (needs its own decision), then cutover: remove `server/`, Godot files, `controller-android/`, old CI; rewrite the affected docs | Old stack removed; docs describe the new runtime as implemented |
 

@@ -15,6 +15,17 @@ function player(host: Page, slot: number) {
   return host.locator(`.player[data-slot="${slot}"]`);
 }
 
+/** A car's position from the game's read-only test view (D-63). */
+function carPosition(host: Page, slot: number) {
+  return host.evaluate((which) => window.__pdDrift?.carPosition(which) ?? null, slot);
+}
+
+declare global {
+  interface Window {
+    __pdDrift?: { phase(): string; carCount(): number; carPosition(slot: number): { x: number; y: number } | null };
+  }
+}
+
 test('a signed-out visit to the host page shows only sign-in', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Sign in with GitHub' })).toHaveAttribute('href', '/auth/github/start');
@@ -27,18 +38,25 @@ test('a signed-out visit to the host page shows only sign-in', async ({ page }) 
   expect(create.status()).toBe(401);
 });
 
-test('a signed-in host runs a room with two phones', async ({ browser }) => {
+test('a signed-in host plays a full round of Proszkowska Drift with two phones', async ({ browser }) => {
+  // Phaser renders in software WebGL on CI; a full round plus a reload needs more than the default.
+  test.setTimeout(90_000);
   const hostContext = await browser.newContext({ storageState: STORAGE_STATE });
   const host = await hostContext.newPage();
-  await host.goto('/');
+  // A five-second round (D-63), so the round ends on its own during the test.
+  await host.goto('/?roundSeconds=5');
   await expect(host.locator('.email')).toHaveText('dev-host@localhost');
 
-  // Create a room: QR code and code are shown.
+  // Create a room: QR code and code are shown, and the game's screen loads.
   await host.getByRole('button', { name: 'Create room' }).click();
   const code = (await host.getByLabel('Room code').textContent())!.trim();
   expect(code).toMatch(/^[A-Z2-9]{5}$/);
   await expect(host.locator('svg.qr')).toHaveAttribute('data-text', `http://localhost:8799/j/${code}`);
   await expect(host.locator('.player')).toHaveCount(4);
+  await expect(host.locator('.screen canvas')).toBeVisible();
+  await expect(host.locator('.test-screen')).toHaveCount(0);
+  // The Phaser chunk loads on first use, which can take a while on a cold dev server.
+  await expect.poll(() => host.evaluate(() => window.__pdDrift?.carCount()), { timeout: 20_000 }).toBe(4);
 
   // Two phones join.
   const first = await phone(browser, code);
@@ -48,31 +66,45 @@ test('a signed-in host runs a room with two phones', async ({ browser }) => {
   await expect(player(host, 1).locator('.player-status')).toHaveText('Connected');
   await expect(player(host, 2).locator('.player-status')).toHaveText('Connected');
 
-  // Start: the test screen reports playing, and input from phone 1 reaches the host.
-  await host.getByRole('button', { name: 'Start' }).click();
+  // Start: the game reports playing and tells each phone its spot.
+  // Start from the keyboard: the game screen must not swallow Space on the host page.
+  const parked = await carPosition(host, 1);
+  await host.getByRole('button', { name: 'Start' }).focus();
+  await host.keyboard.press('Space');
   await expect(host.locator('.phase')).toHaveText('Round running · round 1');
   await expect(first.locator('.phase')).toHaveText('Go!');
+  await expect(first.locator('.status')).toHaveText(/^Park in \S+$/);
+  await expect(second.locator('.status')).toHaveText(/^Park in \S+$/);
+
+  // Holding forward on phone 1 drives car 1.
   await first.locator('[data-control="forward"]').hover();
   await first.mouse.down();
-  await expect(host.locator('.test-inputs li[data-slot="1"] span')).toHaveText('forward');
+  await expect.poll(async () => JSON.stringify(await carPosition(host, 1))).not.toBe(JSON.stringify(parked));
   await first.mouse.up();
-  await expect(host.locator('.test-inputs li[data-slot="1"] span')).toHaveText('—');
 
-  // Kick phone 2.
+  // The round expires: the host shows the results and each phone its rank.
+  await expect(host.locator('.phase')).toHaveText('Results · round 1', { timeout: 15_000 });
+  await expect(first.locator('.phase')).toHaveText('Round over');
+  await expect(first.locator('.status')).toHaveText(/^(1st|2nd) · \d+ pts$/);
+  await expect(second.locator('.status')).toHaveText(/^(1st|2nd) · \d+ pts$/);
+
+  // A second round starts from the results; kick phone 2 during it.
+  await host.getByRole('button', { name: 'Start' }).click();
+  await expect(host.locator('.phase')).toHaveText('Round running · round 2');
   await player(host, 2).getByRole('button', { name: 'Kick' }).click();
   await expect(second.getByText('The host removed you from the room.')).toBeVisible();
   await expect(player(host, 2).locator('.player-status')).toHaveText('Open');
 
-  // A reload resumes the same room; phone 1 keeps its slot.
+  // A reload resumes the same room; phone 1 keeps its slot. The round lived in
+  // the old page, so the game puts the room back to ready (D-63).
   await host.reload();
   await expect(host.getByLabel('Room code')).toHaveText(code);
   await expect(player(host, 1).locator('.player-status')).toHaveText('Connected');
-  await expect(host.locator('.phase')).toHaveText('Round running · round 1');
-
-  // Reset, then change the game between rounds (one game: the room state refreshes).
-  await host.getByRole('button', { name: 'Reset' }).click();
   await expect(host.locator('.phase')).toHaveText('Ready');
   await expect(first.locator('.phase')).toHaveText('Get ready');
+  await expect(first.locator('.status')).toHaveText('');
+
+  // Change the game between rounds (one game: the room state refreshes).
   await host.locator('.game-switch select').selectOption('proszkowska-drift');
   await expect(host.locator('.game-switch select')).toBeEnabled();
 

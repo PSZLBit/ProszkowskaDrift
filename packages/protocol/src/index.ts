@@ -7,3 +7,4 @@ export * from './roomCode';
 export * from './input';
 export * from './manifest';
 export * from './messages';
+export * from './feedback';

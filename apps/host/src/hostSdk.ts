@@ -1,4 +1,4 @@
-import type { GameManifest, PhaseUpdate, SlotInfo } from '@pd/protocol';
+import type { GameManifest, Phase, PhaseUpdate, SlotInfo } from '@pd/protocol';
 import type { HostConnection, HostSdk, HostSdkEvents } from '@pd/sdk';
 
 export type HostSdkOptions = {
@@ -6,6 +6,7 @@ export type HostSdkOptions = {
   game: GameManifest;
   connection: HostConnection;
   players: () => readonly SlotInfo[];
+  phase: () => Phase;
   /** The shell's own view follows the phases the game reports. */
   phaseReported: (update: PhaseUpdate) => void;
 };
@@ -18,6 +19,7 @@ export function createHostSdk(options: HostSdkOptions): { sdk: HostSdk; dispose:
     code: options.code,
     game: options.game,
     players: options.players,
+    phase: options.phase,
     reportPhase(update) {
       if (connection.phase(update)) {
         options.phaseReported(update);

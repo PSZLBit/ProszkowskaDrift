@@ -21,7 +21,8 @@ function useScheduler(connection: ControllerConnection, neutral: InputValues, ph
   return scheduler.current;
 }
 
-export function LayoutPad({ game, phase, connection, device }: PadProps) {
+/** `status` is the game's layout feedback line (D-63), kept by the shell. */
+export function LayoutPad({ game, phase, connection, device, status }: PadProps & { status: string }) {
   if (game.controller.kind !== 'layout') {
     throw new Error('LayoutPad needs a layout controller');
   }
@@ -32,12 +33,17 @@ export function LayoutPad({ game, phase, connection, device }: PadProps) {
     scheduler.update(toInputValues(layout, states));
   }, [states]);
   return (
-    <Layout
-      layout={layout}
-      states={states}
-      onState={(id, state) => setStates((current) => ({ ...current, [id]: state }))}
-      onPress={() => device.vibrate(10)}
-    />
+    <>
+      <p class="status" role="status">
+        {status}
+      </p>
+      <Layout
+        layout={layout}
+        states={states}
+        onState={(id, state) => setStates((current) => ({ ...current, [id]: state }))}
+        onPress={() => device.vibrate(10)}
+      />
+    </>
   );
 }
 

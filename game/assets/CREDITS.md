@@ -35,6 +35,15 @@ replaced.
   placeholders otherwise. A local `npm run build` with the pack copies those
   sheets into `game/dist/` (gitignored), next to the three placeholders, which
   are always bundled; never publish, upload, or share that output.
+- Hosted game (D-63): since H6 the Phaser renderer is
+  `games/proszkowska-drift/src/render/artUrls.ts`. It reads the purchased
+  sheets from `games/proszkowska-drift/assets/Large Parking Lot/` (gitignored,
+  same rules as above) and otherwise uses copies of the B-01, B-03, and B-05
+  placeholders in `games/proszkowska-drift/assets/placeholders/`. Cloudflare
+  Workers Builds builds from Git, so the deployed host page has only the
+  placeholders. A local `npm run build` with the pack puts the purchased
+  sheets into `apps/worker/public/host/` (gitignored); do not deploy that build
+  by hand or share it.
 - Generated tilesets: `game/tilesets/` is gitignored. Running
   `game/tools/build_parking_lot_tileset.gd` writes `parking_lot.tres` from the
   placeholders and `parking_lot.local.tres` from the purchased sheets when they
