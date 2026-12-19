@@ -9,7 +9,7 @@ are planned unless the summary or the item says otherwise. Game rules and tuning
 values are in `02-game-domain/game-design.md`; architecture and protocol are in
 `06-development/architecture.md` and `06-development/protocol.md`.
 
-> **Planned change (D-47, Decided 2026-12-15):** the controller, server, and
+> **Planned change (D-49, Decided 2026-12-15):** the controller, server, and
 > offline requirements below are replaced at the cutover (H8) by the hosted
 > platform in
 > [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md) and

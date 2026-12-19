@@ -34,7 +34,7 @@ Single definition place for domain terms. Use these spellings in code, docs, and
 | Local network | Same-site network shared by controllers, server, and display. | No internet play for MVP. |
 | Disconnect | Loss of a controller connection. | Car stops; slot is reserved; reconnect resumes control. |
 | Reconnect | Controller reconnects and reclaims its slot using its device token. | Automatic; no QR or manual code in the normal flow. |
-| Hosted platform | Planned runtime (D-47): a hosted backend, a host page in the gamemaster's browser, and phone controllers in the browser. | Replaces the local system at cutover (H8); see ADR-0006. |
+| Hosted platform | Planned runtime (D-49): a hosted backend, a host page in the gamemaster's browser, and phone controllers in the browser. | Replaces the local system at cutover (H8); see ADR-0006. |
 | Gamemaster | Person who opens the host page, creates a room, shows the QR code, and starts rounds on the hosted platform. | Replaces the Host role at cutover. No account. |
 | Host page | Web page of the hosted platform that is the game screen and the room owner. | Runs the game module; trusted for its own room only. |
 | Room | One hosted game session identified by a room code and owned by one host page. | One Durable Object per room; transient state, deleted at room end. |
@@ -42,11 +42,11 @@ Single definition place for domain terms. Use these spellings in code, docs, and
 | Host token | Random secret that lets the host page resume its room after a reload. | Stored in the host browser only. |
 | Player token | Random identifier stored in the phone browser that reclaims a slot after a reconnect. | Replaces the device token at cutover; not personal data. |
 | Controller shell | Phone web page opened from the QR code that joins a room and shows the game's controller. | Renders a controller layout or loads a custom controller module. |
-| Game manifest | `manifest.json` of a game package: id, version, name, player range, and controller definition. | D-49. |
-| Game module | Screen code of a game (`GameModule`) that the host page loads on demand. | D-49. |
-| Controller layout | Declarative pad description in a game manifest, built from `button`, `axis-x`, `joystick`, `dpad`, and `slider` controls. | D-49; also the input schema for validation. |
-| Custom controller | Game-specific controller module (`ControllerModule`) loaded on demand by the controller shell. | D-49; declares an input schema. |
-| Durable Object | Cloudflare compute object with storage and WebSockets; the hosted backend runs one per room. | D-48. |
+| Game manifest | `manifest.json` of a game package: id, version, name, player range, and controller definition. | D-51. |
+| Game module | Screen code of a game (`GameModule`) that the host page loads on demand. | D-51. |
+| Controller layout | Declarative pad description in a game manifest, built from `button`, `axis-x`, `joystick`, `dpad`, and `slider` controls. | D-51; also the input schema for validation. |
+| Custom controller | Game-specific controller module (`ControllerModule`) loaded on demand by the controller shell. | D-51; declares an input schema. |
+| Durable Object | Cloudflare compute object with storage and WebSockets; the hosted backend runs one per room. | D-50. |
 | Spike | Timeboxed technical experiment allowed to resolve a TBD. | Maximum one week; throwaway code; results documented (D-18). |
 
 ## Historical Terms (Do Not Use)

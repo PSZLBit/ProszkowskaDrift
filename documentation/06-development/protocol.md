@@ -8,7 +8,7 @@ WebSocket client (D-35) implement this contract; see the Sprint 0 implementation
 notes at the end. Changing a field or message requires updating this file and, for
 breaking changes, bumping the protocol version.
 
-Version 2 for the hosted platform (D-50) is drafted in
+Version 2 for the hosted platform (D-52) is drafted in
 [`protocol-v2.md`](protocol-v2.md). This version 1 contract stays the
 implemented one until the cutover (H8 in
 [`hosted-platform-plan.md`](hosted-platform-plan.md)).

@@ -95,7 +95,7 @@ optional Go supervisor, PR #59 / D-37; server restart and launcher remain
 S0-07), assign tasks, score, implement late join, or provide a production
 controller UI. Those remain later sprint items.
 
-## Planned Platform Change (D-47 to D-50, Decided)
+## Planned Platform Change (D-49 to D-52, Decided)
 
 On 2026-12-15 the team decided to turn the system into a hosted web platform
 ([ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)). A

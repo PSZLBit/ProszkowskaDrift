@@ -3,7 +3,7 @@
 Status: Draft
 Last updated: 2026-12-15
 
-Draft wire contract for the hosted platform (D-50,
+Draft wire contract for the hosted platform (D-52,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
 the cutover (H8). This draft is finalized in H1, where `packages/protocol`
