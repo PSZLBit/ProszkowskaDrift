@@ -102,7 +102,7 @@ export async function fetchIdentity(token: string, fetcher: Fetcher = fetch): Pr
 
 /**
  * Revokes the access token once the identity is read, so no usable token is
- * left behind at GitHub (D-58). Best effort: returns false on any failure.
+ * left behind at GitHub (D-59). Best effort: returns false on any failure.
  */
 export async function revokeToken(
   params: { clientId: string; clientSecret: string; token: string },
