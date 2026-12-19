@@ -1,7 +1,7 @@
 # Game Design — Proszkowska Drift MVP
 
 Status: Draft
-Last updated: 2026-11-25
+Last updated: 2026-12-14
 
 The MFD subset is baselined in the "MFD Baseline" section below (D-38,
 2026-11-10). The full GDD remains issue #32 and is deferred to the MVP
@@ -172,7 +172,8 @@ Map rules:
   exactly once. A completed task cannot score again if the car leaves and
   re-enters the spot.
 - On completion, record:
-  - completion time in milliseconds from round start;
+  - completion time in milliseconds from round start, measured on the round
+    clock (the same clock as the HUD timer, so paused time is excluded);
   - center offset: Euclidean distance from the car center to the spot center;
   - angle difference: absolute smallest difference between the car heading and
     the spot's preferred facing, 0–180°;
@@ -185,7 +186,15 @@ Map rules:
   ends the round, and its speed is reduced on contact.
 - A disconnected car stops (input timeout or `player_left`); the task stays
   assigned. On reconnect, the same task and timer continue.
+- Cars of slots that are not joined are drawn faded: half opacity for a
+  reserved slot that left mid-round, lower for an empty slot. A kicked slot's
+  car returns to its spawn.
+- After the host ends the session, the state line reads "Session ended. Restart
+  the server", because the server rejects any start after a session end.
 - No completion is detected while paused or in results.
+- Outside `Playing` (paused, results, lobby) the cars hold still and
+  environment hits are not counted, so the results cannot change after the
+  round ends.
 
 ### Scoring (MFD)
 
@@ -250,7 +259,9 @@ Attract or Ready
   down.
 - The round ends when the timer reaches 0, or when at least one player is
   connected and every connected player has completed their task. A disconnected
-  slot does not block the early end.
+  slot does not block the early end. A slot that joined mid-round has no task
+  (late join is between rounds); it shows "Next round" on the scoreboard and
+  neither blocks nor triggers the early end.
 - `Results`: the results panel stays visible until the host starts the next
   round. Host Enter sends `host_request start`; the server accepts a start from
   `results` and returns `host_command start` with the next `roundId`. The game
@@ -258,6 +269,10 @@ Attract or Ready
 - A single disconnect: the car stops, the slot and task stay reserved, and
   reconnect resumes control. All-disconnected pause follows D-24; the MFD
   acceptance check covers a single disconnect, not the all-disconnected pause.
+- If the game loses its server connection, the server resets the session to
+  `attract` (`protocol.md`). The game abandons the round to match: tasks,
+  scores, and the timer are cleared, the cars return to their spawns, and the
+  host starts a new round after the game reconnects.
 - Countdown, an animated attract mode, and the full host pause/resume/reset/kick
   flows are MVP and are not MFD acceptance. The game must still apply the
   matching `host_command` without corrupting the round: `pause` freezes input
