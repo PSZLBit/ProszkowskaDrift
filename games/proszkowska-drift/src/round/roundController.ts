@@ -99,11 +99,15 @@ export class RoundController {
         this.startRound();
         return;
       case 'pause':
+        // The room may accept a pause before it sees the game's results
+        // report; a round that ended here stays ended (D-63).
+        if (this.phase !== 'playing') return;
         this.phase = 'paused';
         this.tasks.setRunning(false, this.roundTimeMs());
         this.clock.pause();
         return;
       case 'resume':
+        if (this.phase !== 'paused') return;
         this.phase = 'playing';
         this.tasks.setRunning(true, this.roundTimeMs());
         this.clock.resume();

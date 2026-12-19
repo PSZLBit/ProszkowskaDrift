@@ -213,6 +213,29 @@ describe('task completion and early finish', () => {
 });
 
 describe('pause, resume, reset, end, kick', () => {
+  it('ignores a pause that arrives after the round has ended', () => {
+    // The room accepted the pause before it saw the game's results report.
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.configure(5_000);
+    h.c.hostCommand('start', 0, 1);
+    h.c.update(6, new Map());
+    expect(h.c.phase).toBe('results');
+    h.c.hostCommand('pause', 0, 0);
+    expect(h.c.phase).toBe('results');
+    h.c.hostCommand('resume', 0, 0);
+    expect(h.c.phase).toBe('results');
+  });
+
+  it('ignores a resume while not paused and a pause while not playing', () => {
+    const h = harness();
+    h.c.slotJoined(1);
+    h.c.hostCommand('resume', 0, 0);
+    expect(h.c.phase).toBe('attract');
+    h.c.hostCommand('pause', 0, 0);
+    expect(h.c.phase).toBe('attract');
+  });
+
   it('excludes paused time from the completion time', () => {
     const h = harness();
     h.c.slotJoined(1);
