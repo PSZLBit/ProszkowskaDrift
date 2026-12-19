@@ -67,8 +67,10 @@ test('a signed-in host plays a full round of Proszkowska Drift with two phones',
   await expect(player(host, 2).locator('.player-status')).toHaveText('Connected');
 
   // Start: the game reports playing and tells each phone its spot.
+  // Start from the keyboard: the game screen must not swallow Space on the host page.
   const parked = await carPosition(host, 1);
-  await host.getByRole('button', { name: 'Start' }).click();
+  await host.getByRole('button', { name: 'Start' }).focus();
+  await host.keyboard.press('Space');
   await expect(host.locator('.phase')).toHaveText('Round running · round 1');
   await expect(first.locator('.phase')).toHaveText('Go!');
   await expect(first.locator('.status')).toHaveText(/^Park in \S+$/);

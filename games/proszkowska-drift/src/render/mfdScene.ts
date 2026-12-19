@@ -126,6 +126,11 @@ export class MfdScene extends Phaser.Scene {
     this.createCars();
     this.createHud();
     this.cursors = this.input.keyboard?.createCursorKeys() ?? null;
+    // createCursorKeys captures the arrows, Space, and Shift on the window,
+    // which calls preventDefault for the whole host page: Space would no
+    // longer press a focused button and the arrows would not move a select.
+    // The debug round reads the keys without the capture (D-63).
+    this.input.keyboard?.clearCaptures();
     this.bindKeys();
     this.options.controller.onNotice = (text) => {
       this.notice = text;
