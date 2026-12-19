@@ -69,6 +69,9 @@ is the implemented one. Work follows
   envelope, derived layout input keys, custom `inputSchema`, manifest rules.
 - D-56: room logic is the pure `packages/room-core` reducer (effects out,
   hashed tokens, JSON snapshot); no controller idle timeout in v2.
+- D-57: H3 in two PRs; `apps/worker` Worker + Room Durable Object, D1
+  sessions keyed by a hashed cookie id, per-account rate limit, manifests in
+  `games/<id>/`; worker tests with `@cloudflare/vitest-plugin` on Vitest 5.
 - D-54: gamemaster accounts are invite-only and required to host (sign-in with
   Google or GitHub, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster
