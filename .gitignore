@@ -66,3 +66,7 @@ coverage.html
 /build/
 /out/
 /site/
+
+# Node workspaces (hosted platform, ADR-0006)
+node_modules/
+*.tsbuildinfo
