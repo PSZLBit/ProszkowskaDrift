@@ -206,6 +206,27 @@ Vitest suites in `packages/protocol/tests`:
 - `roomCode.test.ts`: code alphabet and length, generator with an injected
   random source.
 
+Room logic (D-56) is in `packages/room-core`. Its Vitest suites port the Go
+tests in `server/internal/session` and `server/internal/validation`; each case
+names the Go test it ports:
+
+- `limits.test.ts`: `Sequence` and `RateLimiter`.
+- `slots.test.ts`: slot order, labels and colors, `maxPlayers` from the
+  manifest, duplicate token, reconnect, leave, kick and blocked token, end.
+- `host.test.ts`: host resume and auth, the host-command transition table,
+  `minPlayers` for start, host phase, `select_game`, feedback routing, no
+  tokens in outbound messages.
+- `input.test.ts`: phase gating, schema and sequence checks, rate limit per
+  slot, reconnect keeps the rate window, abuse thresholds (10 invalid,
+  20 rate-limited), custom payloads.
+- `timers.test.ts`: all-disconnected pause, host grace, empty and idle room,
+  snapshot JSON round trip, dirty flag.
+
+Dropped Go cases: `TestTickTimesOutIdleControllers` (no idle timeout in v2,
+D-56), `TestHelloRejectsInvalidToken` (token format is checked in
+`packages/protocol`), and `TestSequenceFirstValueCanBeNegative` (v2 rejects a
+negative `seq`).
+
 CI: `.github/workflows/platform.yml`.
 
 ## Go Server Tests

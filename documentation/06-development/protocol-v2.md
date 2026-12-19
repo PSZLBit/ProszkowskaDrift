@@ -3,7 +3,7 @@
 Status: Decided
 Last updated: 2026-12-19
 
-Wire contract for the hosted platform (D-52, D-55,
+Wire contract for the hosted platform (D-52, D-55, D-56,
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 Version 1 in [`protocol.md`](protocol.md) stays the implemented contract until
 the cutover (H8). The types, parsers, and validators of this contract are
@@ -158,13 +158,31 @@ Unknown manifest fields are ignored.
 ## Room Lifecycle
 
 - Codes: 5 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`.
-- Host disconnect: 60 s grace; the room continues if the host resumes with its
-  token. After the grace period, controllers receive `error` `host_gone` and
-  the room ends.
-- Empty room (no host, no controllers): ends after 5 minutes. Idle room: ends
-  after 2 hours without a round.
-- Controller disconnect, reconnect, kick, and the all-disconnected pause follow
-  version 1 and ADR-0003 (D-24).
+- Slots: `1` to the game's `maxPlayers`, labels `P1`–`P8`, colors `red`,
+  `blue`, `green`, `yellow`, `orange`, `purple`, `cyan`, `pink` in slot order.
+- Host: `resume` with a wrong token closes the socket with `auth_failed`; any
+  other host message before `resume` does too. A second host socket while one
+  is connected is closed with `token_in_use` (the page retries, as controllers
+  do in version 1).
+- Host disconnect: 60 s grace while controllers are connected; the room
+  continues if the host resumes with its token. After the grace period,
+  controllers receive `error` `host_gone` and the room ends.
+- Empty room (no open sockets at all, including a room whose host never
+  connected): ends after 5 minutes; this replaces the host grace while nobody
+  is connected. Idle room: ends after 2 hours without a round start.
+- All-disconnected pause: if no controller is connected for 10 s during
+  `countdown` or `playing`, the room pauses the round, sends `host_command`
+  `pause` to the host and `phase` `paused` to controllers (D-24).
+- Controller disconnect, reconnect, kick, and leave follow version 1 and
+  ADR-0003. There is no controller idle timeout: `ping` never reaches the
+  room, so a disconnect is detected from the socket close (D-56).
+- Host `end`: the host gets the `host_command` echo, controllers get `phase`
+  `ended`, and the room ends.
+- `select_game` is accepted in `attract`, `ready`, and `results` only
+  (otherwise `host_denied` `invalid_phase`). An unknown game is
+  `host_denied` `not_authorized`. A game with a smaller `maxPlayers` is
+  `host_denied` `invalid_phase` while a slot above it is assigned; the host
+  kicks those players first.
 - Room end deletes all stored state.
 
 ## Error Codes
