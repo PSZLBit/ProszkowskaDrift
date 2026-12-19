@@ -40,7 +40,7 @@ remain tracked by #11 and #48.
 | Layer | What | Where | When |
 |-------|------|-------|------|
 | Unit | Game rules, scoring, task assignment, session/slot logic, validation | `game/`, `server/` | Every PR |
-| Contract | Protocol parsing, versioning, error codes | `server/` and a fake game/controller | Every PR |
+| Contract | Protocol parsing, versioning, error codes | `server/` and a fake game/controller; protocol v2 in `packages/protocol` | Every PR |
 | Integration | Go server + fake game + four fake controllers; reconnect; host commands | `server/` | Every PR or nightly |
 | Android build | Kotlin app compiles and APK is produced | CI | Every PR |
 | Hardware | Install, touch, Wi-Fi, latency, charging, kiosk, display, and network behavior | Real tablets, laptop, TV, and router | Sprint 0 and every controller, display, or network change |
@@ -178,6 +178,35 @@ Run on the target hardware with at least one real tablet, then repeat with four.
 
 A task completion that needs a restart, double-counts, awards the wrong player,
 or assigns the same target to two active players fails the MFD check.
+
+## Hosted Platform Package Tests
+
+Protocol version 2 (D-52, D-55) is implemented test-first in
+`packages/protocol`. Run from the repository root:
+
+```sh
+npm ci
+npm run typecheck
+npm test
+```
+
+Vitest suites in `packages/protocol/tests`:
+
+- `envelope.test.ts`: frame size in UTF-8 bytes, malformed JSON, non-object
+  frames, fatal version mismatch, type, `data` and `seq` checks, unknown
+  fields, encode round trip.
+- `messages.test.ts`: every message type of the four directions, required and
+  malformed fields, `auth_failed` for bad tokens, `not_authorized` for unknown
+  host commands, `kick` without a slot, unknown types dropped, custom payload
+  limit, controller input sequence in the envelope.
+- `input.test.ts`: axis range and finiteness, button types, undeclared keys.
+- `manifest.test.ts`: the Proszkowska Drift example manifest, every control
+  type, invalid ids, versions, names, player counts, controls, custom entries,
+  and input schemas; layout-to-input-key mapping.
+- `roomCode.test.ts`: code alphabet and length, generator with an injected
+  random source.
+
+CI: `.github/workflows/platform.yml`.
 
 ## Go Server Tests
 

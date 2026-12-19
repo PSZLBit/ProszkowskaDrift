@@ -1,7 +1,7 @@
 # Documentation — Source of Truth
 
 Status: Decided
-Last updated: 2026-12-15
+Last updated: 2026-12-19
 
 ![Proszkowska Drift banner](assets/banner.png)
 
@@ -38,7 +38,7 @@ Always read this file plus `00-meta/documentation-rules.md` and
 | Players, slots, permissions, reconnect, privacy | `03-players-sessions/roles-sessions.md` |
 | Tech stack, transport, engine, hosting | `05-architecture-decisions/decision-log.md`, ADRs, `06-development/architecture.md` |
 | Hosted platform migration | `05-architecture-decisions/adr-0006-hosted-web-platform.md`, `06-development/hosted-platform-plan.md` |
-| Protocol messages | `06-development/protocol.md` (implemented v1), `06-development/protocol-v2.md` (hosted platform draft) |
+| Protocol messages | `06-development/protocol.md` (implemented v1), `06-development/protocol-v2.md` (hosted platform, decided; `packages/protocol`) |
 | Git, tests, Agile, AI workflow | `06-development/workflow.md`, `06-development/testing.md`, `06-development/roadmap.md` |
 | Sprint reviews and plans | `06-development/sprint-reviews.md` |
 | Tooling, hooks, CI quality gates | `06-development/tooling-plan.md` |
