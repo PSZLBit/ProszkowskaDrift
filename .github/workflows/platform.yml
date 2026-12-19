@@ -55,3 +55,6 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Build front ends
+        run: npm run build
