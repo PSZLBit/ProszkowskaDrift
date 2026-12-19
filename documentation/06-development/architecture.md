@@ -1,7 +1,7 @@
 # Runtime Architecture
 
 Status: Decided
-Last updated: 2026-12-15
+Last updated: 2026-12-19
 
 This document describes the MVP runtime. Decisions are recorded in D-21, D-22,
 D-24, ADR-0001, ADR-0002, and ADR-0003. Message schemas are in
@@ -108,8 +108,8 @@ in the browser (Phaser, D-43), now in the host page. The Android tablets,
 `controller-android/`, the Go server, and the supervisor are retired at the
 cutover (H8). Until then, this document describes the implemented local system.
 Phases, repository layout, and reuse map:
-[`hosted-platform-plan.md`](hosted-platform-plan.md). Wire contract draft:
-[`protocol-v2.md`](protocol-v2.md).
+[`hosted-platform-plan.md`](hosted-platform-plan.md). Wire contract (Decided,
+implemented in `packages/protocol`): [`protocol-v2.md`](protocol-v2.md).
 
 ## Planned Game Client Change (D-43, Decided)
 

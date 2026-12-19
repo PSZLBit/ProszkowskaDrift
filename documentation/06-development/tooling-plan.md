@@ -1,7 +1,7 @@
 # Tooling and Quality Gate Plan
 
 Status: Draft
-Last updated: 2026-12-11
+Last updated: 2026-12-19
 
 Developer tooling for the project. A tool enters the repository only with a
 **trigger**, an **owner**, and — if it changes the stack or the merge gate — a
@@ -103,10 +103,20 @@ site activated the free-tier gates that do not need extra tooling:
    Node job (D-43, added 2026-12-11, runs next to the Godot job in the same
    workflow): `npm ci`, `tsc --noEmit`, Vitest, `vite build`, and the Playwright
    browser smoke (`game/tests/e2e`, Chromium installed in CI). Node 24 (LTS),
-   pins in `game/package.json`: Vite 7.3.8, Vitest 3.2.7, Playwright 1.66.0, TypeScript
-   5.9.3, Phaser 3.90.0. Vitest 3.2.7 still pulls `tinypool` with a critical
-   advisory; the fix needs Vitest 5 (breaking), which is deferred (dev-only tool,
-   not shipped with the game; see the PR review thread).
+   pins in `game/package.json`: Vite 7.3.8, Vitest 5.1.2 (bumped from 3.2.7 by
+   Dependabot, which removed the `tinypool` advisory), Playwright 1.66.0,
+   TypeScript 5.9.3, Phaser 3.90.0.
+   Platform job (hosted platform H1, D-55, added 2026-12-19):
+   `.github/workflows/platform.yml` runs `npm ci`, `npm run typecheck` (`tsc
+   --noEmit` in every workspace), and `npm test` (Vitest projects over
+   `packages/*`) at the repository root when the root workspace files or
+   `packages/**` change. Node 24 (LTS); pins in the root `package.json`:
+   TypeScript 5.9.3 and Vitest 5.1.2, the same versions as `game/`. The shared
+   compiler settings are in `tsconfig.base.json` (strict,
+   `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, no DOM types so
+   packages also run in Workers). Workspaces: `packages/*` only; `apps/*` and
+   `games/*` join in the phases that create them (H3–H6), and `game/` keeps its
+   own lockfile until it moves in H6.
 4. Docs job: `mkdocs build --strict` when documentation, the MkDocs config, or
    its requirements change — active in `.github/workflows/docs.yml`.
 5. Sample environment smoke jobs: build the Go server and (for the controller
