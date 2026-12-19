@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Hosted platform workspaces (ADR-0006, D-49 to D-57).",
+  "description": "Hosted platform workspaces (ADR-0006, D-49 to D-60).",
   "engines": {
     "node": ">=24"
   },
@@ -13,7 +13,8 @@
   ],
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "npm run build --workspaces --if-present"
   },
   "devDependencies": {
     "typescript": "5.9.3",
