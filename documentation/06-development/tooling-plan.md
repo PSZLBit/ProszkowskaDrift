@@ -125,6 +125,13 @@ site activated the free-tier gates that do not need extra tooling:
    `apps/worker/scripts` (D-58) run on Node 24 type stripping and are
    typechecked with `tsconfig.scripts.json` and `@types/node` 24.19.5. Local
    OAuth secrets live in the gitignored `apps/worker/.dev.vars`.
+   `apps/controller` (H4, D-60) pins Preact 11.3.0, Vite 8.4.4 (the version
+   Vitest already uses; `game/` keeps 7.3.8 in its own lockfile until H6), and
+   happy-dom 21.0.4 for its tests; JSX uses Vite's built-in transform, so there
+   is no `@preact/preset-vite` or Babel. `npm run build` at the root builds
+   every workspace that has a `build` script; the controller goes to the
+   gitignored `apps/worker/public/play/`. The Platform job runs it after the
+   tests, and Cloudflare Workers Builds needs it as its build command.
 4. Docs job: `mkdocs build --strict` when documentation, the MkDocs config, or
    its requirements change — active in `.github/workflows/docs.yml`.
 5. Sample environment smoke jobs: build the Go server and (for the controller

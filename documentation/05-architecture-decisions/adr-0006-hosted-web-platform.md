@@ -10,7 +10,8 @@ D-54 (gamemaster accounts, 2026-12-19; see the amendment below), D-55
 (protocol v2 finalized in H1, 2026-12-19), D-56 (room-core reducer in H2,
 2026-12-19), D-57 (Worker and Room Durable Object in H3, 2026-12-19), and D-58
 (GitHub-only sign-in, invitation and deletion process, 2026-12-19), and D-59
-(sign-in hardening, 2026-12-19). It changes the runtime
+(sign-in hardening, 2026-12-19), and D-60 (phone controller shell in H4,
+2026-12-19). It changes the runtime
 model from ADR-0001, ADR-0002, and ADR-0003. Until the cutover (phase H8 in
 [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md)) the
 implemented system is still the local one: the Go server, the Kotlin tablet

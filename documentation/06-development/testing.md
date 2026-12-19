@@ -272,12 +272,50 @@ the migrations applied, local rate limiter):
 - `adminSql.test.ts`: SQL built by the admin scripts (validated values, quoted
   e-mail, control characters refused).
 
+- `controllerPage.test.ts` (D-60): every `/j/<code>` maps to the controller
+  build, `GET`/`HEAD` only, and the built page is served with
+  `Cache-Control: no-cache` (skipped when the controller is not built).
+
+The SDK (`packages/sdk/tests`, plain Vitest with a fake socket and fake
+timers, D-60):
+
+- `backoff.test.ts`: 0.5 s doubling to the 8 s cap, ±20 % jitter, reset.
+- `controllerConnection.test.ts`: socket URL; join on open; welcome, phase,
+  game change, feedback, and error events; `seq` from 1 per connection;
+  capped backoff reset by a welcome; unreachable after three never-opened
+  sockets; stop on each fatal code and on room end; retry on `token_in_use`
+  and `room_full`; ping every 25 s with the 10 s pong watchdog; clean leave;
+  custom payloads.
+- `inputScheduler.test.ts`: nothing outside `playing`; current state on
+  entering `playing`; 30 Hz cap with one trailing send; unchanged updates
+  ignored; 4 Hz keepalive restarted after each change; held state resent on
+  resume; reset to a new neutral state.
+
+The controller shell (`apps/controller/tests`, happy-dom, D-60):
+
+- `geometry.test.ts`: rounding, axis and slider ranges, joystick direction,
+  clamp, and dead zone, dpad directions and diagonals.
+- `inputState.test.ts`: neutral state covers the derived schema; mapped values
+  pass `validateInput`; the Proszkowska Drift manifest as given.
+- `layout.test.tsx`: zones in manifest order; two fingers on two buttons; a
+  button held until its last finger lifts; joystick follows its own pointer
+  and springs back; dpad diagonal; axis springs back, slider holds.
+- `shell.test.ts`: room code from the path; player token created once,
+  replaced when malformed, and available with blocked storage; custom
+  controller loading.
+- `app.test.tsx`: invalid link; tap to join (fullscreen, wake lock, `join`
+  frame); player label and orientation lock; input only while `playing` and
+  round-start vibration; swap to a custom controller and back on
+  `game_changed`; missing custom controller; kicked screen; room-full notice.
+
 Not covered yet: real Cloudflare deployment, quota, and latency (H7); sign-in
-against the real GitHub (manual check M-H3-SIGNIN below).
+against the real GitHub (manual check M-H3-SIGNIN below); real phones (manual
+check M-H4-PHONES below).
 
 | ID | Check | Expected |
 |----|-------|----------|
 | M-H3-SIGNIN | With the development OAuth app in `apps/worker/.dev.vars`, local migrations applied, and `wrangler dev` running: issue an invitation with `npm run invite -w @pd/worker -- --local --origin http://localhost:8787`, open it, sign in with GitHub, open `/api/me`, create a room from the browser console, log out, open the invitation again | Sign-in lands on `/`; `/api/me` shows the e-mail; room creation returns `201`; after logout `/api/me` is `401`; the used invitation shows the `410` page |
+| M-H4-PHONES | Run `npm run build`, then `npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https` and `node apps/worker/scripts/dev-host.ts` (local migrations applied). On an Android phone (Chrome) and an iPhone (Safari) on the same Wi-Fi, open the printed LAN join link and accept the self-signed certificate; tap to join, then in the dev host: `start`, press several buttons at once, turn on airplane mode for 10 s and off, `pause`/`resume`, `kick <slot>`, reload the page | Each phone gets its own slot and color; the dev host logs every press and release, including two buttons held together; the screen stays on; Android goes fullscreen in landscape, iOS shows the rotate hint in portrait; after airplane mode the phone reconnects to the same slot; a press held through pause is sent again on resume; kick shows the removed screen, and a reload is refused |
 
 CI: `.github/workflows/platform.yml`.
 
