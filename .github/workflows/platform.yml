@@ -53,5 +53,9 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      # Before the tests, so the Worker test of the served controller page runs.
+      - name: Build front ends
+        run: npm run build
+
       - name: Unit tests
         run: npm test

@@ -1,0 +1,17 @@
+{
+  "name": "@pd/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Host and controller SDKs for the hosted platform: module interfaces and the reconnecting transport (D-51, D-60).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pd/protocol": "0.0.0"
+  }
+}
