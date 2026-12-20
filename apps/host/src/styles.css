@@ -55,6 +55,8 @@ a { color: var(--cobalt); }
 .room { min-height: 100vh; background: var(--cobalt); color: var(--white); display: flex; flex-direction: column; gap: clamp(1.5rem, 3vh, 2.5rem); padding: clamp(1.5rem, 3vw, 3rem) clamp(1.5rem, 4vw, 3.5rem); }
 .room :focus-visible { outline: 4px solid var(--white); outline-offset: 3px; }
 .room .btn:not(.btn-go, .btn-light) { color: var(--white); }
+.room .player :focus-visible { outline-color: var(--cobalt); }
+.screen-notice { font-size: 1.25rem; }
 
 .room-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
 .room-title h1 { margin: 0; font: 800 clamp(2rem, 3.5vw, 3rem)/1 var(--font-display); }
@@ -86,7 +88,6 @@ a { color: var(--cobalt); }
 .player.away .seat-label { opacity: 0.55; }
 .player.open { background: transparent; color: var(--white); border: 3px dashed var(--white); }
 .player.open .seat-label { background: transparent; color: var(--white); border: 3px solid var(--white); }
-.player.open .player-label { display: none; }
 .player.open .player-status { color: var(--white); font-size: 1.25rem; }
 .player.connected .seat-label { animation: seat-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes seat-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -117,6 +118,15 @@ a { color: var(--cobalt); }
 .room[data-layout='round'] .player-label { font-size: 1.5rem; }
 .room[data-layout='round'] .btn-go.start { min-height: 48px; padding: 0 1.75rem; font-size: 1.5rem; }
 .room[data-layout='round'] .stage { background: var(--ink); border-radius: var(--radius-tile); padding: 0.5rem; }
+.room[data-layout='round'] .screen { min-height: 0; }
+.room[data-layout='round'] .room-bar { column-gap: 1rem; }
+
+/* Too small to fit one view: the page scrolls and the game screen gets its own height. */
+@media (max-width: 60rem), (max-height: 36rem) {
+  .room[data-layout='round'] { height: auto; }
+  .room[data-layout='round'] .stage { flex: none; }
+  .room[data-layout='round'] .screen { flex: none; height: clamp(12rem, 56vw, 80vh); }
+}
 
 /* Built-in test screen (D-61) */
 .test-screen { color: var(--white); padding: 1rem; }
