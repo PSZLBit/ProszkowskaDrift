@@ -122,7 +122,8 @@ describe('App', () => {
 
   it('joins after the tap, going fullscreen and keeping the screen awake', () => {
     show('K7M2Q');
-    expect(root.textContent).toContain('Room K7M2Q');
+    expect(root.textContent).toContain('You’re joining room');
+    expect(root.querySelector('[aria-label="Room code K7M2Q"]')?.textContent).toBe('K7M2Q');
     tapJoin();
     expect(device.enterFullscreen).toHaveBeenCalled();
     expect(device.keepAwake).toHaveBeenCalled();

@@ -73,12 +73,12 @@ async function flush(): Promise<void> {
   });
 }
 
-async function mount(): Promise<void> {
+async function mount(games = GAMES): Promise<void> {
   await act(async () => {
     render(
       <App
         api={api as unknown as HostApi}
-        games={GAMES}
+        games={games}
         origin="https://pd.example.com"
         storage={sessionStorage}
         createConnection={({ code, hostToken }) =>
@@ -111,9 +111,9 @@ async function server(action: () => void): Promise<void> {
   await flush();
 }
 
-async function inRoom(): Promise<FakeSocket> {
+async function inRoom(games = GAMES): Promise<FakeSocket> {
   saveRoom(sessionStorage, { code: 'K7M2Q', hostToken: TOKEN });
-  await mount();
+  await mount(games);
   const socket = FakeSocket.last;
   await server(() => {
     socket.open();
@@ -143,7 +143,7 @@ describe('sign-in gate', () => {
   it('shows only the sign-in link when signed out', async () => {
     api.me.mockResolvedValue(undefined);
     await mount();
-    const link = root.querySelector('a.primary');
+    const link = root.querySelector('a[href="/auth/github/start"]');
     expect(link?.getAttribute('href')).toBe('/auth/github/start');
     expect(link?.textContent).toBe('Sign in with GitHub');
     expect(root.querySelectorAll('button')).toHaveLength(0);
@@ -188,11 +188,6 @@ describe('account controls', () => {
     expect(root.textContent).toContain('Sign in with GitHub');
   });
 
-  it('toggles fullscreen', async () => {
-    await mount();
-    await click('Fullscreen');
-    expect(fullscreen.toggle).toHaveBeenCalled();
-  });
 });
 
 describe('lobby', () => {
@@ -223,6 +218,47 @@ describe('lobby', () => {
 });
 
 describe('room view', () => {
+  it('toggles fullscreen', async () => {
+    await inRoom();
+    await click('Fullscreen');
+    expect(fullscreen.toggle).toHaveBeenCalled();
+  });
+
+  it('shows the lobby between rounds and the game screen during a round', async () => {
+    const socket = await inRoom();
+    expect(root.querySelector('.room')?.getAttribute('data-layout')).toBe('lobby');
+    expect(root.querySelector('.phase')?.textContent).toBe('Waiting for players');
+    await server(() => socket.receive('host_command', { command: 'start', roundId: 1 }));
+    expect(root.querySelector('.room')?.getAttribute('data-layout')).toBe('round');
+    // The game screen is the same element in both layouts, so the game is not remounted.
+    expect(root.querySelectorAll('.test-screen')).toHaveLength(1);
+  });
+
+  it('signs out from the room without ending it', async () => {
+    const socket = await inRoom();
+    await click('Sign out');
+    expect(api.logout).toHaveBeenCalled();
+    expect(socket.frames().some((frame) => frame.data['command'] === 'end')).toBe(false);
+    expect(root.textContent).toContain('Sign in with GitHub');
+    expect(sessionStorage.getItem('pd.host.room')).toBeNull();
+  });
+
+  it('keeps screen load errors outside the game screen the lobby covers', async () => {
+    const broken = buildCatalog([{ manifest, loadScreen: async () => Promise.reject(new Error('offline')) }]);
+    await inRoom(broken);
+    const notice = root.querySelector('.screen-notice');
+    expect(notice?.textContent).toContain('did not load');
+    expect(notice?.closest('.stage')).toBeNull();
+  });
+
+  it('keeps the seat label of an open seat for screen readers', async () => {
+    await inRoom();
+    const open = root.querySelector('.player[data-slot="3"] .player-label');
+    expect(open?.textContent).toBe('P3');
+    expect(open?.classList.contains('visually-hidden')).toBe(true);
+    expect(root.querySelector('.player[data-slot="1"] .player-label')?.classList.contains('visually-hidden')).toBe(false);
+  });
+
   it('shows the join QR code, the code, and the players', async () => {
     await inRoom();
     expect(root.querySelector('.code')?.textContent).toBe('K7M2Q');
@@ -307,12 +343,13 @@ describe('room view', () => {
   it('starts a round and the test screen reports the phase', async () => {
     const socket = await inRoom();
     expect(root.querySelector('.test-screen')?.textContent).toContain('has no screen module yet');
-    await click('Start');
+    await click('Start round');
     expect(socket.frames().at(-1)).toEqual({ v: 2, type: 'host_command', data: { command: 'start' } });
     await server(() => socket.receive('host_command', { command: 'start', roundId: 1 }));
     expect(socket.frames().at(-1)).toEqual({ v: 2, type: 'phase', data: { phase: 'playing', roundId: 1 } });
-    expect(root.querySelector('.phase')?.textContent).toBe('Round running · round 1');
-    expect(button('Start').disabled).toBe(true);
+    expect(root.querySelector('.phase')?.textContent).toBe('Round 1 running');
+    // During a round Start is shown only where the room accepts it (results).
+    expect(root.textContent).not.toContain('Start round');
     expect(button('Pause').disabled).toBe(false);
 
     await server(() => socket.receive('input', { slot: 1, seq: 3, axes: {}, buttons: { forward: true, left: false } }));
@@ -321,7 +358,7 @@ describe('room view', () => {
 
   it('shows a denied command', async () => {
     const socket = await inRoom();
-    await click('Start');
+    await click('Start round');
     await server(() => socket.receive('host_denied', { command: 'start', code: 'no_players', message: 'Not enough players are connected.' }));
     expect(root.textContent).toContain('Not enough players are connected.');
   });

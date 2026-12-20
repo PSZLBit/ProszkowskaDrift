@@ -1,47 +1,52 @@
-/* Phone controller shell (H4). Large touch targets, no selection or callouts. */
-:root {
-  color-scheme: dark;
-  --bg: #111;
-  --fg: #f4f4f4;
-  --muted: #9a9a9a;
-  --control: #2a2a2a;
-  --control-active: #4a4a4a;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-}
+/*
+ * Phone controller shell (H4, D-66). A cobalt screen like the TV, with the same
+ * code tiles; large touch targets, no selection or callouts. Tokens and shared
+ * parts (.btn, .code-tile) come from @pd/theme.
+ */
 * { box-sizing: border-box; }
-html, body, #app { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overscroll-behavior: none; }
-body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html, body, #app { margin: 0; height: 100%; background: var(--cobalt); color: var(--white); overscroll-behavior: none; }
+body { font-family: var(--font-body); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 4px solid var(--white); outline-offset: 3px; }
 
-.screen { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; text-align: center; }
-.screen h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.05em; }
-.screen-body { color: var(--muted); font-size: 1.1rem; max-width: 28rem; }
-.join { font: inherit; font-size: 1.4rem; font-weight: 600; padding: 1.2rem 2.4rem; border: 0; border-radius: 1rem; background: #f4f4f4; color: #111; }
+.screen { min-height: 100%; display: flex; flex-direction: column; gap: 1.5rem; padding: max(1.75rem, env(safe-area-inset-top)) 1.75rem max(2rem, env(safe-area-inset-bottom)); }
+.screen .wordmark { font-size: 1.75rem; }
+.screen h1 { margin: auto 0 0; font: 800 2.75rem/1 var(--font-display); }
+.screen-body { margin-bottom: auto; font-size: 1.125rem; line-height: 1.5; max-width: 28rem; }
 
-.pad { height: 100%; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-.bar { display: flex; align-items: center; gap: 1rem; padding: 0.4rem 1rem; border-bottom: 6px solid var(--player-color, #888); }
-.label { font-size: 1.3rem; color: var(--player-color, var(--fg)); }
-.phase { color: var(--muted); }
-.status { margin: 0; min-height: 1.6rem; padding: 0.3rem 1rem 0; text-align: center; font-size: 1.2rem; font-weight: 600; }
-.notice { margin: auto; padding: 1rem; text-align: center; color: var(--muted); }
+.join-screen { justify-content: space-between; }
+.join-room { display: flex; flex-direction: column; gap: 0.9rem; }
+.join-room h1 { margin: 0; font: 700 1.375rem/1.2 var(--font-body); }
+.join-room p, .fine { margin: 0; font-size: 1.0625rem; line-height: 1.45; }
+.join-room .code-tiles { --tile-w: min(3.75rem, calc((100vw - 3.5rem - 2rem) / 5)); --tile-h: calc(var(--tile-w) * 1.33); --tile-font: calc(var(--tile-w) * 1.06); --tile-gap: 0.5rem; }
+.join-actions { display: flex; flex-direction: column; gap: 1rem; }
+.join { min-height: 4.75rem; font-size: 2.1rem; }
+.join-actions .fine { text-align: center; font-size: 0.95rem; }
 
-.layout { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; padding: 1rem; min-height: 0; }
+.pad { height: 100%; display: flex; flex-direction: column; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.bar { display: flex; align-items: center; gap: 1rem; min-height: 3.5rem; padding: env(safe-area-inset-top) 1.25rem 0; background: var(--seat-fill, var(--ink)); color: var(--seat-text, var(--white)); }
+.label { font: 800 2rem/1 var(--font-display); }
+.phase { margin-left: auto; font-size: 1.125rem; font-weight: 700; }
+.status { margin: 0; min-height: 2.25rem; padding: 0.6rem 1rem 0; text-align: center; font: 800 1.75rem/1.1 var(--font-display); }
+.notice { margin: auto; padding: 1rem; text-align: center; font-size: 1.125rem; }
+
+.layout { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; padding: 0.75rem 1.5rem 1.25rem; min-height: 0; }
 .zone { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; align-content: center; }
 .control { touch-action: none; -webkit-user-select: none; user-select: none; }
-.button { font: inherit; font-size: 1.1rem; text-transform: uppercase; color: var(--fg); background: var(--control); border: 2px solid #555; border-radius: 1.2rem; min-width: 7.5rem; min-height: 7.5rem; flex: 1 1 7.5rem; max-width: 12rem; }
-.button.pressed { background: var(--control-active); border-color: var(--player-color, #fff); }
-.axis, .slider { position: relative; width: 14rem; height: 5rem; border-radius: 2.5rem; background: var(--control); border: 2px solid #555; overflow: hidden; }
-.axis .knob { position: absolute; top: 50%; width: 4rem; height: 4rem; border-radius: 50%; background: var(--player-color, #ddd); transform: translate(-50%, -50%); }
-.slider .fill { height: 100%; background: var(--player-color, #ddd); opacity: 0.8; }
-.joystick, .dpad { position: relative; width: 11rem; height: 11rem; border-radius: 50%; background: var(--control); border: 2px solid #555; }
-.joystick .knob { position: absolute; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--player-color, #ddd); transform: translate(-50%, -50%); }
-.dpad .arrow { position: absolute; width: 3.2rem; height: 3.2rem; border-radius: 0.6rem; background: #3a3a3a; }
-.dpad .arrow.pressed { background: var(--player-color, #fff); }
+.button { font: 700 1.25rem var(--font-body); color: var(--ink); background: var(--white); border: 0; border-radius: 1.5rem; min-width: 7.5rem; min-height: 7.5rem; flex: 1 1 7.5rem; max-width: 12rem; }
+.button.pressed { background: var(--rose); box-shadow: inset 0 0 0 5px var(--white); }
+.axis, .slider { position: relative; width: 14rem; height: 5rem; border-radius: 2.5rem; background: var(--white); overflow: hidden; }
+.axis .knob { position: absolute; top: 50%; width: 4rem; height: 4rem; border-radius: 50%; background: var(--rose); transform: translate(-50%, -50%); }
+.slider .fill { height: 100%; background: var(--rose); }
+.joystick, .dpad { position: relative; width: 11rem; height: 11rem; border-radius: 50%; background: var(--white); }
+.joystick .knob { position: absolute; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--rose); transform: translate(-50%, -50%); }
+.dpad .arrow { position: absolute; width: 3.2rem; height: 3.2rem; border-radius: 0.6rem; background: var(--haze); }
+.dpad .arrow.pressed { background: var(--rose); }
 .dpad .up { left: 50%; top: 0.4rem; transform: translateX(-50%); }
 .dpad .down { left: 50%; bottom: 0.4rem; transform: translateX(-50%); }
 .dpad .left { top: 50%; left: 0.4rem; transform: translateY(-50%); }
 .dpad .right { top: 50%; right: 0.4rem; transform: translateY(-50%); }
 .custom-pad { flex: 1; min-height: 0; }
 
-.rotate-hint { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; background: rgb(0 0 0 / 0.9); font-size: 1.4rem; text-align: center; padding: 2rem; }
+.rotate-hint { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; background: var(--cobalt); color: var(--white); font: 800 2rem/1.1 var(--font-display); text-align: center; padding: 2rem; }
 @media (orientation: portrait) { .pad[data-orientation='landscape'] .rotate-hint { display: flex; } }
 @media (orientation: landscape) { .pad[data-orientation='portrait'] .rotate-hint { display: flex; } }

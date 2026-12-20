@@ -1,5 +1,6 @@
 import { parseLayoutFeedback, type ErrorCode, type GameRef, type Phase } from '@pd/protocol';
 import type { ConnectionStatus, ControllerConnection } from '@pd/sdk';
+import { PLATFORM_NAME, slotColor } from '@pd/theme';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ControllerRegistry } from './customControllers';
 import type { Device } from './device';
@@ -132,20 +133,35 @@ export function App({ code, createConnection, device, registry }: AppProps) {
   }
   if (!started) {
     return (
-      <Screen title={`Room ${code}`}>
-        <button
-          type="button"
-          class="join"
-          onClick={() => {
-            device.enterFullscreen();
-            device.keepAwake();
-            setStarted(true);
-            connection.start();
-          }}
-        >
-          Tap to join
-        </button>
-      </Screen>
+      <main class="screen join-screen">
+        <span class="wordmark">{PLATFORM_NAME}</span>
+        <div class="join-room">
+          <h1>You’re joining room</h1>
+          <div class="code-tiles" role="img" aria-label={`Room code ${code}`}>
+            {[...code].map((char, index) => (
+              <span key={index} class="code-tile" aria-hidden="true">
+                {char}
+              </span>
+            ))}
+          </div>
+          <p>Check that this matches the code on the TV.</p>
+        </div>
+        <div class="join-actions">
+          <button
+            type="button"
+            class="btn btn-go join"
+            onClick={() => {
+              device.enterFullscreen();
+              device.keepAwake();
+              setStarted(true);
+              connection.start();
+            }}
+          >
+            Join room
+          </button>
+          <p class="fine">Your screen goes fullscreen and stays awake while you play.</p>
+        </div>
+      </main>
     );
   }
   if (status?.kind === 'stopped') {
@@ -162,8 +178,9 @@ export function App({ code, createConnection, device, registry }: AppProps) {
 
   const reconnecting = status?.kind === 'connecting';
   const orientation = game.controller.kind === 'layout' ? game.controller.layout.orientation : undefined;
+  const seat = slotColor(player.color);
   return (
-    <main class="pad" data-orientation={orientation} style={{ '--player-color': player.color }}>
+    <main class="pad" data-orientation={orientation} style={{ '--seat-fill': seat.fill, '--seat-text': seat.text }}>
       <header class="bar">
         <strong class="label">{player.label}</strong>
         <span class="phase">{reconnecting ? (notice ?? 'Reconnecting…') : PHASE_TEXT[phase]}</span>
@@ -196,6 +213,7 @@ export function App({ code, createConnection, device, registry }: AppProps) {
 function Screen({ title, children }: { title: string; children: preact.ComponentChildren }) {
   return (
     <main class="screen">
+      <span class="wordmark">{PLATFORM_NAME}</span>
       <h1>{title}</h1>
       <div class="screen-body">{children}</div>
     </main>

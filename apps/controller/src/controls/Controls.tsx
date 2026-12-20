@@ -100,9 +100,14 @@ export function ButtonControl({ control, state, onState, onPress }: ControlProps
       onLostPointerCapture={release}
       onContextMenu={(event) => event.preventDefault()}
     >
-      <span>{control.id}</span>
+      <span>{controlLabel(control.id)}</span>
     </button>
   );
+}
+
+/** A control id as a button label, in sentence case: `forward` → `Forward`. */
+export function controlLabel(id: string): string {
+  return id.charAt(0).toUpperCase() + id.slice(1);
 }
 
 export function AxisControl({ control, state, onState }: ControlProps) {
