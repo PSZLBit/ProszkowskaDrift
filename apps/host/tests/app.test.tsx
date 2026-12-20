@@ -73,12 +73,12 @@ async function flush(): Promise<void> {
   });
 }
 
-async function mount(): Promise<void> {
+async function mount(games = GAMES): Promise<void> {
   await act(async () => {
     render(
       <App
         api={api as unknown as HostApi}
-        games={GAMES}
+        games={games}
         origin="https://pd.example.com"
         storage={sessionStorage}
         createConnection={({ code, hostToken }) =>
@@ -111,9 +111,9 @@ async function server(action: () => void): Promise<void> {
   await flush();
 }
 
-async function inRoom(): Promise<FakeSocket> {
+async function inRoom(games = GAMES): Promise<FakeSocket> {
   saveRoom(sessionStorage, { code: 'K7M2Q', hostToken: TOKEN });
-  await mount();
+  await mount(games);
   const socket = FakeSocket.last;
   await server(() => {
     socket.open();
@@ -232,6 +232,31 @@ describe('room view', () => {
     expect(root.querySelector('.room')?.getAttribute('data-layout')).toBe('round');
     // The game screen is the same element in both layouts, so the game is not remounted.
     expect(root.querySelectorAll('.test-screen')).toHaveLength(1);
+  });
+
+  it('signs out from the room without ending it', async () => {
+    const socket = await inRoom();
+    await click('Sign out');
+    expect(api.logout).toHaveBeenCalled();
+    expect(socket.frames().some((frame) => frame.data['command'] === 'end')).toBe(false);
+    expect(root.textContent).toContain('Sign in with GitHub');
+    expect(sessionStorage.getItem('pd.host.room')).toBeNull();
+  });
+
+  it('keeps screen load errors outside the game screen the lobby covers', async () => {
+    const broken = buildCatalog([{ manifest, loadScreen: async () => Promise.reject(new Error('offline')) }]);
+    await inRoom(broken);
+    const notice = root.querySelector('.screen-notice');
+    expect(notice?.textContent).toContain('did not load');
+    expect(notice?.closest('.stage')).toBeNull();
+  });
+
+  it('keeps the seat label of an open seat for screen readers', async () => {
+    await inRoom();
+    const open = root.querySelector('.player[data-slot="3"] .player-label');
+    expect(open?.textContent).toBe('P3');
+    expect(open?.classList.contains('visually-hidden')).toBe(true);
+    expect(root.querySelector('.player[data-slot="1"] .player-label')?.classList.contains('visually-hidden')).toBe(false);
   });
 
   it('shows the join QR code, the code, and the players', async () => {

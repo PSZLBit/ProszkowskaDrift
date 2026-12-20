@@ -23,6 +23,7 @@ export type RoomViewProps = {
   onUnreachable: () => void;
   /** Leave the room on this page without ending it. */
   onLeave: () => void;
+  onSignOut: () => void;
 };
 
 function slotStatus(slot: HostSlot): string {
@@ -38,7 +39,7 @@ function slotStatus(slot: HostSlot): string {
  * screen fills it under a compact bar. The screen element stays mounted in
  * both layouts, so the game is never remounted when the layout changes.
  */
-export function RoomView({ stored, games, origin, createConnection, createTestScreen, fullscreen, onClosed, onUnreachable, onLeave }: RoomViewProps) {
+export function RoomView({ stored, games, origin, createConnection, createTestScreen, fullscreen, onClosed, onUnreachable, onLeave, onSignOut }: RoomViewProps) {
   const connection = useMemo(() => createConnection(stored), [stored.code, stored.hostToken]);
   const [room, dispatch] = useReducer(reduceRoom, undefined);
   const [status, setStatus] = useState<HostConnectionStatus>({ kind: 'connecting', attempt: 1, unreachable: false });
@@ -178,6 +179,9 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
               End room…
             </button>
           )}
+          <button type="button" class="btn btn-text" onClick={onSignOut}>
+            Sign out
+          </button>
         </div>
       </header>
 
@@ -191,6 +195,10 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
           )}
         </div>
       )}
+
+      {/* Outside the stage, which the lobby covers. */}
+      {screen === 'failed' && <p class="notice screen-notice">The game screen did not load, so the test screen is shown.</p>}
+      {screen === 'missing' && <p class="notice screen-notice">This page does not know the room’s game. Reload the page.</p>}
 
       {lobby && (
         <section class="join" aria-labelledby="join-heading">
@@ -222,7 +230,8 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
                   {slot.label}
                 </span>
                 <span class="seat-text">
-                  <strong class="player-label">{slot.label}</strong>
+                  {/* An open seat shows its number on the tile only; the label stays for screen readers. */}
+                  <strong class={state === 'open' ? 'player-label visually-hidden' : 'player-label'}>{slot.label}</strong>
                   <span class="player-status">{slotStatus(slot)}</span>
                 </span>
                 {(slot.reserved || slot.connected) && (
@@ -276,8 +285,6 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
       )}
 
       <section class="stage" aria-label="Game screen" aria-hidden={lobby ? 'true' : undefined}>
-        {screen === 'failed' && <p class="notice">The game screen did not load, so the test screen is shown.</p>}
-        {screen === 'missing' && <p class="notice">This page does not know the room’s game. Reload the page.</p>}
         <div class="screen" ref={screenRef} />
       </section>
     </main>

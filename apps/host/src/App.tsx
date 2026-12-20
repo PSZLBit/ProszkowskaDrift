@@ -121,6 +121,7 @@ export function App({ api, games, origin, storage, createConnection, createTestS
         onClosed={(reason) => leaveRoom(CLOSED_TEXT[reason] ?? 'The connection to the room was closed.')}
         onUnreachable={checkSession}
         onLeave={() => leaveRoom()}
+        onSignOut={signOut}
       />
     );
   }
