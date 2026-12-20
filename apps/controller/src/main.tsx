@@ -5,6 +5,7 @@ import { App } from './App';
 import { browserDevice } from './device';
 import { roomCodeFromPath } from './roomCode';
 import { playerToken } from './token';
+import '@pd/theme/tokens.css';
 import './styles.css';
 
 render(

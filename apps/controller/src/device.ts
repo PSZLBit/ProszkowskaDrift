@@ -2,7 +2,7 @@ import type { Orientation } from '@pd/protocol';
 
 /** Phone features the shell uses; every call is a silent no-op where unsupported. */
 export type Device = {
-  /** Called from the "Tap to join" gesture. */
+  /** Called from the "Join room" gesture. */
   enterFullscreen(): void;
   lockOrientation(orientation: Orientation): void;
   /** Lifts a lock from an earlier layout game (custom controllers choose their own). */

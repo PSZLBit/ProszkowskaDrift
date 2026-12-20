@@ -105,6 +105,11 @@ is the implemented one. Work follows
 - D-65: hosted players may give an optional ephemeral name (at most 12
   characters, room state only, never in D1, logs, or phone storage); amends
   D-25 for that field. Decided, not yet implemented (`protocol-v2.md`).
+- D-66: hosted platform look: white, cobalt `#1E5EFF`, and rose `#FF3B8D`;
+  Big Shoulders and Atkinson Hyperlegible Next, self-hosted; cobalt screens
+  for what is read from the couch (TV room, phone), white desk pages for the
+  gamemaster; shared tokens, fonts, and slot colours in `packages/theme`;
+  "Couchside" is a working title (`PLATFORM_NAME`).
 - D-54: gamemaster accounts are invite-only and required to host (sign-in with
   GitHub per D-58, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster
