@@ -1,5 +1,5 @@
 import type { Control } from '@pd/protocol';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ControlState } from '../inputState';
 import { axisValue, dpadButtons, joystickValue, sliderValue } from './geometry';
 import { capture, center, onPageHidden } from './pointer';
@@ -27,28 +27,33 @@ function useReleaseOnPageHidden(release: () => void): void {
 /**
  * One finger per drag control: the first pointer owns it until released. A
  * lost pointer capture or a hidden page also releases it, so a missed
- * `pointerup` cannot leave the control held or deaf to new touches.
+ * `pointerup` cannot leave the control held or deaf to new touches. `held` is
+ * for the control's look only.
  */
 function useDrag(handlers: DragHandlers) {
   const owner = useRef<number | undefined>(undefined);
+  const [held, setHeld] = useState(false);
   const releasePointer = (event: PointerEvent) => {
     if (event.pointerId === owner.current) {
       owner.current = undefined;
+      setHeld(false);
       handlers.end();
     }
   };
   useReleaseOnPageHidden(() => {
     if (owner.current !== undefined) {
       owner.current = undefined;
+      setHeld(false);
       handlers.end();
     }
   });
-  return {
+  const on = {
     onPointerDown: (event: PointerEvent) => {
       if (owner.current !== undefined) {
         return;
       }
       owner.current = event.pointerId;
+      setHeld(true);
       const element = event.currentTarget as HTMLElement;
       capture(element, event.pointerId);
       handlers.start(element, event);
@@ -63,6 +68,7 @@ function useDrag(handlers: DragHandlers) {
     onPointerCancel: releasePointer,
     onLostPointerCapture: releasePointer,
   };
+  return { held, on };
 }
 
 export function ButtonControl({ control, state, onState, onPress }: ControlProps) {
@@ -116,9 +122,9 @@ export function AxisControl({ control, state, onState }: ControlProps) {
     const rect = element.getBoundingClientRect();
     onState(control.id, { kind: 'axis', value: axisValue(event.clientX - center(element).x, rect.width / 2) });
   };
-  const drag = useDrag({ start: update, move: update, end: () => onState(control.id, { kind: 'axis', value: 0 }) });
+  const { held, on } = useDrag({ start: update, move: update, end: () => onState(control.id, { kind: 'axis', value: 0 }) });
   return (
-    <div class="control axis" data-control={control.id} role="slider" aria-label={control.id} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={value} {...drag}>
+    <div class={`control axis${held ? ' held' : ''}`} data-control={control.id} role="slider" aria-label={control.id} aria-valuemin={-1} aria-valuemax={1} aria-valuenow={value} {...on}>
       <div class="knob" style={{ left: `${50 + value * 50}%` }} />
     </div>
   );
@@ -130,9 +136,9 @@ export function SliderControl({ control, state, onState }: ControlProps) {
     const rect = element.getBoundingClientRect();
     onState(control.id, { kind: 'axis', value: sliderValue(event.clientX - rect.left, rect.width) });
   };
-  const drag = useDrag({ start: update, move: update, end: () => {} });
+  const { held, on } = useDrag({ start: update, move: update, end: () => {} });
   return (
-    <div class="control slider" data-control={control.id} role="slider" aria-label={control.id} aria-valuemin={0} aria-valuemax={1} aria-valuenow={value} {...drag}>
+    <div class={`control slider${held ? ' held' : ''}`} data-control={control.id} role="slider" aria-label={control.id} aria-valuemin={0} aria-valuemax={1} aria-valuenow={value} {...on}>
       <div class="fill" style={{ width: `${value * 100}%` }} />
     </div>
   );
@@ -145,9 +151,9 @@ export function JoystickControl({ control, state, onState }: ControlProps) {
     const radius = element.getBoundingClientRect().width / 2;
     onState(control.id, { kind: 'joystick', ...joystickValue(event.clientX - origin.x, event.clientY - origin.y, radius) });
   };
-  const drag = useDrag({ start: update, move: update, end: () => onState(control.id, { kind: 'joystick', x: 0, y: 0 }) });
+  const { held, on } = useDrag({ start: update, move: update, end: () => onState(control.id, { kind: 'joystick', x: 0, y: 0 }) });
   return (
-    <div class="control joystick" data-control={control.id} aria-label={control.id} {...drag}>
+    <div class={`control joystick${held ? ' held' : ''}`} data-control={control.id} aria-label={control.id} {...on}>
       <div class="knob" style={{ left: `${50 + x * 50}%`, top: `${50 - y * 50}%` }} />
     </div>
   );
@@ -165,13 +171,13 @@ export function DpadControl({ control, state, onState, onPress }: ControlProps) 
       onPress?.();
     }
   };
-  const drag = useDrag({
+  const { held, on } = useDrag({
     start: update,
     move: update,
     end: () => onState(control.id, { kind: 'dpad', up: false, down: false, left: false, right: false }),
   });
   return (
-    <div class="control dpad" data-control={control.id} aria-label={control.id} {...drag}>
+    <div class={`control dpad${held ? ' held' : ''}`} data-control={control.id} aria-label={control.id} {...on}>
       {(['up', 'down', 'left', 'right'] as const).map((key) => (
         <span key={key} class={`arrow ${key}${buttons[key] ? ' pressed' : ''}`} />
       ))}

@@ -1,4 +1,4 @@
-import { devices, expect, test, type Browser, type Page } from '@playwright/test';
+import { devices, expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { STORAGE_STATE } from './global-setup.ts';
 
 const PHONE = devices['Pixel 7 landscape'];
@@ -36,6 +36,70 @@ test('a signed-out visit to the host page shows only sign-in', async ({ page }) 
     headers: { Origin: 'http://localhost:8799' },
   });
   expect(create.status()).toBe(401);
+});
+
+/** What a control looks like at rest, under the pointer, and while pressed. The press is let go elsewhere, so nothing is activated. */
+async function looks(page: Page, control: Locator): Promise<string[]> {
+  const look = async () => {
+    // Let the colour transition finish.
+    await control.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+    return control.evaluate((element) => {
+      const { backgroundColor, color } = getComputedStyle(element);
+      return `${backgroundColor} ${color}`;
+    });
+  };
+  await page.mouse.move(0, 0);
+  const rest = await look();
+  await control.hover();
+  const hover = await look();
+  await page.mouse.down();
+  const press = await look();
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  return [rest, hover, press];
+}
+
+async function expectFeedback(page: Page, control: Locator) {
+  expect(new Set(await looks(page, control)).size, `${control} at rest, hovered, and pressed`).toBe(3);
+}
+
+test('host controls look different when hovered and when pressed', async ({ browser }) => {
+  const signedOut = await browser.newPage();
+  await signedOut.goto('/');
+  await expectFeedback(signedOut, signedOut.getByRole('link', { name: 'Sign in with GitHub' }));
+  await signedOut.close();
+
+  const context = await browser.newContext({ storageState: STORAGE_STATE });
+  const host = await context.newPage();
+  // Without the game's screen the room falls back to the test screen: software WebGL would only slow this test down.
+  await host.route('**/host/assets/screen-*.js', (route) => route.abort());
+  await host.goto('/');
+  await expectFeedback(host, host.locator('.account-menu summary'));
+  await host.locator('.account-menu summary').click();
+  await expectFeedback(host, host.getByRole('button', { name: 'Sign out' }));
+  await expectFeedback(host, host.getByRole('button', { name: 'Delete account…' }));
+  await host.locator('.account-menu summary').click();
+  await expectFeedback(host, host.getByRole('button', { name: 'Create room' }));
+
+  await host.getByRole('button', { name: 'Create room' }).click();
+  const code = (await host.getByLabel('Room code').textContent())!.trim();
+  const guest = await phone(browser, code);
+  await expect(player(host, 1).locator('.player-status')).toHaveText('Connected');
+  for (const name of ['Fullscreen', 'End room…', 'Sign out', 'Remove P1', 'Start round']) {
+    await expectFeedback(host, host.getByRole('button', { name }));
+  }
+  // The open list would swallow the press, so the game picker is checked on hover only.
+  const picker = host.locator('.game-switch select');
+  await host.mouse.move(0, 0);
+  const rest = await picker.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await picker.hover();
+  await expect(picker).not.toHaveCSS('background-color', rest);
+
+  await host.getByRole('button', { name: 'End room…' }).click();
+  await expectFeedback(host, host.getByRole('button', { name: 'End for everyone' }));
+  await host.getByRole('button', { name: 'End for everyone' }).click();
+  await expect(guest.getByText('The room has ended. Thanks for playing!')).toBeVisible();
+  await context.close();
 });
 
 test('a signed-in host plays a full round of Proszkowska Drift with two phones', async ({ browser }) => {
