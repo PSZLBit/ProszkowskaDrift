@@ -1,0 +1,18 @@
+{
+  "id": "army-rush",
+  "version": "1.0.0",
+  "name": "Army Rush",
+  "minPlayers": 1,
+  "maxPlayers": 2,
+  "screen": "src/screen.ts",
+  "controller": {
+    "kind": "layout",
+    "layout": {
+      "orientation": "landscape",
+      "controls": [
+        { "id": "left", "type": "button", "zone": "left" },
+        { "id": "right", "type": "button", "zone": "right" }
+      ]
+    }
+  }
+}
