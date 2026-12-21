@@ -46,6 +46,10 @@ A custom controller module (`src/controller.ts`), the first on the platform
 (D-51). It is an interim scheme: D-14 stays open until it is playtested on real
 phones.
 
+The phone is held sideways (D-69): the stick is on the left half and the buttons
+are on the right half, Jump and Attack in the lower row and Shield, Grab, and
+Special above them. A phone held upright shows "Turn your phone to landscape".
+
 | Input | Key | Use |
 |---|---|---|
 | Stick, starting where the left thumb lands | axes `stick.x`, `stick.y` | Move; up and down also aim attacks |

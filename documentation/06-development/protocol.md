@@ -221,6 +221,9 @@ Custom controller:
 
 - `entry`: a relative `.ts` or `.js` path inside the game folder, with no `..`
   segment.
+- `orientation` (optional, D-69): `landscape` or `portrait`. The shell locks the
+  phone to it where the browser allows and otherwise asks the player to turn the
+  phone, as for a layout. Without it the pad must work in both orientations.
 - `inputSchema`: `{axes: [key], buttons: [key]}` with 1–16 unique keys in
   total. A key is a control-style id with an optional `.suffix`
   (`stick.x`).

@@ -112,6 +112,8 @@ tablets, `controller-android/`) was retired at the cutover (D-67); ADR-0006 and
   vendored open-source platform fighter (MIT, CC0 assets) for one or two players,
   with the first custom controller; its pad is interim (D-14). Keep local changes
   to `src/engine` small and listed in its `README.md`.
+- D-69: the Super Bash Folds pad is landscape only, stick left and buttons
+  right; custom controllers may name an `orientation` in the manifest.
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on real phones. Do not hard-code a scheme as final.
 
