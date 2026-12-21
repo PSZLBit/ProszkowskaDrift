@@ -1,5 +1,6 @@
 import type { Control } from '@pd/protocol';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { HeldButton } from '@pd/sdk';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ControlState } from '../inputState';
 import { axisValue, dpadButtons, joystickValue, sliderValue } from './geometry';
 import { capture, center, onPageHidden } from './pointer';
@@ -71,20 +72,15 @@ function useDrag(handlers: DragHandlers) {
   return { held, on };
 }
 
+/** `HeldButton` stretches short taps, so the input scheduler sends each of them. */
 export function ButtonControl({ control, state, onState, onPress }: ControlProps) {
-  const pointers = useRef(new Set<number>());
   const pressed = state.kind === 'button' && state.pressed;
-  const release = (event: PointerEvent) => {
-    if (pointers.current.delete(event.pointerId) && pointers.current.size === 0) {
-      onState(control.id, { kind: 'button', pressed: false });
-    }
-  };
-  useReleaseOnPageHidden(() => {
-    if (pointers.current.size > 0) {
-      pointers.current.clear();
-      onState(control.id, { kind: 'button', pressed: false });
-    }
-  });
+  const report = useRef((_held: boolean) => {});
+  report.current = (held) => onState(control.id, { kind: 'button', pressed: held });
+  const button = useMemo(() => new HeldButton((held) => report.current(held)), []);
+  const release = (event: PointerEvent) => button.release(event.pointerId);
+  useReleaseOnPageHidden(() => button.clear());
+  useEffect(() => () => button.clear(), []);
   return (
     <button
       type="button"
@@ -94,9 +90,7 @@ export function ButtonControl({ control, state, onState, onPress }: ControlProps
       aria-pressed={pressed}
       onPointerDown={(event) => {
         capture(event.currentTarget, event.pointerId);
-        pointers.current.add(event.pointerId);
-        if (pointers.current.size === 1) {
-          onState(control.id, { kind: 'button', pressed: true });
+        if (button.press(event.pointerId)) {
           onPress?.();
         }
         event.preventDefault();
