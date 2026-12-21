@@ -28,7 +28,8 @@ export type Control = { id: string; type: ControlType; zone: ControlZone };
 
 export type ControllerDefinition =
   | { kind: 'layout'; layout: { orientation: Orientation; controls: Control[] } }
-  | { kind: 'custom'; entry: string; inputSchema: InputSchema };
+  /** Without an `orientation` a custom pad works in both (D-69). */
+  | { kind: 'custom'; entry: string; orientation?: Orientation; inputSchema: InputSchema };
 
 const MAX_NAME_LENGTH = 64;
 /** Control ids have no dot: composite controls derive `<id>.x` style keys. */
@@ -101,7 +102,7 @@ export function parseControllerDefinition(value: unknown): Result<ControllerDefi
     return parseLayout(value['layout']);
   }
   if (value['kind'] === 'custom') {
-    return parseCustom(value['entry'], value['inputSchema']);
+    return parseCustom(value['entry'], value['orientation'], value['inputSchema']);
   }
   return invalid('controller.kind must be "layout" or "custom"');
 }
@@ -143,9 +144,12 @@ function parseLayout(layout: unknown): Result<ControllerDefinition> {
   return ok({ kind: 'layout', layout: { orientation, controls } });
 }
 
-function parseCustom(entry: unknown, rawSchema: unknown): Result<ControllerDefinition> {
+function parseCustom(entry: unknown, orientation: unknown, rawSchema: unknown): Result<ControllerDefinition> {
   if (!isModuleEntry(entry)) {
     return invalid('controller.entry must be a relative .ts or .js path inside the game folder');
+  }
+  if (orientation !== undefined && !isOneOf(ORIENTATIONS, orientation)) {
+    return invalid(`controller.orientation must be one of ${ORIENTATIONS.join(', ')}`);
   }
   if (!isJsonObject(rawSchema)) {
     return invalid('controller.inputSchema is not an object');
@@ -166,7 +170,12 @@ function parseCustom(entry: unknown, rawSchema: unknown): Result<ControllerDefin
   if (duplicate !== undefined) {
     return invalid(`duplicate input key ${duplicate}`);
   }
-  return ok({ kind: 'custom', entry, inputSchema: { axes: axes.value, buttons: buttons.value } });
+  return ok({
+    kind: 'custom',
+    entry,
+    ...(orientation === undefined ? {} : { orientation }),
+    inputSchema: { axes: axes.value, buttons: buttons.value },
+  });
 }
 
 function parseKeyList(value: unknown, field: 'axes' | 'buttons'): Result<string[]> {
@@ -181,6 +190,11 @@ function parseKeyList(value: unknown, field: 'axes' | 'buttons'): Result<string[
     keys.push(key);
   }
   return ok(keys);
+}
+
+/** How the phone is held for a controller; undefined when the pad works in both orientations. */
+export function orientationFor(controller: ControllerDefinition): Orientation | undefined {
+  return controller.kind === 'layout' ? controller.layout.orientation : controller.orientation;
 }
 
 /**

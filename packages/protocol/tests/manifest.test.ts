@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_CONTROLS, MAX_SLOTS, inputSchemaFor, parseManifest, type ControllerDefinition } from '../src/index';
+import { MAX_CONTROLS, MAX_SLOTS, inputSchemaFor, orientationFor, parseManifest, type ControllerDefinition } from '../src/index';
 import example from './fixtures/proszkowska-drift.manifest.json';
 
 type Mutable = Record<string, unknown>;
@@ -132,6 +132,18 @@ describe('parseManifest', () => {
       expectInvalid(manifest({ screen }), /screen/);
     },
   );
+
+  it('accepts an optional custom controller orientation (D-69)', () => {
+    for (const orientation of ['landscape', 'portrait']) {
+      const parsed = parseManifest(manifest({ controller: custom({ orientation }) }));
+      expect(parsed).toMatchObject({ ok: true, value: { controller: { orientation } } });
+      expect(parsed.ok && orientationFor(parsed.value.controller)).toBe(orientation);
+    }
+    const without = parseManifest(manifest({ controller: custom({}) }));
+    expect(without.ok && 'orientation' in without.value.controller).toBe(false);
+    expect(without.ok && orientationFor(without.value.controller)).toBeUndefined();
+    expectInvalid(manifest({ controller: custom({ orientation: 'square' }) }), /orientation/);
+  });
 
   it('accepts a nested relative custom entry', () => {
     expect(parseManifest(manifest({ controller: custom({ entry: 'src/pad/controller.js' }) })).ok).toBe(true);
