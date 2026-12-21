@@ -134,7 +134,7 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
   const gameName = games.find((candidate) => candidate.manifest.id === room?.gameId)?.manifest.name ?? 'Your room';
 
   return (
-    <main class="room" data-layout={lobby ? 'lobby' : 'round'}>
+    <main class="room surface-cobalt" data-layout={lobby ? 'lobby' : 'round'}>
       <header class="room-bar">
         <div class="room-title">
           <h1>{gameName}</h1>
@@ -222,7 +222,7 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
             return (
               <li
                 key={slot.slot}
-                class={`player ${state}`}
+                class={`player ${state}${state === 'open' ? '' : ' surface-white'}`}
                 style={{ '--seat-fill': colors.fill, '--seat-text': colors.text }}
                 data-slot={slot.slot}
               >

@@ -39,11 +39,17 @@
 :root {
   --cobalt: #1e5eff;
   --cobalt-dark: #1449cc;
+  --cobalt-deep: #0f38a0;
   --rose: #ff3b8d;
+  --rose-light: #ff75af;
+  --rose-dark: #f23384;
   --ink: #0b1440;
   --muted: #39436b;
   --haze: #dde5fb;
+  --haze-dark: #cdd8f9;
   --danger: #b80e55;
+  --danger-dark: #960a45;
+  --danger-deep: #740735;
   --white: #ffffff;
 
   --font-display: 'Big Shoulders', 'Arial Narrow', 'Roboto Condensed', sans-serif;
@@ -54,8 +60,42 @@
   --radius-capsule: 999px;
 }
 
-/* A capsule button: one shape means "press" everywhere. */
+/*
+ * What a control sits on. White is the default; .surface-cobalt and
+ * .surface-white switch it for everything inside.
+ */
+:root, .surface-white {
+  --surface: var(--white);
+  --on-surface: var(--ink);
+  --on-surface-press: #2b3873;
+  --surface-ink-press: var(--white);
+  --surface-hover: var(--haze);
+  --surface-press: var(--haze-dark);
+}
+.surface-cobalt {
+  --surface: var(--cobalt);
+  --on-surface: var(--white);
+  --on-surface-press: var(--haze);
+  --surface-ink-press: var(--cobalt-dark);
+  --surface-hover: var(--cobalt-dark);
+  --surface-press: var(--cobalt-deep);
+}
+
+/*
+ * A capsule button: one shape means "press" everywhere. Every kind answers the
+ * pointer the same way: hover changes the fill, press changes it again and
+ * pushes the button in. A kind only sets the --btn-* colours; the outlined
+ * default inverts the surface it sits on.
+ */
 .btn {
+  --btn-bg: transparent;
+  --btn-ink: var(--on-surface);
+  --btn-line: var(--btn-ink);
+  --btn-bg-hover: var(--on-surface);
+  --btn-ink-hover: var(--surface);
+  --btn-bg-press: var(--on-surface-press);
+  --btn-ink-press: var(--surface-ink-press);
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -63,21 +103,33 @@
   min-height: 48px;
   padding: 0 1.5rem;
   border-radius: var(--radius-capsule);
-  border: 2px solid currentColor;
-  background: transparent;
-  color: inherit;
+  border: 2px solid var(--btn-line);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
   font: 700 1.05rem/1 var(--font-body);
   text-decoration: none;
   cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 120ms, border-color 120ms, color 120ms, transform 120ms;
 }
-.btn:disabled { opacity: 0.45; cursor: default; }
-.btn-primary { background: var(--cobalt); border-color: var(--cobalt); color: var(--white); }
-.btn-primary:hover:not(:disabled) { background: var(--cobalt-dark); border-color: var(--cobalt-dark); }
-.btn-go { background: var(--rose); border-color: var(--rose); color: var(--ink); font-family: var(--font-display); font-weight: 800; }
-.btn-light { background: var(--white); border-color: var(--white); color: var(--cobalt); }
-.btn-danger { background: var(--danger); border-color: var(--danger); color: var(--white); }
-.btn-text { border-color: transparent; padding: 0 0.5rem; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { --btn-bg: var(--cobalt); --btn-ink: var(--white); --btn-line: var(--btn-bg); --btn-bg-hover: var(--cobalt-dark); --btn-ink-hover: var(--white); --btn-bg-press: var(--cobalt-deep); --btn-ink-press: var(--white); }
+.btn-go { --btn-bg: var(--rose); --btn-ink: var(--ink); --btn-line: var(--btn-bg); --btn-bg-hover: var(--rose-light); --btn-ink-hover: var(--ink); --btn-bg-press: var(--rose-dark); --btn-ink-press: var(--ink); font-family: var(--font-display); font-weight: 800; }
+.btn-light { --btn-bg: var(--white); --btn-ink: var(--cobalt); --btn-line: var(--btn-bg); --btn-bg-hover: var(--haze); --btn-ink-hover: var(--cobalt-dark); --btn-bg-press: var(--haze-dark); --btn-ink-press: var(--cobalt-deep); }
+.btn-danger { --btn-bg: var(--danger); --btn-ink: var(--white); --btn-line: var(--btn-bg); --btn-bg-hover: var(--danger-dark); --btn-ink-hover: var(--white); --btn-bg-press: var(--danger-deep); --btn-ink-press: var(--white); }
+.btn-text { --btn-line: transparent; --btn-bg-hover: var(--surface-hover); --btn-ink-hover: var(--btn-ink); --btn-bg-press: var(--surface-press); --btn-ink-press: var(--btn-ink); padding: 0 0.75rem; }
 .btn-large { min-height: 60px; padding: 0 2rem; font-size: 1.2rem; }
+
+/* Only where a pointer can hover: a tap would leave the state stuck on phones. */
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { background: var(--btn-bg-hover); border-color: var(--btn-bg-hover); color: var(--btn-ink-hover); }
+}
+/* After hover, so a press wins. It shows at once and eases out on release. */
+.btn:active:not(:disabled) { background: var(--btn-bg-press); border-color: var(--btn-bg-press); color: var(--btn-ink-press); transform: scale(0.95); transition-duration: 0s; }
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+  .btn:active:not(:disabled) { transform: none; }
+}
 
 /* Room code tiles: the same on the TV and the phone. */
 .code-tiles { display: flex; gap: var(--tile-gap, 12px); margin: 0; }

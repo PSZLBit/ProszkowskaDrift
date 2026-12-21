@@ -17,12 +17,15 @@ a { color: var(--cobalt); }
 .desk-header-inner { max-width: 75rem; margin: 0 auto; padding: 1rem 2.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; min-height: 4.75rem; }
 
 .account-menu { position: relative; }
-.account-menu summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: var(--radius-capsule); border: 2px solid var(--haze); font-weight: 700; }
+.account-menu summary { list-style: none; cursor: pointer; transition: background-color 120ms, border-color 120ms; display: flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: var(--radius-capsule); border: 2px solid var(--haze); font-weight: 700; }
 .account-menu summary::-webkit-details-marker { display: none; }
 .account-menu summary::after { content: ''; width: 0.5rem; height: 0.5rem; margin-left: 0.6rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
 .account-menu[open] summary { border-color: var(--ink); }
+.account-menu[open] summary::after { transform: translateY(2px) rotate(225deg); }
+@media (hover: hover) { .account-menu summary:hover { background: var(--surface-hover); border-color: var(--ink); } }
+.account-menu summary:active { background: var(--surface-press); border-color: var(--ink); transition-duration: 0s; }
 .account-panel { position: absolute; right: 0; top: calc(100% + 0.5rem); z-index: 10; width: min(22rem, 90vw); padding: 1.25rem; background: var(--white); border: 2px solid var(--ink); border-radius: var(--radius-seat); display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-.danger-text { color: var(--danger); }
+.btn.danger-text { --btn-ink: var(--danger); }
 .confirm p { margin: 0 0 0.75rem; line-height: 1.5; }
 .confirm-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
@@ -51,10 +54,11 @@ a { color: var(--cobalt); }
 .how li { counter-increment: step; display: flex; align-items: baseline; gap: 1rem; font-size: 1.125rem; line-height: 1.45; }
 .how li::before { content: counter(step); font: 800 2.75rem/1 var(--font-display); color: var(--cobalt); }
 
+@media (prefers-reduced-motion: reduce) { .account-menu summary, .game-switch select { transition: none; } }
+
 /* The room on the TV */
 .room { min-height: 100vh; background: var(--cobalt); color: var(--white); display: flex; flex-direction: column; gap: clamp(1.5rem, 3vh, 2.5rem); padding: clamp(1.5rem, 3vw, 3rem) clamp(1.5rem, 4vw, 3.5rem); }
 .room :focus-visible { outline: 4px solid var(--white); outline-offset: 3px; }
-.room .btn:not(.btn-go, .btn-light) { color: var(--white); }
 .room .player :focus-visible { outline-color: var(--cobalt); }
 .screen-notice { font-size: 1.25rem; }
 
@@ -63,8 +67,10 @@ a { color: var(--cobalt); }
 .room-title .phase { margin: 0.2rem 0 0; font-size: 1.25rem; }
 .room-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .confirm-end { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
-.game-switch select { min-height: 48px; padding: 0 2.5rem 0 1.25rem; border-radius: var(--radius-capsule); border: 2px solid var(--white); background: transparent; color: var(--white); font: 700 1.05rem var(--font-body); appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 1.25rem center, right 0.9rem center; background-size: 0.4rem 0.4rem; background-repeat: no-repeat; cursor: pointer; }
-.game-switch select:disabled { opacity: 0.45; cursor: default; }
+.game-switch select { min-height: 48px; padding: 0 2.5rem 0 1.25rem; border-radius: var(--radius-capsule); border: 2px solid var(--white); background: transparent; color: var(--white); font: 700 1.05rem var(--font-body); appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 1.25rem center, right 0.9rem center; background-size: 0.4rem 0.4rem; background-repeat: no-repeat; cursor: pointer; transition: background-color 120ms, color 120ms; }
+@media (hover: hover) { .game-switch select:hover:not(:disabled) { background-color: var(--on-surface); color: var(--surface); } }
+.game-switch select:active:not(:disabled) { background-color: var(--on-surface-press); color: var(--surface-ink-press); transition-duration: 0s; }
+.game-switch select:disabled { opacity: 0.45; cursor: not-allowed; }
 .game-switch option { color: var(--ink); }
 .room-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; font-size: 1.25rem; font-weight: 700; }
 .room-notice p { margin: 0; }
@@ -84,7 +90,7 @@ a { color: var(--cobalt); }
 .seat-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .player-label { font: 800 2.25rem/1.05 var(--font-display); overflow-wrap: anywhere; }
 .player-status { font-size: 1.0625rem; color: var(--muted); }
-.room .player .seat-remove { color: var(--muted); }
+.btn.seat-remove { --btn-ink: var(--muted); }
 .player.away .seat-label { opacity: 0.55; }
 .player.open { background: transparent; color: var(--white); border: 3px dashed var(--white); }
 .player.open .seat-label { background: transparent; color: var(--white); border: 3px solid var(--white); }
