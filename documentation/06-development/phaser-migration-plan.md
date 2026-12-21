@@ -1,24 +1,21 @@
 # Phaser Migration Plan
 
-Status: Decided
-Last updated: 2026-12-19
+Status: Superseded
+Last updated: 2026-12-21
 
-This plan executes the decision in
+This plan executed the decision in
 [ADR-0005](../05-architecture-decisions/adr-0005-phaser-game-client.md)
-(D-43, Decided 2026-12-09). Until the cutover (P8), the implemented game is the
-Godot 4 project in `game/`, and the rest of the documentation describes it.
+(D-43, Decided 2026-12-09). It is kept as the record of the port.
 
-> **Superseded in part (D-63, 2026-12-19):** the hosted platform (ADR-0006)
-> took over the Phaser port. In H6 the Phaser logic moved to
-> `games/proszkowska-drift` and runs as a hosted game module; the local Phaser
-> client (`game/src/main.ts`, the v1 server connection, and the Node tooling in
-> `game/`) is removed. P7 and P8 do not run: Godot stays the local client
-> until the hosted cutover (H8), which removes it. P2–P6 below are the record
-> of the port.
+> **Superseded (D-63, D-67):** the hosted platform (ADR-0006) took over the
+> Phaser port. In H6 the Phaser logic moved to `games/proszkowska-drift` and
+> runs as a hosted game module; the local Phaser client was removed. P7 and P8
+> did not run; the Godot client and the rest of the local stack were removed at
+> the cutover (D-67, 2026-12-21). P2–P6 below are the record of the port.
 
-Scope: the game client only (`game/`). Unchanged: `server/` (Go),
-`controller-android/` (Kotlin), the protocol in `protocol.md`, and the session
-rules in ADR-0003.
+Scope at the time: the local game client only (`game/`, removed in D-67).
+Unchanged then: the Go server, the Kotlin controller, the v1 protocol, and the
+session rules in ADR-0003.
 
 ## Goals and Non-Goals
 

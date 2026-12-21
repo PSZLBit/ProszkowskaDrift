@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { slotColor } from '../src/slotColors';
 
-// Slot colours in slot order (protocol-v2.md, Room Lifecycle).
+// Slot colours in slot order (protocol.md, Room Lifecycle).
 const PROTOCOL_COLORS = ['red', 'blue', 'green', 'yellow', 'orange', 'purple', 'cyan', 'pink'];
 
 function luminance(hex: string): number {

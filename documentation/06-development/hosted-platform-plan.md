@@ -1,12 +1,13 @@
 # Hosted Platform Plan
 
-Status: Decided
-Last updated: 2026-12-20
+Status: Implemented
+Last updated: 2026-12-21
 
 This plan executes [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)
-(D-49 to D-52, Decided 2026-12-15). Until the cutover (H8), the implemented
-system is the local one described in [`architecture.md`](architecture.md) and
-[`protocol.md`](protocol.md).
+(D-49 to D-52, Decided 2026-12-15). The cutover (H8, D-67, 2026-12-21) removed
+the local system; [`architecture.md`](architecture.md) and
+[`protocol.md`](protocol.md) describe the implemented platform. The phase table
+and the reuse map below are the record of how the platform was built.
 
 ## Target Runtime
 
@@ -155,16 +156,16 @@ Join flow:
 4. A game change between rounds sends `game_changed`; the shell swaps the pad
    without a page reload.
 
-## Reuse Map
+## Reuse Map (Record)
 
-| Today | At cutover |
-|-------|------------|
-| `server/internal/session/session.go` and its tests | Ported to `packages/room-core` (H2, D-56) as the `Room` reducer; the Go tests are the specification; `maxPlayers` from the manifest; hashed player token instead of device token; `tick()` runs from `alarm()` with `nextDeadline()`; the controller idle timeout is dropped |
-| `server/internal/validation/validation.go` | `Sequence` and `RateLimiter` ported to `packages/room-core`; `ValidInput` becomes schema validation in `packages/protocol` |
-| `server/internal/gameserver`, `protocol`, `supervisor`, `cmd/*` | Replaced by the Worker and Room Durable Object; removed |
-| `game/src/{sim,parking,scoring,round,tasks,map,geometry,ui,render,input}` | Moved to `games/proszkowska-drift/` with their tests (H6, D-63); the round controller lost the host keys and the v1 connection loss |
-| `game/src/main.ts`, `game/src/net/serverConnection.ts`, `game/src/protocol/protocol.ts` | Replaced by `packages/sdk`, `packages/protocol`, and the screen module `games/proszkowska-drift/src/screen.ts`; removed in H6 with the Node tooling of `game/` (D-63) |
-| Godot files in `game/`, `controller-android/`, Go/Godot/Android CI jobs | Removed |
+| Local system (removed in D-67) | Hosted platform |
+|--------------------------------|-----------------|
+| `server/internal/session/session.go` and its tests | Ported to `packages/room-core` (H2, D-56) as the `Room` reducer; `maxPlayers` from the manifest; hashed player token instead of device token; `tick()` runs from `alarm()` with `nextDeadline()`; the controller idle timeout is dropped |
+| `server/internal/validation/validation.go` | `Sequence` and `RateLimiter` ported to `packages/room-core`; `ValidInput` became schema validation in `packages/protocol` |
+| `server/internal/gameserver`, `protocol`, `supervisor`, `cmd/*` | Replaced by the Worker and Room Durable Object |
+| `game/src/{sim,parking,scoring,round,tasks,map,geometry,ui,render,input}` | Moved to `games/proszkowska-drift/` with their tests (H6, D-63) |
+| `game/src/main.ts`, `game/src/net/serverConnection.ts`, `game/src/protocol/protocol.ts` | Replaced by `packages/sdk`, `packages/protocol`, and the screen module `games/proszkowska-drift/src/screen.ts` (H6, D-63) |
+| Godot files in `game/`, `controller-android/`, Go/Godot/Android CI jobs | Removed at the cutover (H8, D-67) |
 
 ## Phases
 
@@ -180,7 +181,7 @@ Each phase is its own issue and pull request.
 | H5 | `apps/host`: sign-in gate, lobby, QR, player list, kick, start, fullscreen, game import, host resume; `HostConnection` and `HostSdk` in `packages/sdk`; manifest `screen` field and a built-in test screen until H6 (D-61) | Playwright test with one signed-in host and two phone contexts; a signed-out visit to the host page shows only sign-in |
 | H6 | Proszkowska Drift as a `GameModule` with the interim layout and per-player feedback; the local Phaser client is removed (D-63) | Existing game tests pass; a full round in the e2e test |
 | H7 | Pre-deploy review of H1–H6 (D-64); Workers Builds deploys `main` (settings in D-64, preview builds off; CI required before merge); measurements on real phones | Latency p50/p95 and requests per hour recorded in `testing.md` |
-| H8 | Second small game with a custom controller (needs its own decision), then cutover: remove `server/`, Godot files, `controller-android/`, old CI; rewrite the affected docs | Old stack removed; docs describe the new runtime as implemented |
+| H8 | Cutover (D-67, issue #110): remove `server/`, the Godot files, `controller-android/`, and the old CI jobs; rewrite the affected docs. The second small game with a custom controller was split off (D-51; needs its own decision) | Old stack removed; docs describe the new runtime as implemented |
 
 Order: H0 → H1 → H2 → H3, with H4 and H5 in parallel after H1 → H6 → H7 → H8.
 
@@ -200,9 +201,10 @@ Order: H0 → H1 → H2 → H3, with H4 and H5 in parallel after H1 → H6 → H
   input-to-visible ≤100 ms (D-23), 60 FPS on the host laptop, request count in
   the Cloudflare dashboard after one hour of play.
 
-## Documentation to Update at Cutover
+## Documentation Updated at Cutover
 
-`architecture.md`, `protocol.md` (replace with v2), `roles-sessions.md`,
+Done in D-67: `architecture.md`, `protocol.md` (now version 2), `roles-sessions.md`,
 `vision-scope.md`, `requirements.md`, `festival-operations.md`,
-`hardware-inventory.md`, `testing.md`, `tooling-plan.md`, `workflow.md` (build
-commands), `roadmap.md`, root `README.md`, and AGENTS.md.
+`hardware-inventory.md`, `testing.md`, `tooling-plan.md`, `workflow.md`,
+`roadmap.md`, root `README.md`, and AGENTS.md. ADR-0001, ADR-0002, ADR-0003,
+and ADR-0005 are marked Superseded.

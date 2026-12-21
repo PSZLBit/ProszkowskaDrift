@@ -1,4 +1,4 @@
-/** Limits and constants of protocol version 2 (protocol-v2.md, D-52). */
+/** Limits and constants of protocol version 2 (protocol.md, D-52). */
 
 export const PROTOCOL_VERSION = 2;
 

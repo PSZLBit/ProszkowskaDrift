@@ -1,7 +1,7 @@
 # Tooling and Quality Gate Plan
 
-Status: Draft
-Last updated: 2026-12-19
+Status: Implemented
+Last updated: 2026-12-21
 
 Developer tooling for the project. A tool enters the repository only with a
 **trigger**, an **owner**, and — if it changes the stack or the merge gate — a
@@ -11,7 +11,7 @@ Developer tooling for the project. A tool enters the repository only with a
 
 | Tool | Purpose | Notes |
 |------|---------|-------|
-| `.editorconfig` | Consistent indentation and line endings across editors | Go tabs, GDScript tabs, Kotlin 4 spaces |
+| `.editorconfig` | Consistent indentation and line endings across editors | Two-space indentation, LF |
 | `.gitattributes` | LF normalization and binary-file handling | Protects Windows/Linux collaboration |
 | `.gitignore` | Keep builds, local config, secrets, and generated files out | Update per component after scaffold |
 | `.github/CODEOWNERS` | Default review routing | Component placeholders to fill when roles are assigned |
@@ -50,15 +50,11 @@ from the `main` branch (D-30).
 
 ## Formatting and Linting
 
-Add per component, when the component exists.
-
-| Component | Tool | Trigger | Notes |
-|-----------|------|---------|-------|
-| Go server | `gofmt`, `go vet`; optionally `golangci-lint` | `server/` scaffold | Start with gofmt + vet; add more linters only if they catch real issues |
-| Kotlin controller | Android lint (`lintDebug`); optionally `ktlint`/`detekt` | `controller-android/` scaffold | Android lint runs in `.github/workflows/controller.yml`; `ktlint`/`detekt` are not added because AGP built-in Kotlin and lint cover the scaffold. Do not add AndroidX/Compose tooling |
-| GDScript | `gdformat` / `gdlint` (gdtoolkit) | `game/` scaffold | Optional and not added; the scaffold relies on the Godot parser/import and headless tests. Add only if formatting drift becomes a real problem; keep Python tooling out of the shipped game |
-| Markdown | `markdownlint` + link checker | When the docs volume grows | Keep it fast; optional and not a merge blocker at first |
-| YAML/JSON | Editor/schema validation | With the first config file | Avoid a Node-based toolchain unless it earns its place |
+| Component | Tool | Notes |
+|-----------|------|-------|
+| TypeScript | `tsc --noEmit` in every workspace (`npm run typecheck`) | Strict settings in `tsconfig.base.json`; no separate linter or formatter yet. Add one only when drift becomes a real problem |
+| Markdown | `markdownlint` + link checker | When the docs volume grows; optional and not a merge blocker |
+| YAML/JSON | Editor/schema validation | `wrangler types` and the manifest validators cover the config files that matter |
 
 ## Git Hooks
 
@@ -76,7 +72,7 @@ Add per component, when the component exists.
 ## Commit Message Validation
 
 - Goal: make the `<type>(<scope>): <summary>` convention (D-28) automatic.
-- Preferred order: a small shell or Go script run by CI, or `commitlint` if the
+- Preferred order: a small shell or Node script run by CI, or `commitlint` if the
   team accepts a dev-only Node tool. Prefer the script; do not add Node to the
   product.
 - Trigger: first CI workflow (M1). Until then, review the convention manually.
@@ -85,81 +81,47 @@ Add per component, when the component exists.
 
 ## CI Quality Gates
 
-The Go server scaffold (S0-04, 2026-10-21), the game scaffold (S0-05,
-2026-10-26), the controller scaffold (S0-05, 2026-11-09), and the documentation
-site activated the free-tier gates that do not need extra tooling:
+Two workflows run on GitHub Actions, free tier only:
 
-1. Go job: `go test -race ./...`, `go vet ./...`, build — active in
-   `.github/workflows/server.yml` since the `server/` scaffold.
-2. Android job: `testDebugUnitTest`, `assembleDebug`, and `lintDebug` — active
-   in `.github/workflows/controller.yml` since the controller client was
-   promoted (D-35). It sets up JDK 21 and Android compile SDK 37/build tools 37,
-   caches Gradle through `gradle/actions/setup-gradle`, and uploads the debug
-   APK.
-3. Godot job (current; removed at the D-43 cutover, see
-   `phaser-migration-plan.md`): headless import plus `game/tests/run_tests.gd` — active in
-   `.github/workflows/game.yml` since the game scaffold. It pins Godot 4.7.2 and
-   downloads it in CI. Export only on tags if CI time becomes a problem.
-   Node job (D-43, added 2026-12-11, removed in H6 by D-63 with the local
-   Phaser client; the game's checks moved to the Platform job): `npm ci`, `tsc --noEmit`, Vitest, `vite build`, and the Playwright
-   browser smoke (`game/tests/e2e`, Chromium installed in CI). Node 24 (LTS),
-   pins in `game/package.json`: Vite 7.3.8, Vitest 5.1.2 (bumped from 3.2.7 by
-   Dependabot, which removed the `tinypool` advisory), Playwright 1.66.0,
-   TypeScript 5.9.3, Phaser 3.90.0.
-   Platform job (hosted platform H1, D-55, added 2026-12-19):
-   `.github/workflows/platform.yml` runs `npm ci`, `npm run typecheck` (`tsc
-   --noEmit` in every workspace; `apps/worker` first runs `wrangler types`),
-   and `npm test` (Vitest projects over `packages/*` and `apps/*`) at the
-   repository root when the root workspace files, `packages/**`, `apps/**`, or
-   `games/**` change. Node 24 (LTS); pins in the root `package.json`:
-   TypeScript 5.9.3 and Vitest 5.1.2, the same versions as `game/`. The shared
-   compiler settings are in `tsconfig.base.json` (strict,
-   `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, no DOM types so
-   packages also run in Workers). Workspaces: `packages/*`, `apps/*`, and
-   `games/*` (since H6, D-63: `games/proszkowska-drift` pins Phaser 3.90.0
-   and builds with the host's Vite 8.4.4; `game/package.json` and its
-   lockfile are removed). `apps/worker` (H3, D-57) pins Wrangler
-   4.176.0 and `@cloudflare/vitest-plugin` 1.13.0, which runs the worker tests
-   inside workerd on the same Vitest 5.1.2 (the older
-   `@cloudflare/vitest-pool-workers` is deprecated and needed Vitest 4). The
-   generated `worker-configuration.d.ts` is not committed. The admin scripts in
-   `apps/worker/scripts` (D-58) run on Node 24 type stripping and are
-   typechecked with `tsconfig.scripts.json` and `@types/node` 24.19.5. Local
-   OAuth secrets live in the gitignored `apps/worker/.dev.vars`.
-   `apps/controller` (H4, D-60) pins Preact 11.3.0, Vite 8.4.4 (the version
-   Vitest already uses; the 7.3.8 of the old `game/` lockfile is gone since H6), and
-   happy-dom 21.0.4 for its tests; JSX uses Vite's built-in transform, so there
-   is no `@preact/preset-vite` or Babel. `npm run build` at the root builds
-   every workspace that has a `build` script; the controller goes to the
-   gitignored `apps/worker/public/play/`. The Platform job runs it before the
-   tests, and Cloudflare Workers Builds needs it as its build command.
-   `apps/host` (H5, D-61) uses the same Preact, Vite, and happy-dom pins and
-   adds `qrcode-generator` 2.0.4 (fixed by ADR-0006); it builds into the
-   gitignored `apps/worker/public/host/`. `apps/worker/public/.assetsignore` is
-   tracked so the assets folder exists before a build (D-62). The host build
-   emits each game's screen module as its own lazy chunk; the warning limit is
-   1.5 MB for the Phaser chunk (D-63). The end-to-end test uses Playwright
-   1.66.0 (the pin the old `game/` used) and `@types/node` 24.19.5 as root
-   devDependencies, with its config in `e2e/`; the Platform job installs
-   Chromium and runs `npm run test:e2e` after the unit tests and uploads the
-   report on failure. `npm run typecheck` also checks `e2e/`.
-4. Docs job: `mkdocs build --strict` when documentation, the MkDocs config, or
-   its requirements change — active in `.github/workflows/docs.yml`.
-5. Sample environment smoke jobs: build the Go server and (for the controller
-   sample) `fakecontroller`, start the server, check `/healthz`, and run a
-   two-client, five-second controller sample — active in
-   `.github/workflows/sample-environments.yml` since 2026-11-10 (issue #80).
-6. Cache Go modules, Gradle, and Godot downloads where possible; the Go job
-   caches modules through `actions/setup-go`, and the controller job uses the
-   Gradle action cache.
-7. Required checks for `main`: Go tests/vet, Godot headless tests, and the
-   Android unit test/build/lint job. Branch protection is a repository-settings
-   task and is not configured yet.
+1. **Platform** (`.github/workflows/platform.yml`, since H1, D-55): when the
+   root workspace files, `packages/**`, `apps/**`, `games/**`, or `e2e/**`
+   change, it runs `npm ci`, `npm run typecheck` (`tsc --noEmit` in every
+   workspace; `apps/worker` first runs `wrangler types`), `npm run build`, and
+   `npm test` (Vitest projects over `packages/*`, `apps/*`, and `games/*`), then
+   installs Chromium and runs `npm run test:e2e`, uploading the report on
+   failure. Node 24 (LTS).
+2. **Docs** (`.github/workflows/docs.yml`): `mkdocs build --strict` when
+   documentation, the MkDocs config, or its requirements change; it deploys
+   `main` to GitHub Pages.
 
-Pending in the Go job: `govulncheck ./...` (trigger met with the server
-scaffold; wire it pinned to a version). Pending overall: commit-message
-validation — its trigger ("first CI workflow") is now met; add a small script
-run by CI, not a Node tool chain.
+Pins (root `package.json` and workspace `package.json` files):
+
+- Root: TypeScript 5.9.3, Vitest 5.1.2, Playwright 1.66.0, `@types/node` 24.19.5.
+- `apps/worker` (H3, D-57): Wrangler 4.176.0 and `@cloudflare/vitest-plugin`
+  1.13.0, which runs the Worker tests inside workerd on the same Vitest 5.1.2
+  (the older `@cloudflare/vitest-pool-workers` is deprecated and needed
+  Vitest 4). The generated `worker-configuration.d.ts` is not committed. The
+  admin scripts in `apps/worker/scripts` (D-58) run on Node 24 type stripping
+  and are typechecked with `tsconfig.scripts.json`. Local OAuth secrets live in
+  the gitignored `apps/worker/.dev.vars`.
+- `apps/controller` (H4, D-60) and `apps/host` (H5, D-61): Preact 11.3.0, Vite
+  8.4.4 (the version Vitest already uses), and happy-dom 21.0.4 for their tests.
+  JSX uses Vite's built-in transform, so there is no `@preact/preset-vite` or
+  Babel. `apps/host` adds `qrcode-generator` 2.0.4 (fixed by ADR-0006).
+- `games/proszkowska-drift` (D-63): Phaser 3.90.0, built with the host's Vite.
+  The host build emits each game's screen module as its own lazy chunk; the
+  warning limit is 1.5 MB for the Phaser chunk.
+
+`npm run build` at the root builds every workspace that has a `build` script:
+the controller goes to the gitignored `apps/worker/public/play/` and the host to
+`apps/worker/public/host/`. `apps/worker/public/.assetsignore` is tracked so the
+assets folder exists before a build (D-62). The Platform job runs the build
+before the tests, and Cloudflare Workers Builds uses it as its build command
+(D-64).
+
+Required checks for `main` are the Platform and Docs jobs. Branch protection is
+a repository-settings task and is not configured yet. Pending overall:
+commit-message validation, as a small script run by CI, not a Node tool chain.
 
 No containers, cloud runners, or paid services. If a check cannot run, the PR
 must say so (Definition of Done in `workflow.md`).
@@ -174,33 +136,28 @@ must say so (Definition of Done in `workflow.md`).
 
 ## Dependency and Security Checks
 
-- Dependabot for Go modules, Gradle, and GitHub Actions (free for the repo).
-- `go vuln check ./...` in the Go CI job once `server/` exists.
-- Review every Android dependency against API 19 before adding it (ADR-0002).
-- Never commit secrets, tokens, personal data, or local configuration.
+- Dependabot security updates (a repository setting; there is no `dependabot.yml`).
+- `npm audit` findings are reviewed when Dependabot reports them.
+- Never commit secrets, tokens, personal data, or local configuration; Worker
+  secrets are set with `wrangler secret put` and local ones live in `.dev.vars`.
 
 ## Release and Packaging
 
-Planned for M3 (festival-ready):
-
-- Version stamping for the Go server and the Godot export.
-- A build script that produces one festival folder: server binary, game export,
-  config example, launcher, and a logs directory.
-- Checksums for the exported artifacts.
-- A launcher smoke test: start, health check, stop, restart.
-- An APK build and install checklist for the four tablets.
+Deployment is by Cloudflare Workers Builds from `main` (D-53, D-64): root
+`/apps/worker/`, build `cd ../.. && npm ci && npm run build`, deploy
+`npx wrangler deploy`, preview builds off. There is no release artifact to
+package. The runbook for secrets, the D1 migration, and invitations is
+[`gamemaster-accounts.md`](gamemaster-accounts.md).
 
 ## Deliberately Not Planned for MVP
 
 | Item | Reason |
 |------|--------|
 | Coverage threshold as a merge gate | Would force low-value tests in a small team |
-| Docker/containers | No service fleet; the laptop runs two local processes |
-| Paid cloud services | Free-tier GitHub Actions and Pages are enough; no paid cloud dependency (D-22) |
-| Code-signing infrastructure | Manual APK install on four team-owned tablets |
-| MDM / full kiosk provisioning | API 19 has no screen pinning; the supervised stand is accepted (ADR-0002) |
+| Docker/containers | No service fleet; Workers Builds and `wrangler dev` cover it |
+| Paid cloud services | Free plans are enough; Workers Paid is the documented fallback (D-64) |
 | Binary WebSocket protocol | JSON is enough for four players; revisit only if D-23 measurements fail |
-| Auto-deploy of game or server releases | Manual festival packaging with a checklist is safer |
+| Deploy tokens in GitHub | Workers Builds deploys without a Cloudflare token in GitHub (D-53) |
 
 ## Adding a New Tool
 
@@ -209,6 +166,7 @@ Before adding anything to the repository:
 1. Name the trigger (component scaffold, failed measurement, repeated manual
    work).
 2. Name the owner and where the tool runs (local hook, CI, manual before event).
-3. Check the free tier and platform support (API 19, Linux/Windows).
+3. Check the free tier and platform support (current mobile browsers, Linux and
+   Windows).
 4. If it changes the stack or the merge gate, add a dated decision/ADR first.
 5. Update this file and `06-development/testing.md` in the same change.

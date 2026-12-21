@@ -1,9 +1,11 @@
 # ADR-0001: MVP Architecture and Stack
 
-Status: Decided
-Last updated: 2026-12-11
+Status: Superseded
+Last updated: 2026-12-21
 Date: 2026-10-19
 Owner: Team
+
+> **Superseded by ADR-0006 and D-67 (2026-12-21): the Go server, the Godot game, and the Android tablet controller were removed at the hosted-platform cutover. The text below is kept as the record of the local MVP architecture.**
 
 ## Context
 

@@ -1,7 +1,9 @@
 # Tech Stack Options — Analysis and Outcome
 
 Status: Draft
-Last updated: 2026-12-11
+Last updated: 2026-12-21
+
+> **Historical analysis behind ADR-0001. The stack it selected (Go, Godot, Kotlin) was retired at the cutover (D-67); the platform stack is in ADR-0006.**
 
 This file preserves the analysis that led to D-22 and ADR-0001. The decision is
 recorded there; the options below are context, not open choices.

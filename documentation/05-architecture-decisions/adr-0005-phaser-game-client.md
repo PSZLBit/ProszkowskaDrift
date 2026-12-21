@@ -1,9 +1,11 @@
 # ADR-0005: Game Client Moves to Phaser 3 and TypeScript
 
-Status: Decided
-Last updated: 2026-12-11
+Status: Superseded
+Last updated: 2026-12-21
 Date: 2026-12-09
 Owner: Brzana
+
+> **Superseded by ADR-0006 (D-63) and D-67 (2026-12-21): the Phaser game logic moved to `games/proszkowska-drift` as a hosted game module, the local Phaser client was never cut over, and Godot was removed. P7 and P8 did not run. The text below is kept as history.**
 
 This ADR records the team decision (D-43, 2026-12-09) to change the game client
 named in ADR-0001 and D-22. Until the migration cutover (phase P8 in the

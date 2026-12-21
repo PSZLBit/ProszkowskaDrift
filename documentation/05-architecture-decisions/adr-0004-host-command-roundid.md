@@ -1,9 +1,11 @@
 # ADR-0004: Server Round Identifier in `host_command start`
 
 Status: Decided
-Last updated: 2026-11-10
+Last updated: 2026-12-21
 Date: 2026-11-10
 Owner: Team
+
+> **The Go server and Godot implementation named below were removed at the cutover (D-67). The round identifier lives on in protocol v2 (`host_command` and `phase` carry `roundId`; see `06-development/protocol.md`) and in `packages/room-core`.**
 
 ## Context
 

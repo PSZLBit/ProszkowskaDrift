@@ -1,7 +1,9 @@
 # Sprint Reviews and Plans
 
 Status: Decided
-Last updated: 2026-11-10
+Last updated: 2026-12-21
+
+> **Historical record of the local MVP sprints (2026-10-19 to 2026-11-22). The components it names (Go server, Godot game, Android tablet controller) were retired at the cutover (D-67).**
 
 This file is the canonical record of sprint reviews and plans (D-27). Sprints are
 one week long and end with a demo and retrospective. Each review and plan is
