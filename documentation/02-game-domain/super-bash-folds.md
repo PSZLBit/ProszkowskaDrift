@@ -17,7 +17,9 @@ the first three all run in that phase.
    with the stick, locks in with Attack, and goes back with Special. Two players
    cannot take the same fighter. After 30 seconds everyone is locked in. The last
    choice is remembered for the next round.
-2. **Loading** of the two fighters' animations (a few megabytes).
+2. **Loading** of the two fighters' animations (a few megabytes). When the stage
+   or a frequently used animation does not load, the round stops and the room
+   goes back to ready; the next round requests the files again.
 3. **Fight:** three lives each, three minutes, items on. The higher the damage
    percentage, the further a hit throws a fighter. With equal lives when the time
    is up, sudden death decides. `?roundSeconds=` on the host page changes the
@@ -34,6 +36,7 @@ the first three all run in that phase.
 - Disconnect: the fighter stands still and the slot is reserved (D-24). The
   phone gets its fighter back when it reconnects.
 - Remove (kick): the CPU takes the fighter over, so the other player can finish.
+  The removed player's name leaves the TV at once (D-65).
 - Joining during a round: the player waits for the next one.
 - A host page reload ends the round and puts the room back to ready (D-63).
 

@@ -12,6 +12,7 @@ function fakeView() {
     showLoading: vi.fn(),
     load: vi.fn<BashView['load']>(async () => {}),
     beginMatch: vi.fn<BashView['beginMatch']>(),
+    renamePlayer: vi.fn<BashView['renamePlayer']>(),
     drawMatch: vi.fn(),
     showResults: vi.fn<BashView['showResults']>(),
     showError: vi.fn(),
@@ -125,6 +126,31 @@ describe('BashSession', () => {
     expect(game.room.lastStatus(2)).toBe('You play in the next round');
   });
 
+  it('takes the name of a kicked player off the screen', async () => {
+    game.room.slots[1]!.name = 'Rude';
+    await game.fight();
+    const { players } = game.view.beginMatch.mock.lastCall![0];
+    expect(players[1].name).toBe('Rude');
+    game.room.emit('host_command', { command: 'kick', slot: 2 });
+    expect(game.view.renamePlayer).toHaveBeenCalledWith(1, 'CPU');
+    // The results are shown from the same players.
+    expect(players[1].name).toBe('CPU');
+  });
+
+  it('starts the match without the name of a player kicked while it loads', async () => {
+    let finish = () => {};
+    game.view.load.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    game.room.slots[1]!.name = 'Rude';
+    game.command('start', 1);
+    game.room.input(1, 0, 0, 'attack');
+    game.room.input(2, 0, 0, 'attack');
+    game.session.tick(FRAME);
+    game.room.emit('host_command', { command: 'kick', slot: 2 });
+    finish();
+    await vi.waitFor(() => expect(game.view.beginMatch).toHaveBeenCalled());
+    expect(game.view.beginMatch.mock.lastCall![0].players[1].name).toBe('CPU');
+  });
+
   it('reports the results after a player has lost every life', async () => {
     await game.fight();
     game.run(4200);
@@ -141,6 +167,8 @@ describe('BashSession', () => {
     expect(game.room.lastStatus(1)).toBe('P2 wins');
     expect(game.room.lastStatus(2)).toBe('You win!');
     expect(RESULTS_DELAY_MS).toBeGreaterThan(0);
+    game.room.emit('host_command', { command: 'kick', slot: 2 });
+    expect(game.view.renamePlayer).toHaveBeenLastCalledWith(1, 'P2');
   });
 
   it('remembers the picked fighters for the next round', async () => {
