@@ -1,0 +1,16 @@
+{
+  "id": "super-bash-folds",
+  "version": "1.0.0",
+  "name": "Super Bash Folds",
+  "minPlayers": 1,
+  "maxPlayers": 2,
+  "screen": "src/screen.ts",
+  "controller": {
+    "kind": "custom",
+    "entry": "src/controller.ts",
+    "inputSchema": {
+      "axes": ["stick.x", "stick.y"],
+      "buttons": ["attack", "special", "jump", "shield", "grab"]
+    }
+  }
+}

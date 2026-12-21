@@ -15,8 +15,9 @@ function post(body: unknown, cookie?: string): Request {
 }
 
 describe('game catalog', () => {
-  it('validates the Proszkowska Drift manifest', () => {
-    expect([...GAMES.keys()]).toEqual(['proszkowska-drift']);
+  it('validates the manifests of both games', () => {
+    expect([...GAMES.keys()]).toEqual(['proszkowska-drift', 'super-bash-folds']);
+    expect(resolveGame('super-bash-folds')).toMatchObject({ maxPlayers: 2, controller: { kind: 'custom' } });
     expect(resolveGame('proszkowska-drift')).toMatchObject({ maxPlayers: 4, controller: { kind: 'layout' } });
     expect(resolveGame('nope')).toBeUndefined();
   });
