@@ -15,6 +15,9 @@ export const ROOM_CODE_LENGTH = 5;
 /** Upper bound for `maxPlayers` in any game manifest. */
 export const MAX_SLOTS = 8;
 
+/** Maximum length of a player's display name in Unicode code points (D-65). */
+export const MAX_PLAYER_NAME_LENGTH = 12;
+
 /** Maximum number of controls in a layout and keys in a custom input schema. */
 export const MAX_CONTROLS = 16;
 
