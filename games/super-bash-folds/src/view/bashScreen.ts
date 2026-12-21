@@ -144,6 +144,10 @@ export function createBashScreen(root: HTMLElement): BashView & { destroy(): voi
       audio.ready();
       show('fight');
     },
+    renamePlayer(seat, name) {
+      setText(plates[seat]!.name, name);
+      if (game.dataset['winner'] === String(seat + 1)) setText(winnerTitle, `${name} wins!`);
+    },
     drawMatch(snapshot: GameSnapshot, events: readonly GameEvent[], elapsedMs) {
       playMatchEvents(audio, events, snapshot);
       if (snapshot.phase === 'countdown') {

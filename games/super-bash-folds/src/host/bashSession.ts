@@ -23,6 +23,8 @@ export interface BashView {
   showLoading(progress: number): void;
   load(config: MatchConfig, onProgress: (progress: number) => void, signal: AbortSignal): Promise<void>;
   beginMatch(config: MatchConfig): void;
+  /** Replaces a player's name in the running match and its results. */
+  renamePlayer(seat: PlayerSlot, name: string): void;
   /** Draws one display frame; `events` are all simulation events since the last one. */
   drawMatch(snapshot: GameSnapshot, events: readonly GameEvent[], elapsedMs: number): void;
   showResults(results: BashResults): void;
@@ -286,6 +288,11 @@ export class BashSession {
     this.pads[seat].clear();
     this.select?.replaceWithCpu(seat);
     if (this.stage === 'fight') this.addCpu(seat);
+    if (!this.config) return;
+    // The name goes with the slot (D-65). A finished match was still the player's, not the CPU's.
+    const name = this.stage === 'results' ? `P${seat + 1}` : 'CPU';
+    this.config.players[seat].name = name;
+    this.options.view.renamePlayer(seat, name);
   }
 
   /**
