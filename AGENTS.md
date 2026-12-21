@@ -108,6 +108,10 @@ tablets, `controller-android/`) was retired at the cutover (D-67); ADR-0006 and
   `controller-android/`, and their CI jobs are removed; protocol v1 is gone and
   `protocol.md` is the v2 contract; the docs describe the hosted platform. The
   hosted game has no purchased art yet (#129).
+- D-68: the second game is Super Bash Folds (`games/super-bash-folds`, #109), a
+  vendored open-source platform fighter (MIT, CC0 assets) for one or two players,
+  with the first custom controller; its pad is interim (D-14). Keep local changes
+  to `src/engine` small and listed in its `README.md`.
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on real phones. Do not hard-code a scheme as final.
 

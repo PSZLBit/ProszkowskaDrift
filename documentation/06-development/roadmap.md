@@ -16,7 +16,7 @@ tracks the platform. Sprint reviews of the first phase are in
 |------|------|-----------|
 | Minimum Festival Demo (MFD) | A visitor can play one short round | Phones join, 4 cars move, one parking task, score, results, reconnect, runbook |
 | MVP | Complete first playable game | 5 tasks, precision/collision scoring, 3-minute rounds, attract/results, auto-reconnect, stable 4-player rehearsal |
-| Post-MVP | Extra value | Racing, drift, extra task types, a second game, richer art/audio, anonymous leaderboard |
+| Post-MVP | Extra value | Racing, drift, extra task types, richer art/audio, anonymous leaderboard |
 
 Cut scope by moving items to Post-MVP, not by extending the MVP.
 
@@ -45,7 +45,7 @@ issue and pull request.
 - Host the game's art assets so the web game stops using placeholders (issue
   filed at the cutover; see the decision log).
 - Player names in the game's scoreboard and results (D-65, #124), and the Me page and invitation landing page (D-66, #126).
-- A second game with a custom controller (D-51); needs its own decision.
+- Playtest the Super Bash Folds pad on real phones (D-14, D-68).
 - Post-MVP game features: racing, drift, extra task types (D-26).
 
 ## Epics
@@ -66,7 +66,7 @@ issue and pull request.
 
 - Proszkowska Drift: map, cars, tasks, parking detection, scoring, HUD,
   results; controller feedback.
-- Second game and custom controller.
+- Super Bash Folds, the second game, with its own controller (D-68, #109).
 - Art assets and hosting.
 
 ### E4 — Event Operations
