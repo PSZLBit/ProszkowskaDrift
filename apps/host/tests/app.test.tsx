@@ -325,6 +325,18 @@ describe('room view', () => {
     }
   });
 
+  it('shows player names as plain text with the slot label (D-65)', async () => {
+    const socket = await inRoom();
+    await server(() => socket.receive('player_joined', { slot: 2, label: 'P2', color: 'blue', name: '<b>Ana</b>' }));
+    const second = root.querySelector('.player[data-slot="2"]')!;
+    expect(second.querySelector('.player-name')?.textContent).toBe('<b>Ana</b>');
+    expect(second.querySelector('b')).toBeNull();
+    expect(second.querySelector('.seat-label')?.textContent).toBe('P2');
+    expect(second.querySelector('.player-label')?.classList.contains('visually-hidden')).toBe(true);
+    expect(second.querySelector('button')?.getAttribute('aria-label')).toBe('Remove P2 (<b>Ana</b>)');
+    expect(root.querySelector('.player[data-slot="1"] .player-name')).toBeNull();
+  });
+
   it('follows joins and kicks a player', async () => {
     const socket = await inRoom();
     await server(() => socket.receive('player_joined', { slot: 2, label: 'P2', color: 'blue' }));

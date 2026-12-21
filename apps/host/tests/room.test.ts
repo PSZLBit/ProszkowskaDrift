@@ -56,6 +56,16 @@ describe('reduceRoom', () => {
     expect(next?.slots[1]).toMatchObject({ connected: false, reserved: false });
   });
 
+  it('follows player names and drops them with the slot (D-65)', () => {
+    const joined = { type: 'player_joined', slot: 2, label: 'P2', color: 'blue' } as const;
+    const named = reduceRoom(room(), { ...joined, name: 'Ana' });
+    expect(named?.slots[1]).toMatchObject({ label: 'P2', name: 'Ana' });
+    expect(reduceRoom(named, { type: 'player_left', slot: 2, reason: 'disconnected' })?.slots[1]).toMatchObject({ name: 'Ana' });
+    expect(reduceRoom(named, { type: 'player_left', slot: 2, reason: 'kicked' })?.slots[1]).not.toHaveProperty('name');
+    expect(reduceRoom(named, { type: 'host_command', command: 'kick', slot: 2 })?.slots[1]).not.toHaveProperty('name');
+    expect(reduceRoom(named, joined)?.slots[1]).not.toHaveProperty('name');
+  });
+
   it.each([
     ['start', 'attract', 'playing', 3],
     ['pause', 'playing', 'paused', 0],

@@ -230,15 +230,20 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
                   {slot.label}
                 </span>
                 <span class="seat-text">
-                  {/* An open seat shows its number on the tile only; the label stays for screen readers. */}
-                  <strong class={state === 'open' ? 'player-label visually-hidden' : 'player-label'}>{slot.label}</strong>
+                  {/* An open or named seat shows its number on the tile only; the label stays for screen readers. */}
+                  <strong class={state === 'open' || slot.name ? 'player-label visually-hidden' : 'player-label'}>{slot.label}</strong>
+                  {slot.name && (
+                    <strong class="player-name" dir="auto">
+                      {slot.name}
+                    </strong>
+                  )}
                   <span class="player-status">{slotStatus(slot)}</span>
                 </span>
                 {(slot.reserved || slot.connected) && (
                   <button
                     type="button"
                     class="btn btn-text seat-remove"
-                    aria-label={`Remove ${slot.label}`}
+                    aria-label={slot.name ? `Remove ${slot.label} (${slot.name})` : `Remove ${slot.label}`}
                     disabled={!online}
                     onClick={() => command('kick', slot.slot)}
                   >
