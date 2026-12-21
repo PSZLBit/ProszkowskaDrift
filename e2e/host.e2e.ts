@@ -230,6 +230,18 @@ test('switching the game between rounds swaps the pad, and two phones fight in S
     await expect(page.locator('.sbf-pad')).toBeVisible();
     await expect(page.locator('[data-control="forward"]')).toHaveCount(0);
   }
+  // The pad is held sideways, stick on the left and buttons on the right; upright, the phone asks to be turned.
+  const stick = (await first.locator('[data-control="stick"]').boundingBox())!;
+  for (const button of await first.locator('.sbf-button').all()) {
+    expect((await button.boundingBox())!.x).toBeGreaterThanOrEqual(stick.x + stick.width);
+  }
+  const { width, height } = first.viewportSize()!;
+  // A fullscreen page cannot be resized.
+  await first.evaluate(() => document.exitFullscreen());
+  await first.setViewportSize({ width: height, height: width });
+  await expect(first.getByText('Turn your phone to landscape')).toBeVisible();
+  await first.setViewportSize({ width, height });
+  await expect(first.getByText('Turn your phone to landscape')).toBeHidden();
   await expect(host.locator('.player')).toHaveCount(2);
   await expect.poll(() => host.evaluate(() => window.__pdBash?.stage()), { timeout: 20_000 }).toBe('idle');
 
