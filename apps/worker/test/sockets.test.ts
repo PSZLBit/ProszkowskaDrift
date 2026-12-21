@@ -66,6 +66,14 @@ describe('room over WebSockets', () => {
     expect((await phone.next('error')).data).toMatchObject({ code: 'invalid_input' });
   });
 
+  it('passes a normalized player name to the host and back to the player (D-65)', async () => {
+    const { code, host } = await hostAndRoom();
+    const phone = await openClient(`/ws/play/${code}`);
+    phone.send('join', { playerToken: PLAYER_TOKEN, appVersion: '0.1.0', name: '  Ana  Maria ' });
+    expect((await phone.next('welcome')).data).toMatchObject({ slot: 1, label: 'P1', name: 'Ana Maria' });
+    expect((await host.next('player_joined')).data).toEqual({ slot: 1, label: 'P1', color: 'red', name: 'Ana Maria' });
+  });
+
   it('answers ping with pong without a protocol frame', async () => {
     const { code } = await hostAndRoom();
     const phone = await openClient(`/ws/play/${code}`);

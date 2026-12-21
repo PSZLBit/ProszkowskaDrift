@@ -50,6 +50,8 @@ export class ControllerConnection {
   private readonly events = new Emitter<Events>();
   private joined = false;
   private seq = 0;
+  /** Only in memory: the phone never stores the name (D-65). */
+  private name: string | undefined;
 
   constructor(private readonly options: ControllerConnectionOptions) {
     this.socket = new ReconnectingSocket(options, {
@@ -60,7 +62,12 @@ export class ControllerConnection {
       opened: () => {
         this.seq = 0;
         this.socket.send(
-          encodeMessage({ type: 'join', playerToken: this.options.playerToken, appVersion: this.options.appVersion }),
+          encodeMessage({
+            type: 'join',
+            playerToken: this.options.playerToken,
+            appVersion: this.options.appVersion,
+            ...(this.name === undefined ? {} : { name: this.name }),
+          }),
         );
       },
       message: (text) => this.handleMessage(text),
@@ -82,7 +89,9 @@ export class ControllerConnection {
     return this.joined;
   }
 
-  start(): void {
+  /** Connects and joins, with the player's display name if they gave one (D-65). */
+  start(name?: string): void {
+    this.name = name;
     this.socket.start();
   }
 
