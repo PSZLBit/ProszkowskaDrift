@@ -6,5 +6,6 @@ export * from './result';
 export * from './roomCode';
 export * from './input';
 export * from './manifest';
+export * from './playerName';
 export * from './messages';
 export * from './feedback';
