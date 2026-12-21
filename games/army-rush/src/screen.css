@@ -1,0 +1,30 @@
+/* Sizes follow the game screen (container units), so it reads the same on a laptop and a TV. */
+.rush { position: absolute; inset: 0; overflow: hidden; container-type: size; background: var(--white); color: var(--ink); font-family: var(--font-body); }
+.rush [hidden] { display: none; }
+.rush h2, .rush p { margin: 0; }
+.rush-canvas { position: absolute; top: 9cqh; left: 0; display: block; width: 100%; height: 91cqh; }
+.rush[data-view='idle'] > *, .rush[data-view='results'] .rush-plate, .rush[data-view='results'] .rush-banner { visibility: hidden; }
+
+/* One header half per army, so its colour and name stay clear of the gates. */
+.rush-plate { position: absolute; top: 0; width: 50cqw; height: 9cqh; display: flex; align-items: center; justify-content: space-between; gap: 2cqw; padding: 0 2cqw; font: 800 6cqh/1.1 var(--font-display); }
+.rush-plate-1 { left: 0; border-right: 0.3cqw solid #000; background: var(--seat-1); color: var(--seat-1-text); }
+.rush-plate-2 { right: 0; border-left: 0.3cqw solid #000; background: var(--seat-2); color: var(--seat-2-text); }
+.rush-plate-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rush-plate-wins { flex: none; display: flex; gap: 0.8cqw; }
+.rush-dot { width: 3.6cqh; height: 3.6cqh; border: 0.6cqh solid currentColor; border-radius: 50%; }
+.rush-dot.won { background: currentColor; }
+
+.rush-banner, .rush .rush-paused { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 2cqh 4cqw; border-radius: 2.4cqh; background: var(--ink); color: var(--white); text-align: center; }
+/* Between the first two rows of gates during the countdown, above the armies after a battle. */
+.rush-banner { top: 29%; max-width: 80cqw; }
+.rush-banner[data-winner='1'] { background: var(--seat-1); color: var(--seat-1-text); }
+.rush-banner[data-winner='2'] { background: var(--seat-2); color: var(--seat-2-text); }
+.rush-banner-small { font-size: 3.6cqh; font-weight: 700; }
+.rush-banner-big, .rush .rush-paused { font: 800 13cqh/1 var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.rush-results { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2.5cqh; padding: 6cqw; text-align: center; }
+.rush[data-view='results'] .rush-results { display: flex; }
+.rush[data-winner='1'] .rush-results { background: var(--seat-1); color: var(--seat-1-text); }
+.rush[data-winner='2'] .rush-results { background: var(--seat-2); color: var(--seat-2-text); }
+.rush-results-title { font: 800 19cqh/1 var(--font-display); overflow-wrap: anywhere; }
+.rush-results-detail { font-size: 5cqh; font-weight: 700; }

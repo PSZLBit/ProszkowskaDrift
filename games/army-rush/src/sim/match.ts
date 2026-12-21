@@ -10,6 +10,8 @@ import { applyGate, START_SOLDIERS, type Gate } from './gates';
 
 export const COUNTDOWN_MS = 3000;
 export const BATTLE_MS = 4000;
+/** The first part of the battle: the armies run to the middle, without losses. */
+export const CHARGE_MS = 1000;
 export const VERDICT_MS = 3000;
 export const WINS_NEEDED = 2;
 /** The stretch from the last row to the battle, in row distances. */
@@ -38,6 +40,8 @@ export type MatchSnapshot = {
   course: Course;
   /** Time on the course; 0 during the countdown. */
   runMs: number;
+  /** Time between two rows. */
+  spacingMs: number;
   /** Soldiers include the losses of a running battle. */
   armies: readonly [Army, Army];
   /** Army sizes when the battle began. */
@@ -99,7 +103,7 @@ export class RushMatch {
   snapshot(): MatchSnapshot {
     const soldiers =
       this.stage === 'battle' && this.battle
-        ? soldiersDuring(this.battle.armies, this.battle.outcome, this.stageMs / BATTLE_MS)
+        ? soldiersDuring(this.battle.armies, this.battle.outcome, (this.stageMs - CHARGE_MS) / (BATTLE_MS - CHARGE_MS))
         : ([this.armies[0].soldiers, this.armies[1].soldiers] as const);
     return {
       stage: this.stage,
@@ -107,6 +111,7 @@ export class RushMatch {
       run: this.run,
       course: this.course,
       runMs: this.stage === 'countdown' ? 0 : this.stage === 'run' ? this.stageMs : this.options.runMs,
+      spacingMs: this.spacingMs,
       armies: [
         { lane: this.armies[0].lane, soldiers: soldiers[0] },
         { lane: this.armies[1].lane, soldiers: soldiers[1] },
