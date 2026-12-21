@@ -1,5 +1,6 @@
 import { parseManifest, type GameManifest } from '@pd/protocol';
 import proszkowskaDrift from '../../../games/proszkowska-drift/manifest.json';
+import superBashFolds from '../../../games/super-bash-folds/manifest.json';
 
 /**
  * Games the platform can host (D-51). Manifests live in `games/<id>/` and are
@@ -19,7 +20,7 @@ function load(manifests: unknown[]): ReadonlyMap<string, GameManifest> {
   return games;
 }
 
-export const GAMES = load([proszkowskaDrift]);
+export const GAMES = load([proszkowskaDrift, superBashFolds]);
 
 export function resolveGame(id: string): GameManifest | undefined {
   return GAMES.get(id);
