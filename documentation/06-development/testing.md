@@ -238,7 +238,8 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
   round-start vibration; layout feedback status line and vibration, invalid
   fields ignored, status cleared on a game change and kept across a rejoin,
   a status right after `welcome` kept (D-63); swap to a custom controller and back on
-  `game_changed` (orientation unlocked for the custom pad); missing custom
+  `game_changed` (orientation unlocked for a custom pad without one, locked for a pad that names
+  one, D-69); missing custom
   controller; kicked screen; room-full notice; `token_in_use` notice that
   does not blame another tab.
 

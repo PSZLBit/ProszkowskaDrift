@@ -39,6 +39,13 @@ describe('controllerSummary', () => {
     const summary = controllerSummary(withController({ kind: 'custom', entry: 'src/pad.ts', inputSchema: { axes: [], buttons: ['go'] } }));
     expect(summary).toEqual({ text: 'Controls made for this game', orientation: undefined, zones: undefined });
   });
+
+  it('says how to hold the phone for a custom controller that asks for it (D-69)', () => {
+    const summary = controllerSummary(
+      withController({ kind: 'custom', entry: 'src/pad.ts', orientation: 'landscape', inputSchema: { axes: [], buttons: ['go'] } }),
+    );
+    expect(summary.text).toBe('Phone sideways, controls made for this game');
+  });
 });
 
 describe('playerRange', () => {

@@ -8,6 +8,7 @@
   "controller": {
     "kind": "custom",
     "entry": "src/controller.ts",
+    "orientation": "landscape",
     "inputSchema": {
       "axes": ["stick.x", "stick.y"],
       "buttons": ["attack", "special", "jump", "shield", "grab"]
