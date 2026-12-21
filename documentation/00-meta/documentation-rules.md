@@ -1,7 +1,7 @@
 # Documentation Rules
 
 Status: Decided
-Last updated: 2026-11-10
+Last updated: 2026-12-21
 
 ## Principles
 
@@ -16,7 +16,7 @@ Last updated: 2026-11-10
 Every file starts with:
 
 ```text
-Status: Draft | Decided | Implemented
+Status: Draft | Decided | Implemented | Superseded
 Last updated: YYYY-MM-DD
 ```
 
@@ -25,6 +25,8 @@ Last updated: YYYY-MM-DD
 - New idea: `Draft`.
 - Team agreement: change to `Decided`, add entry to `05-architecture-decisions/decision-log.md`.
 - Code merged that reflects the doc: change to `Implemented`.
+- Replaced by a later decision: change to `Superseded` and name the replacement at
+  the top. Keep the file for history.
 - A decision change adds a new dated row or ADR. Superseded rows stay in the
   log; never delete decision history.
 - A `TBD` row blocks production implementation. A timeboxed spike may explore it

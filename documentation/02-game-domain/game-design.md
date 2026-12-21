@@ -1,7 +1,7 @@
 # Game Design — Proszkowska Drift MVP
 
 Status: Draft
-Last updated: 2026-12-14
+Last updated: 2026-12-21
 
 The MFD subset is baselined in the "MFD Baseline" section below (D-38,
 2026-11-10). The full GDD remains issue #32 and is deferred to the MVP
@@ -117,8 +117,8 @@ Map rules:
 
 - Six 96×96 strips sit on the ring road: three on the bottom road (`x`
   432–528, 912–1008, 1392–1488 at `y` 924–1020) and three mirrored on the top
-  road (`y` 60–156). Strip rectangles are data in `mfd_map.gd`
-  (`SPEED_BUMPS`); movement and scoring logic must read them from there and
+  road (`y` 60–156). Strip rectangles are data in
+  `games/proszkowska-drift/src/map/mfdMap.ts` (`SPEED_BUMPS`); movement and scoring logic must read them from there and
   must not hard-code coordinates.
 - Entering a strip faster than 150 px/s slows the car to 80 px/s, kicks its
   heading ±12° to a random side, and counts one hit for the current task
@@ -135,8 +135,7 @@ Map rules:
 - At round start (the first `playing` frame), every connected slot receives one
   task. Late join is between rounds (D-24), so no task is assigned mid-round.
 - The accepted `host_command start` carries the server's new `roundId`; the
-  game uses that value rather than a local counter. The MFD implementation must
-  add `roundId` to `host_command` (it is additive in protocol version 1).
+  game uses that value rather than a local counter. `host_command` carries the `roundId` in protocol v2.
 - Active slots are processed in ascending slot order.
 - The starting spot rotates per round: `start = (roundId - 1) mod 4`; the i-th
   active slot gets spot `(start + i) mod 4`. Assignment is deterministic and
@@ -189,8 +188,8 @@ Map rules:
 - Cars of slots that are not joined are drawn faded: half opacity for a
   reserved slot that left mid-round, lower for an empty slot. A kicked slot's
   car returns to its spawn.
-- After the host ends the session, the state line reads "Session ended. Restart
-  the server", because the server rejects any start after a session end.
+- After the host ends the session, the room has ended; the gamemaster creates a new room, because the room
+  rejects any start after the end.
 - No completion is detected while paused or in results.
 - Outside `Playing` (paused, results, lobby) the cars hold still and
   environment hits are not counted, so the results cannot change after the
@@ -248,11 +247,11 @@ Attract or Ready
 ```
 
 - `Attract` or `Ready`: the map and scoreboard are visible; the display shows
-  `Press Enter to start`. The MFD has no animated attract loop; the server's
-  initial `attract` phase uses the same static screen.
-- Host Enter sends `host_request start` from either phase; the server validates
-  it and returns `host_command start` with the new `roundId`. The server remains
-  the phase authority.
+  the start prompt of the host page. The MFD has no animated attract loop; the
+  room's initial `attract` phase uses the same static screen.
+- The host page's Start button sends `host_command start` from either phase; the
+  room validates it and echoes `host_command start` with the new `roundId`. The
+  room remains the phase authority.
 - The MFD has no countdown phase. The round starts on the first `playing` frame;
   the game assigns tasks and starts the 180 s timer.
 - `Playing`: validated input is applied, detection runs, and the timer counts
@@ -263,14 +262,14 @@ Attract or Ready
   (late join is between rounds); it shows "Next round" on the scoreboard and
   neither blocks nor triggers the early end.
 - `Results`: the results panel stays visible until the host starts the next
-  round. Host Enter sends `host_request start`; the server accepts a start from
-  `results` and returns `host_command start` with the next `roundId`. The game
+  round. The Start button sends `host_command start`; the room accepts a start from
+  `results` and echoes `host_command start` with the next `roundId`. The game
   resets scores and tasks, then starts the next round.
 - A single disconnect: the car stops, the slot and task stay reserved, and
   reconnect resumes control. All-disconnected pause follows D-24; the MFD
   acceptance check covers a single disconnect, not the all-disconnected pause.
-- If the game loses its server connection, the server resets the session to
-  `attract` (`protocol.md`). The game abandons the round to match: tasks,
+- If the host page loses its room connection and is reloaded, the game abandons
+  a lost round (`protocol.md`): tasks,
   scores, and the timer are cleared, the cars return to their spawns, and the
   host starts a new round after the game reconnects.
 - Countdown, an animated attract mode, and the full host pause/resume/reset/kick
@@ -294,7 +293,7 @@ Layout:
 | Results panel | centered, about 600×480, title, winner, one row per active player, host prompt |
 
 - The whole map is visible; there is no minimap.
-- The display is the only renderer. The MFD tablet shows connection state and
+- The display is the only renderer. The MFD phone shows connection state and
   controls only; task/score/time feedback is MVP.
 - Use the slot colors and labels from the protocol (`P1` red, `P2` blue, `P3`
   green, `P4` yellow).
@@ -353,17 +352,14 @@ completing players: 103 = 63 time + 40 precision at 12.4 s, and
 
 - `config` for the MFD: `roundDurationMs = 180000`, `tasksPerPlayer = 1`, and
   `maxPlayers = 4`.
-- The server now defaults `tasksPerPlayer` to 1 for the MFD baseline (#46).
-  The MVP restores 5 when the five-task rules land. The game must not ignore
-  the config value.
+- The game uses `tasksPerPlayer` 1 for the MFD baseline (#46). The MVP restores
+  5 when the five-task rules land.
 - `game_ready.mapVersion` is `proszkowska-mfd-1`.
-- `host_command start` carries the server's new `roundId`; the game uses it for
-  task IDs, spot rotation, and `round_result`. This is an additive protocol
-  field for #46.
-- The game sends `task_result` on completion and `round_result` when the round
-  ends, using the payload shapes in `06-development/protocol.md`. Sending the
-  task to controllers (`player_feedback` from the game, then `task` from the
-  server) is MVP controller feedback and is not required for the MFD.
+- `host_command start` carries the room's new `roundId`; the game uses it for
+  task IDs, spot rotation, and `round_result`.
+- The game computes `task_result` on completion and `round_result` when the round
+  ends (types in `games/proszkowska-drift/src/scoring/scoreModel.ts`). It sends
+  feedback to phones with `to_player` (status, vibration; D-63).
 - Task data fields: `taskId`, `spotLabel`, `spotColor`, `hint`, and
   `deadlineMs`; the display uses them directly.
 - `task_result` fields: `taskId`, `points`, `timeScore`, `precisionScore`,
@@ -371,9 +367,9 @@ completing players: 103 = 63 time + 40 precision at 12.4 s, and
   precision mapping; the MFD does not display it.
 - `round_result` fields: `roundId`, `winnerSlot`, and one score per active slot
   with `slot`, `score`, `tasks` (0 or 1), and `collisions`.
-- `player_feedback` and controller task/score/time display are MVP, not MFD.
+- Controller task/score/time display is MVP, not MFD.
 - The game sends `phase` with `timeLeftMs` while playing and `results` when the
-  round ends; the server remains the phase authority.
+  round ends; the room remains the phase authority.
 
 ### Tier Boundaries and Open Items
 
@@ -411,7 +407,7 @@ Explicit open items (no silent TBDs):
 - Final tuning after playtests. Every number in this section is an initial
   Decided value; a change after a playtest is recorded in this document with
   the date and reason, and the Tuning Table is updated. No silent edits.
-- **#48** production controller feedback is MVP; the MFD tablet shows controls
+- **#48** production controller feedback is MVP; the MFD phone shows controls
   and connection state only.
 
 Dependencies: D-19, D-26, D-31, D-33, and D-34; #18, #32, #46, and #47; the
@@ -434,7 +430,7 @@ auto-skip or finish bonus, and host-started results. See the MFD Baseline above.
 | Display | Fixed full-map view, 16:9 reference resolution 1920×1080 |
 | Results screen | About 15 s, then host starts the next round |
 
-If fewer than four tablets are connected, the round starts with the available
+If fewer than four phones are connected, the round starts with the available
 players. Empty slots are allowed. A solo round is a valid time attack.
 
 ## Map
@@ -515,8 +511,8 @@ blocking the festival queue.
 ## Scoring (Initial Tuning)
 
 Note: #47 implements the MFD subset of this formula in
-`game/scripts/score_model.gd` (one task per player, no finish bonus) and the
-MFD timer in `game/scripts/round_clock.gd`. The MVP restores five tasks,
+`games/proszkowska-drift/src/scoring/scoreModel.ts` (one task per player, no
+finish bonus) and the MFD timer in `src/round/roundClock.ts`. The MVP restores five tasks,
 auto-skip, the finish bonus, and final tuning.
 
 Each task produces a score (illustrative pseudocode, not executable):
@@ -559,7 +555,7 @@ Display feedback after each task: `Perfect` (precision 35–40), `Great` (25–3
 
 ```text
 Attract
-  -> Ready        (host starts; tablets connected)
+  -> Ready        (host starts; phones connected)
   -> Countdown    (3, 2, 1)
   -> Playing      (180 s)
   -> Results      (about 15 s)
@@ -590,7 +586,7 @@ Attract
 
 ## Controller Feedback
 
-The tablet is strictly a controller. It shows:
+The phone is strictly a controller. It shows:
 
 - connection state and assigned player color/label,
 - current task (spot number/color and a short direction hint),
@@ -599,7 +595,7 @@ The tablet is strictly a controller. It shows:
 - large touch controls,
 - a reconnect overlay when the connection drops.
 
-No map rendering, no camera, no game state simulation on the tablet.
+No map rendering, no camera, no game state simulation on the phone.
 
 ## Attract and Results
 
@@ -622,8 +618,8 @@ No map rendering, no camera, no game state simulation on the tablet.
 - Late join: allowed between rounds only; the new player starts the next round
   with zero score.
 - Host pause during results: ignored; results screen has its own timer.
-- Game or server crash: see D-24; the round is lost and the system returns to
-  `Attract`.
+- Host page or room loss: see D-24 and `protocol.md`; the round is lost and the
+  room returns to `Attract` or ends.
 - Two cars overlap: no physical response; render with outlines and optional
   transparency.
 
@@ -663,31 +659,29 @@ into the MVP implementation.
 
 ## Controller Input Scheme (Open, D-14)
 
-D-14 is still `TBD`: the final scheme is chosen by playtesting on the real
-tablets (issue #18). The WebSocket spike (issue #11) does not decide it. The
-spike's `InputPadView` is a temporary four-zone digital mapping (left/right
-steering and forward/reverse throttle) that only proves the network path; it is
-not a product decision. The protocol stays the same for every candidate: the
-controller sends `steer` and `throttle` in `[-1, 1]` at 20–30 Hz (the spike
-client uses 25 Hz), so changing the touch mapping does not change the server or
-game contract.
+D-14 is still `TBD`: the final scheme is chosen by playtesting on real
+phones (issue #18). The hosted game ships an interim four-button layout in its
+manifest (`left`, `right`, `forward`, `reverse`; D-63), which is not a product
+decision. The room validates input against the manifest's layout, so changing
+the layout changes only the manifest and the game's input mapping (`src/host/inputMapping.ts`), not the
+room or protocol.
 
-Candidate schemes to playtest on the four Android 4.4.2 tablets, in landscape,
+Candidate schemes to playtest on real phones (Android Chrome and iOS Safari), in landscape,
 with at least four people:
 
 | Scheme | How it maps to `steer`/`throttle` | Pros | Cons / risks |
 |---|---|---|---|
 | Two large touch buttons (left/right) + two buttons (accelerate/brake) | Discrete: `steer` ±1, `throttle` ±1 or 0 | Easiest to hit on old touch screens; predictable; no accidental drift | Coarse control; precision score may suffer; many fingers needed |
-| Virtual joystick (single pad, X = steer, Y = throttle) | Continuous X/Y → `steer`/`throttle` | Fine-grained control; one thumb; good for precision score | Small target on a 10" tablet; accidental touches; harder for left-handed players |
+| Virtual joystick (single pad, X = steer, Y = throttle) | Continuous X/Y → `steer`/`throttle` | Fine-grained control; one thumb; good for precision score | Small target on a phone; accidental touches; harder for left-handed players |
 | Analog slider / dial for steering + hold button for throttle | Slider X → `steer`; button → `throttle` | Separates axes; reduces accidental steering; good precision | Two hands or two thumbs; more UI elements on screen |
-| Tilt / accelerometer steering + touch throttle | Sensor X → `steer`; button → `throttle` | Hands-free steering; novel | Sensor quality varies on old tablets; calibration; motion sickness; not accessible while seated |
+| Tilt / accelerometer steering + touch throttle | Sensor X → `steer`; button → `throttle` | Hands-free steering; novel | Sensor access and quality vary by browser and phone; calibration; motion sickness; not accessible while seated |
 | Hybrid: virtual joystick for steering, separate large throttle/brake buttons | Joystick X → `steer`; buttons → `throttle` ±1 | Best precision for steering with reliable throttle | More UI; must avoid overlap with joystick |
 
 ### Playtest Plan (Issue #18)
 
 Use the same short course for every scheme so results are comparable: three
 parking tasks, one reverse manoeuvre, and one tight turn. Run each scheme on
-every tablet, not only one, because touch panels and size may differ.
+more than one phone, because touch panels and size may differ.
 
 Suggested order, cheapest and most familiar first:
 
@@ -704,7 +698,7 @@ For each scheme and player, record:
 - Time to complete the course and number of collisions.
 - Readability at arm's length and whether the controls hide the task hint.
 - Handedness, thumb reach, and any accessibility concern.
-- Battery/heat or touch-lag observations on the old tablets.
+- Battery/heat or touch-lag observations on the phones.
 
 Decision rule: prefer the scheme with the best comfort and the fewest missed
 or accidental inputs; use course time and collisions as tie-breakers. If two
@@ -715,7 +709,7 @@ decided before those playtests.
 
 ### Interim Check 2026-11-10 (Partial, D-14 stays TBD)
 
-Single-tablet check on T2 with the spike `InputPadView`: split 2+2 digital
+Historical single-tablet check on the retired tablet T2 (D-67) with the spike `InputPadView`: split 2+2 digital
 buttons (LEFT/RIGHT on the left side, FORWARD/REVERSE on the right side) plus
 the header status views (connection status, server address, current task).
 Checked input send, connect, reconnect, and readability at arm's length. No

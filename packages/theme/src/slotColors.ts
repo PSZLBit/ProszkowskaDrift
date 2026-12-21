@@ -1,4 +1,4 @@
-/** Fill and text colour for a player slot, keyed by the protocol colour name (protocol-v2.md, Room Lifecycle). */
+/** Fill and text colour for a player slot, keyed by the protocol colour name (protocol.md, Room Lifecycle). */
 export type SlotColor = { fill: string; text: string };
 
 const INK = '#0B1440';

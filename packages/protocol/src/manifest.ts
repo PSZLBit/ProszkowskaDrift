@@ -3,7 +3,7 @@ import type { InputSchema } from './input';
 import { isJsonObject } from './json';
 import { fail, ok, type Failure, type Result } from './result';
 
-/** Game manifest `games/<id>/manifest.json` (D-51, protocol-v2.md, Manifest). */
+/** Game manifest `games/<id>/manifest.json` (D-51, protocol.md, Manifest). */
 export type GameManifest = {
   id: string;
   version: string;
@@ -184,7 +184,7 @@ function parseKeyList(value: unknown, field: 'axes' | 'buttons'): Result<string[
 }
 
 /**
- * The input keys a controller may send. Layout mapping (protocol-v2.md):
+ * The input keys a controller may send. Layout mapping (protocol.md):
  * `button` -> button `<id>`; `axis-x` and `slider` -> axis `<id>`;
  * `joystick` -> axes `<id>.x`, `<id>.y`; `dpad` -> buttons `<id>.up|down|left|right`.
  */

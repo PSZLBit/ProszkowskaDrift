@@ -1,7 +1,7 @@
 # ADR-0006: Hosted Web Platform with Phone Controllers on Cloudflare
 
-Status: Decided
-Last updated: 2026-12-20
+Status: Implemented
+Last updated: 2026-12-21
 Date: 2026-12-15
 Owner: Brzana
 
@@ -13,11 +13,13 @@ D-54 (gamemaster accounts, 2026-12-19; see the amendment below), D-55
 (sign-in hardening, 2026-12-19), D-60 (phone controller shell in H4,
 2026-12-19), D-61 (host page in H5, 2026-12-19), and D-62 (reserved slots
 in `room_state`, host session check, 2026-12-19). It changes the runtime
-model from ADR-0001, ADR-0002, and ADR-0003. Until the cutover (phase H8 in
-[`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md)) the
-implemented system is still the local one: the Go server, the Kotlin tablet
-controller, and the game client in `game/`. Docs that describe the current code
-keep describing it.
+model from ADR-0001, ADR-0002, and ADR-0003, and D-67 (2026-12-21) records the
+cutover (phase H8 in
+[`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md)): the Go
+server, the Kotlin tablet controller, and the Godot game were removed, and the
+documentation describes the hosted platform as implemented. The sections below
+keep their original wording, so statements such as "until the cutover" describe
+the state at the time they were written.
 
 ## Context
 
@@ -134,7 +136,7 @@ without internet are not supported unless a new decision adds a local mode.
 - **D-52 — Protocol version 2.** WebSocket + JSON with the same envelope and
   `v: 2`. Rooms, host resume, generic schema-based input (`axes`, `buttons`),
   send-on-change input with a keepalive, and pass-through game messages. The
-  contract is [`protocol-v2.md`](../06-development/protocol-v2.md), finalized
+  contract is [`protocol.md`](../06-development/protocol.md), finalized
   in H1 (D-55). Protocol version 1 stays the implemented contract until
   cutover.
 
@@ -234,7 +236,7 @@ the room for the tab.
 ## Links
 
 - [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md) — phases, repository layout, reuse map
-- [`protocol-v2.md`](../06-development/protocol-v2.md) — wire contract (D-55)
+- [`protocol.md`](../06-development/protocol.md) — wire contract (D-55)
 - [ADR-0001](adr-0001-mvp-architecture.md), [ADR-0002](adr-0002-legacy-android-controller.md), [ADR-0003](adr-0003-session-lifecycle-and-recovery.md), [ADR-0005](adr-0005-phaser-game-client.md)
 - Cloudflare docs: [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/), [limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
 
@@ -243,5 +245,5 @@ the room for the tab.
 A player may give an optional display name when joining a room. It is kept only
 in the room state (Durable Object), removed with the slot or the room, and never
 written to D1 or logs. This amends D-25 for that one field. Rules:
-[`protocol-v2.md`](../06-development/protocol-v2.md#player-names-d-65). Not yet
+[`protocol.md`](../06-development/protocol.md#player-names-d-65). Not yet
 implemented.
