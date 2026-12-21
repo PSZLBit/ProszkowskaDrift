@@ -14,12 +14,12 @@ army by its slot colour, red or blue, which is also the colour of their phone.
 
 ## Round
 
-One round is the best of three runs, about one to one and a half minutes. The
+One round is the best of three runs, about 50 to 75 seconds. The
 room accepts phone input only while `playing`, so everything before the final
 results runs in that phase.
 
 1. **Countdown**, 3 seconds. The first gates are already visible.
-2. **Run**, 22 seconds. Each army starts with 10 soldiers in the middle lane and
+2. **Run**, 15 seconds. Each army starts with 10 soldiers in the middle lane and
    passes 8 rows of three gates.
 3. **Battle**, 4 seconds. The black line disappears and the armies meet; losses
    start after the first second.
