@@ -85,6 +85,16 @@ describe('RushSession', () => {
     expect(room.toPlayer.length).toBeLessThan(80);
   });
 
+  it('announces the next run on the phones during its countdown', () => {
+    const { room, session, command, until } = setup();
+    command('start', { roundId: 1 });
+    until('verdict');
+    expect(room.lastStatus(1)).toMatch(/^You (win|lose) run 1$/);
+    until('countdown');
+    expect(session.snapshot()!.run).toBe(2);
+    expect([room.lastStatus(1), room.lastStatus(2)]).toEqual(['Run 2: get ready', 'Run 2: get ready']);
+  });
+
   it('stands still while paused', () => {
     const { room, session, command, calls, lane } = setup();
     command('start', { roundId: 1 });

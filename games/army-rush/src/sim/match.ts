@@ -24,6 +24,8 @@ export type Stage = 'countdown' | 'run' | 'battle' | 'verdict' | 'done';
 
 export type MatchEvent =
   | { type: 'gate'; seat: Seat; row: number; lane: Lane; gate: Gate; before: number; after: number }
+  /** The countdown of a later run; the first one begins with the match. */
+  | { type: 'countdown'; run: number }
   | { type: 'run'; run: number }
   | { type: 'battle' }
   | { type: 'verdict'; winner: Seat }
@@ -158,6 +160,7 @@ export class RushMatch {
         this.battle = undefined;
         for (const seat of this.cpus.keys()) this.setCpu(seat);
         this.enter('countdown');
+        events.push({ type: 'countdown', run: this.run });
         return;
       }
       case 'done':
