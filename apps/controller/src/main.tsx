@@ -8,6 +8,9 @@ import { playerToken } from './token';
 import '@pd/theme/tokens.css';
 import './styles.css';
 
+// iOS Safari shows :active on a tapped button only when the page listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 render(
   <App
     code={roomCodeFromPath(location.pathname)}
