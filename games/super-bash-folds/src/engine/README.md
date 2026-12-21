@@ -1,0 +1,16 @@
+# Vendored engine
+
+Source: <https://github.com/blancmathis/Super_Bash_Folds>, commit
+`1028a3b739ef54efdcbe5a2ef0ad1714fe569c47`, folder `src/game`, MIT (`LICENSE`).
+Its tests are in `tests/engine`.
+
+Local changes (D-68), kept small so a newer upstream version can be merged:
+
+- `assetUrl.ts` is new: upstream `/assets/...` paths become URLs of files that
+  Vite bundles from `assets/`. `audio.ts`, `items.ts`, `fighterVisuals.ts`, and
+  `characterAssets.ts` use it, and the stage registry imports from `assets/`.
+- `characterAssets.ts` imports the 2D animation metadata as JSON instead of a
+  build-time define; the atlas status defines and the URL revision are removed.
+- `render.ts` has no three.js renderer for 3D stages; the only stage is 2D.
+- Left out: menus, keyboard and gamepad input, settings storage, the content
+  tools, and the website.
