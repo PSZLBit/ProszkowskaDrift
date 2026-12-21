@@ -88,7 +88,16 @@ a { color: var(--cobalt); }
 .player { display: flex; align-items: center; gap: 1rem; min-height: 6.5rem; padding: 1rem; border-radius: var(--radius-seat); background: var(--white); color: var(--ink); }
 .seat-label { flex: none; display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; border-radius: var(--radius-tile); background: var(--seat-fill); color: var(--seat-text); font: 800 2.5rem/1 var(--font-display); }
 .seat-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.player-label { font: 800 2.25rem/1.05 var(--font-display); overflow-wrap: anywhere; }
+.player-label, .player-name { font: 800 2.25rem/1.05 var(--font-display); overflow-wrap: anywhere; }
+.player-name { font-size: clamp(1.75rem, 2.2vw, 2.25rem); }
+/* In the lobby a name gets the full width beside the tile; Remove sits under it. */
+.room[data-layout='lobby'] .player { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; gap: 0; }
+.room[data-layout='lobby'] .seat-label { grid-area: 1 / 1 / 3 / 2; width: 4rem; height: 4rem; margin-right: 0.75rem; }
+.room[data-layout='lobby'] .seat-text { display: contents; }
+.room[data-layout='lobby'] :is(.player-label, .player-name) { grid-area: 1 / 2 / 2 / 4; align-self: end; }
+.room[data-layout='lobby'] .player-status { grid-area: 2 / 2 / 3 / 3; align-self: center; font-size: 1rem; }
+.room[data-layout='lobby'] .player.open .player-status { grid-area: 1 / 2 / 3 / 4; font-size: 1.25rem; }
+.room[data-layout='lobby'] .seat-remove { grid-area: 2 / 3 / 3 / 4; margin-right: -0.35rem; padding: 0 0.35rem; }
 .player-status { font-size: 1.0625rem; color: var(--muted); }
 .btn.seat-remove { --btn-ink: var(--muted); }
 .player.away .seat-label { opacity: 0.55; }
@@ -121,7 +130,9 @@ a { color: var(--cobalt); }
 .room[data-layout='round'] .players { grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.5rem; }
 .room[data-layout='round'] .player { min-height: 3.5rem; padding: 0.5rem; gap: 0.75rem; }
 .room[data-layout='round'] .seat-label { width: 2.5rem; height: 2.5rem; font-size: 1.5rem; }
-.room[data-layout='round'] .player-label { font-size: 1.5rem; }
+.room[data-layout='round'] :is(.player-label, .player-name) { font-size: 1.5rem; }
+/* One line, so a long name does not take height from the game. */
+.room[data-layout='round'] .player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room[data-layout='round'] .btn-go.start { min-height: 48px; padding: 0 1.75rem; font-size: 1.5rem; }
 .room[data-layout='round'] .stage { background: var(--ink); border-radius: var(--radius-tile); padding: 0.5rem; }
 .room[data-layout='round'] .screen { min-height: 0; }

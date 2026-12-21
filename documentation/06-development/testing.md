@@ -94,6 +94,9 @@ Vitest suites in `packages/protocol/tests`:
 - `manifest.test.ts`: the Proszkowska Drift example manifest, every control
   type, invalid ids, versions, names, player counts, controls, custom entries,
   and input schemas; layout-to-input-key mapping.
+- `playerName.test.ts` (D-65): name normalization (whitespace, control and format
+  characters, unpaired surrogates, 12 and 13 code points, emoji); the `name`
+  fields; an invalid name never rejects `join`.
 - `roomCode.test.ts`: code alphabet and length, generator with an injected
   random source.
 
@@ -104,6 +107,9 @@ in D-67); the cases are now the specification:
 - `limits.test.ts`: `Sequence` and `RateLimiter`.
 - `slots.test.ts`: slot order, labels and colors, `maxPlayers` from the
   manifest, duplicate token, reconnect, leave, kick and blocked token, end.
+- `names.test.ts` (D-65): the name reaches the host and its own player only;
+  kept across disconnect, leave, and restore; replaced by a new one; removed on
+  kick and room end; duplicates allowed.
 - `host.test.ts`: host resume and auth, the host-command transition table,
   `minPlayers` for start, host phase (a reported `ready` or `attract` without
   a round id clears the round, D-63), `select_game`, feedback routing, no
@@ -129,7 +135,7 @@ the migrations applied, local rate limiter):
   (400), unknown game (404), rate limit (429 on the 11th request), code
   collision retry, method check.
 - `sockets.test.ts`: host socket without a session (401), upgrade and code
-  checks, host resume, join, start, input forwarding and schema rejection,
+  checks, host resume, join, a normalized player name (D-65), start, input forwarding and schema rejection,
   `ping`/`pong` auto-response, wrong host token, kick and blocked token,
   malformed-frame counting, disconnect and reconnect, unknown room closed
   with `4000 room_not_found` over an open socket (D-60).
@@ -182,7 +188,8 @@ The SDK (`packages/sdk/tests`, plain Vitest with a fake socket and fake
 timers, D-60):
 
 - `backoff.test.ts`: 0.5 s doubling to the 8 s cap, ±20 % jitter, reset.
-- `controllerConnection.test.ts`: socket URL; join on open; welcome, phase,
+- `controllerConnection.test.ts`: socket URL; join on open; the player name in
+  every `join`, also after a reconnect (D-65); welcome, phase,
   game change, feedback, and error events; `seq` from 1 per connection;
   capped backoff reset by a welcome; unreachable after three never-opened
   sockets; stop on each fatal code and on room end; retry on `token_in_use`
@@ -227,7 +234,7 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
 - `controlLabel.test.ts` (D-66): control ids as sentence-case button labels.
 - `app.test.tsx`: invalid link; the room code shown as tiles before joining;
   Join room (fullscreen, wake lock, `join`
-  frame); player label and orientation lock; input only while `playing` and
+  frame); the optional name sent, shown in the header, and not stored (D-65); player label and orientation lock; input only while `playing` and
   round-start vibration; layout feedback status line and vibration, invalid
   fields ignored, status cleared on a game change and kept across a rejoin,
   a status right after `welcome` kept (D-63); swap to a custom controller and back on
@@ -237,7 +244,8 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
 
 The host page (`apps/host/tests`, happy-dom, D-61):
 
-- `room.test.ts`: the room view from `room_state`, joins, leaves, kicks,
+- `room.test.ts`: the room view from `room_state`, joins, leaves, kicks, player
+  names (D-65),
   command echoes, and reported phases (reserved slots taken from `room_state`,
   also on a fresh load, D-62; `ready` or `attract` without a round id clears
   the round, D-63); which commands each phase allows.
@@ -258,6 +266,7 @@ The host page (`apps/host/tests`, happy-dom, D-61):
   rounds and the round layout during one, with the same game screen element
   (D-66); sign out from the room without ending it; screen load errors outside
   the stage the lobby covers; open seats keep their label for screen readers;
+  player names shown as plain text (D-65);
   Remove for a reserved slot of a disconnected player after a
   reload; an unreachable room with a lost session back to the sign-in gate,
   room kept; Leave room for an unreachable room; join and kick; start with the test screen's `phase` report
@@ -278,8 +287,8 @@ into a storage state, so no GitHub sign-in is needed. `host.e2e.ts`:
   hover only. The game's screen is blocked in this test to keep it fast.
 - A signed-in host opens `/?roundSeconds=5` and creates a room (code and QR
   code shown); the Proszkowska Drift screen module loads behind the lobby
-  (canvas, four cars, no test screen); two phone contexts (Pixel 7, landscape) join; the host
-  lists P1 and P2 as connected; Start, pressed with Space on the focused
+  (canvas, four cars, no test screen); two phone contexts (Pixel 7, landscape) join, the first as
+  "Ana"; the host lists P1 (Ana, also after its reload) and P2 as connected; Start, pressed with Space on the focused
   button (the game screen must not capture the key), shows the game screen
   and makes the phones show the round and
   each phone its spot (`Park in …`); holding Forward on phone 1 moves car 1;
@@ -306,6 +315,7 @@ the pad end to end (needs a second game, H8).
 | M-H7-DEPLOY | After the first Workers Builds deploy of `main` (settings in `gamemaster-accounts.md`, Deploy): `curl -I` the site root, a join link, `/host/`, and `/play/`; issue an invitation with `npm run invite -w @pd/worker -- --origin https://proszkowskadrift.<account>.workers.dev`, sign in on the TV laptop, create a Proszkowska Drift room, scan the QR code with four real phones (Android Chrome and iOS Safari), play a full round, and measure input-to-visible latency (slow-motion video of a button press and the TV, at least 20 presses per phone); after one hour of play read Durable Object requests and Worker requests in the Cloudflare dashboard | The build and deploy succeed with no preview build; every shell path carries the D-64 headers; sign-in lands on the lobby; all four phones join from the QR code and drive; p50 and p95 latency and requests per hour are recorded here with date, phones, and commit; p95 above 100 ms (D-23) or a quota estimate below one festival day needs a new decision (Workers Paid or WebRTC) |
 | M-H6-DRIVE | With local migrations applied, `npm run build`, `npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https`, and a signed-in host page on the laptop (M-H5-HOST): create a Proszkowska Drift room, press F12 with nobody joined, then join one real phone (LAN link as in M-H4-PHONES), press F12 again, start, drive into the assigned spot, hit a wall, let a second round expire, and watch the frame rate (browser performance overlay) | The F12 debug round runs with the arrow keys and stops when the phone joins; F12 is refused while the phone is connected; the phone shows `Park in <spot>`, buzzes on the wall hit, shows `Parked! +<points>` with a longer buzz, and its rank at the results; the TV shows the scoreboard and results; 60 FPS on the laptop. Record date, browser, and commit; real-phone latency is measured in H7 |
 | M-H8-LOOK | With `npm run build` and `npx -w @pd/worker wrangler dev` (local migrations applied, signed in as in M-H5-HOST): open the sign-in, create-room, and room pages at 1280 and 390 px wide; tab through each page; point at and press each control; turn on reduced motion in the OS and join a player; put the room page fullscreen on the TV and read it from the couch (about 3 m); open the join link on a real phone in portrait and landscape and play a round (D-66) | Nothing overflows or overlaps at either width; every control shows a visible focus ring (white on cobalt, cobalt on white) and changes when pointed at and again when pressed; with reduced motion a joining seat appears without the reveal; from the couch the room code tiles, the QR code, and seat labels are readable; on the phone the code tiles match the TV, Join room is reachable with a thumb, it reacts to a tap and does not stay highlighted afterwards, pressed buttons turn rose, and held sticks and sliders get a rose ring. Record date, TV, phones, and commit |
+| M-NAMES | With `npm run build` and `npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https` (signed in as in M-H5-HOST), open the join link on an Android phone (Chrome) and an iPhone (Safari): type a 12-character name with the keyboard open, join with the keyboard's Go key on one and with Join room on the other, turn each phone to landscape, turn airplane mode on for 10 s and off, then reload and join with the field empty; join another phone with an emoji name and one without a name; remove a named player (D-65) | The page does not zoom in on the field; Join room can be reached with the keyboard open; the keyboard closes on joining; the lobby shows each name beside its slot label and colour, and `P<n>` for the player without one; the name survives the reconnect and the reload; the removed seat shows Open without the name. Record date, phones, and commit |
 | M-H5-HOST | With the development OAuth app in `apps/worker/.dev.vars`, local migrations applied, `npm run build`, and `npx -w @pd/worker wrangler dev` (Chrome or Firefox): open `http://localhost:8787/` signed out, sign in with GitHub, create a room on the laptop connected to the TV, press Fullscreen, open the join link in two phone-sized browser windows, start, reload the host page during the round, End, create a second room, press Sign out in it, and sign in again | Signed out shows only the sign-in button; after sign-in the lobby shows the e-mail; the room code and QR code are readable from across the room in fullscreen; the reload resumes the same room and both players keep their slots; End returns the host to the create-room page; Sign out in the room returns to the sign-in page. Scanning the QR code with real phones is part of the H7 check on `*.workers.dev`, because the join link of a local host page points at `localhost` |
 
 CI: `.github/workflows/platform.yml` (type check, build, unit tests, and the

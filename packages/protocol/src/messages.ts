@@ -6,6 +6,7 @@ import { Fields } from './fields';
 import { parseInputValues, type InputValues } from './input';
 import { isJsonObject, utf8ByteLength, type JsonObject } from './json';
 import { parseControllerDefinition, type ControllerDefinition } from './manifest';
+import { normalizePlayerName } from './playerName';
 import { fail, ok, type Result } from './result';
 import { isRoomCode } from './roomCode';
 
@@ -18,7 +19,8 @@ export const HOST_COMMANDS = ['start', 'pause', 'resume', 'reset', 'end', 'kick'
 export type HostCommand = (typeof HOST_COMMANDS)[number];
 
 export type PhaseUpdate = { phase: Phase; timeLeftMs?: number; roundId: number };
-export type PlayerInfo = { slot: number; label: string; color: string };
+/** `name`: the player's optional display name (D-65); the slot identifies the player. */
+export type PlayerInfo = { slot: number; label: string; color: string; name?: string };
 /** `reserved`: a player token holds the slot, connected or not (D-62). */
 export type SlotInfo = PlayerInfo & { connected: boolean; reserved: boolean };
 export type GameRef = { id: string; version: string; controller: ControllerDefinition };
@@ -42,7 +44,7 @@ export type RoomToHost =
 
 /** Controller input carries its sequence in the envelope, like version 1. */
 export type ControllerToRoom =
-  | { type: 'join'; playerToken: string; appVersion: string }
+  | { type: 'join'; playerToken: string; appVersion: string; name?: string }
   | ({ type: 'input'; seq: number } & InputValues)
   | { type: 'custom'; payload: JsonObject }
   | { type: 'leave' };
@@ -87,11 +89,18 @@ function phaseUpdate(fields: Fields): PhaseUpdate {
   return { phase, timeLeftMs: fields.nonNegativeInteger('timeLeftMs'), roundId };
 }
 
+/** An invalid name counts as no name; it never rejects the message (D-65). */
+function optionalName(fields: Fields): { name?: string } {
+  const name = normalizePlayerName(fields.raw('name'));
+  return name === undefined ? {} : { name };
+}
+
 function playerInfo(fields: Fields): PlayerInfo {
   return {
     slot: fields.slot(),
     label: fields.string('label', MAX_LABEL_LENGTH),
     color: fields.string('color', MAX_COLOR_LENGTH),
+    ...optionalName(fields),
   };
 }
 
@@ -157,7 +166,7 @@ export function parseControllerMessage({ type, seq, data }: Envelope): Result<Co
   switch (type) {
     case 'join': {
       const playerToken = token(f, 'playerToken');
-      return done(f, { type, playerToken, appVersion: f.string('appVersion', MAX_APP_VERSION_LENGTH) });
+      return done(f, { type, playerToken, appVersion: f.string('appVersion', MAX_APP_VERSION_LENGTH), ...optionalName(f) });
     }
     case 'input': {
       if (seq === undefined) {

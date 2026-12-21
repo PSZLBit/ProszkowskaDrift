@@ -13,6 +13,7 @@ import {
   type HostToRoom,
   type InputSchema,
   type Phase,
+  type PlayerInfo,
   type RoomToController,
   type RoomToHost,
 } from '@pd/protocol';
@@ -70,6 +71,8 @@ export type SlotRecord = {
   slot: number;
   label: string;
   color: string;
+  /** The player's display name (D-65); it lives as long as the slot's token. */
+  name?: string | undefined;
   tokenHash?: string | undefined;
   connId?: ConnId | undefined;
 };
@@ -97,6 +100,10 @@ type SlotRuntime = { sequence: Sequence; limiter: RateLimiter };
 
 function makeSlot(slot: number): SlotRecord {
   return { slot, label: `P${slot}`, color: SLOT_COLORS[slot - 1] ?? 'white' };
+}
+
+function playerInfo({ slot, label, color, name }: SlotRecord): PlayerInfo {
+  return { slot, label, color, ...(name === undefined ? {} : { name }) };
 }
 
 function noGame(): GameManifest | undefined {
@@ -348,6 +355,7 @@ export class Room {
         this.state.blockedTokens.push(slot.tokenHash);
         const conn = slot.connId;
         slot.tokenHash = undefined;
+        slot.name = undefined;
         slot.connId = undefined;
         this.runtime.delete(slot.slot);
         if (conn !== undefined) {
@@ -471,7 +479,7 @@ export class Room {
         if (connection.slot !== undefined) {
           this.rejectInvalid(conn, connection, 'Already joined.', now, effects);
         } else {
-          this.join(conn, connection, message.playerToken, now, effects);
+          this.join(conn, connection, message.playerToken, message.name, now, effects);
         }
         return effects;
       }
@@ -497,7 +505,14 @@ export class Room {
   }
 
   /** Port of `Session.Hello`. */
-  private join(conn: ConnId, connection: Connection, tokenHash: string, now: number, effects: Effect[]): void {
+  private join(
+    conn: ConnId,
+    connection: Connection,
+    tokenHash: string,
+    name: string | undefined,
+    now: number,
+    effects: Effect[],
+  ): void {
     if (tokenHash.length === 0) {
       this.close(conn, 'auth_failed', 'The player token is not valid.', now, effects);
       return;
@@ -518,8 +533,11 @@ export class Room {
         return;
       }
       slot.tokenHash = tokenHash;
+      slot.name = undefined;
       this.runtime.delete(slot.slot);
     }
+    // Without a name, a returning player keeps the stored one (D-65).
+    slot.name = name ?? slot.name;
     slot.connId = conn;
     connection.slot = slot.slot;
     connection.authenticated = true;
@@ -531,14 +549,12 @@ export class Room {
       conn,
       message: {
         type: 'welcome',
-        slot: slot.slot,
-        label: slot.label,
-        color: slot.color,
+        ...playerInfo(slot),
         phase: this.state.phase,
         game: this.gameRef(),
       },
     });
-    this.toHost(effects, { type: 'player_joined', slot: slot.slot, label: slot.label, color: slot.color });
+    this.toHost(effects, { type: 'player_joined', ...playerInfo(slot) });
   }
 
   /** Port of `Session.ValidateInput`: phase, rate, schema, then sequence. */
@@ -736,6 +752,7 @@ export class Room {
     this.state.allDisconnectedSince = undefined;
     for (const slot of this.state.slots) {
       slot.tokenHash = undefined;
+      slot.name = undefined;
       slot.connId = undefined;
     }
     this.connections.clear();
@@ -809,12 +826,10 @@ export class Room {
       gameId: this.state.game.id,
       phase: this.state.phase,
       roundId: this.state.roundId,
-      slots: this.state.slots.map(({ slot, label, color, connId, tokenHash }) => ({
-        slot,
-        label,
-        color,
-        connected: connId !== undefined,
-        reserved: tokenHash !== undefined,
+      slots: this.state.slots.map((slot) => ({
+        ...playerInfo(slot),
+        connected: slot.connId !== undefined,
+        reserved: slot.tokenHash !== undefined,
       })),
     };
   }

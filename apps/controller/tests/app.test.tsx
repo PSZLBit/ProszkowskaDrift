@@ -135,6 +135,27 @@ describe('App', () => {
     expect(root.textContent).toContain('Connecting');
   });
 
+  it('sends the typed name and shows the name the room stored (D-65)', () => {
+    show('K7M2Q');
+    const field = root.querySelector<HTMLInputElement>('#player-name')!;
+    expect(root.querySelector('label[for="player-name"]')?.textContent).toBe('Your name (optional)');
+    field.value = '  Ana ';
+    tapJoin();
+    expect(FakeSocket.last.frames()[0]?.data).toEqual({ playerToken: 'player-token-0123456789', appVersion: '0.1.0', name: 'Ana' });
+    server('welcome', { slot: 2, label: 'P2', color: 'blue', name: 'Ana', phase: 'attract', game: LAYOUT_GAME });
+    expect(root.querySelector('.label')?.textContent).toBe('P2');
+    expect(root.querySelector('.player-name')?.textContent).toBe('Ana');
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('Ana');
+  });
+
+  it('shows only the slot label without a name', () => {
+    show('K7M2Q');
+    root.querySelector<HTMLInputElement>('#player-name')!.value = '   ';
+    join();
+    expect(FakeSocket.last.frames()[0]?.data).not.toHaveProperty('name');
+    expect(root.querySelector('.player-name')).toBeNull();
+  });
+
   it('shows the player, locks the orientation, and renders the layout', () => {
     show('K7M2Q');
     join();
