@@ -69,6 +69,7 @@ describe('BashSession', () => {
     expect(game.session.stage).toBe('fight');
     const config = game.view.beginMatch.mock.lastCall![0];
     expect(config.players.map(({ fighter, cpu }) => [fighter, cpu])).toEqual([[FIGHTER_IDS[0], false], [FIGHTER_IDS[1], false]]);
+    expect(game.room.lastStatus(1)).toMatch(/: 3 lives left$/);
     const before = game.session.snapshot()!.fighters.map(({ position }) => position.x);
     game.room.input(1, -1, 0);
     game.run(4600);

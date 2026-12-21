@@ -1,5 +1,6 @@
 /** Super Bash Folds' screen module for the host page (D-51, D-68). */
 import type { GameModule, HostSdk } from '@pd/sdk';
+import engineLicence from './engine/LICENSE?raw';
 import { BashSession } from './host/bashSession';
 import { matchSeconds } from './host/matchTime';
 import { createBashScreen } from './view/bashScreen';
@@ -23,6 +24,8 @@ function createScreen(): GameModule {
   return {
     mount(element: HTMLElement, sdk: HostSdk) {
       const view = createBashScreen(element);
+      // The MIT licence asks for its notice in every copy; minifying drops code comments.
+      element.append(document.createComment(engineLicence));
       const session = new BashSession({
         sdk,
         view,
@@ -46,6 +49,7 @@ function createScreen(): GameModule {
         delete window.__pdBash;
         session.dispose();
         view.destroy();
+        element.replaceChildren();
       };
     },
     unmount() {

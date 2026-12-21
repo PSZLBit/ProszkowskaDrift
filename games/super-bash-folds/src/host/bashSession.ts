@@ -241,6 +241,7 @@ export class BashSession {
     this.stage = 'fight';
     view.beginMatch(config);
     view.setPaused(this.paused);
+    this.sendStatuses();
   }
 
   private tickFight(elapsedMs: number): void {
