@@ -254,6 +254,10 @@ Unknown manifest fields are ignored.
   still looks connected gets `token_in_use` and retries with backoff. There is
   no controller idle timeout: `ping` never reaches the room, so a disconnect is
   detected from the socket close (D-56).
+- Host reconnect: messages from the gap are lost in both directions, so the game
+  reconciles with `room_state`. For its own round it follows a `paused` room and
+  reports a phase the room missed. If the room is in `ready` or `attract`, the
+  round was reset: the game drops it and reports `ready`.
 - `leave` is a clean leave; the slot stays reserved. Kick frees the slot and
   blocks the kicked token for the rest of the room: a reconnect with it gets
   `error` `kicked`. A new token can take the freed slot at once. There is no
