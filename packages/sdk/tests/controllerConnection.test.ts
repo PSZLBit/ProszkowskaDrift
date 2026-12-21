@@ -4,7 +4,7 @@ import { FakeSocket, LAYOUT_GAME } from './fakeSocket';
 
 const TOKEN = 'player-token-0123456789';
 
-function connect(): { connection: ControllerConnection; statuses: ConnectionStatus[] } {
+function connect(name?: string): { connection: ControllerConnection; statuses: ConnectionStatus[] } {
   const statuses: ConnectionStatus[] = [];
   const connection = new ControllerConnection({
     url: 'wss://pd.example.com/ws/play/K7M2Q',
@@ -14,7 +14,7 @@ function connect(): { connection: ControllerConnection; statuses: ConnectionStat
     random: () => 0.5,
   });
   connection.on('status', (status) => statuses.push(status));
-  connection.start();
+  connection.start(name);
   return { connection, statuses };
 }
 
@@ -53,6 +53,19 @@ describe('ControllerConnection', () => {
     welcome(last());
     expect(statuses.at(-1)).toEqual({ kind: 'joined' });
     expect(welcomes).toEqual([expect.objectContaining({ slot: 1, color: 'red', game: expect.objectContaining({ id: 'proszkowska-drift' }) })]);
+  });
+
+  it('sends the name with every join, also after a reconnect (D-65)', () => {
+    connect('Ana');
+    last().open();
+    welcome(last());
+    last().serverClose(1006, '');
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.created).toHaveLength(2);
+    last().open();
+    for (const socket of FakeSocket.created) {
+      expect(socket.frames()[0]).toEqual({ v: 2, type: 'join', data: { playerToken: TOKEN, appVersion: '0.1.0', name: 'Ana' } });
+    }
   });
 
   it('forwards phase, game_changed, feedback, and non-fatal errors', () => {

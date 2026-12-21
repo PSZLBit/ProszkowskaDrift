@@ -47,9 +47,9 @@ export function newRoom(options: Partial<RoomOptions> = {}, manifest: GameManife
   return room;
 }
 
-export function join(room: Room, conn: ConnId, token: string, now = T0): Effect[] {
+export function join(room: Room, conn: ConnId, token: string, now = T0, name?: string): Effect[] {
   room.controllerConnected(conn, now);
-  return room.controllerMessage(conn, { type: 'join', playerToken: token, appVersion: '1.0.0' }, now);
+  return room.controllerMessage(conn, { type: 'join', playerToken: token, appVersion: '1.0.0', ...(name === undefined ? {} : { name }) }, now);
 }
 
 export function command(room: Room, name: 'start' | 'pause' | 'resume' | 'reset' | 'end', now = T0): Effect[] {
