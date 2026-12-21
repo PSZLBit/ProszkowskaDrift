@@ -205,6 +205,9 @@ The shared theme (`packages/theme/tests`, D-66):
 - `slotColors.test.ts`: one fill per protocol slot colour, all different;
   label text on each fill at a contrast of at least 4.5:1; each fill set off
   from white; an unknown colour falls back to ink.
+- `tokens.test.ts`: every button kind, on white and on cobalt, has a different
+  fill at rest, hovered, and pressed, with its label at a contrast of at least
+  4.5:1 in both states.
 
 The controller shell (`apps/controller/tests`, happy-dom, D-60):
 
@@ -216,7 +219,8 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
   button held until its last finger lifts; joystick follows its own pointer
   and springs back; dpad diagonal; axis springs back, slider holds; a lost
   pointer capture releases a button and frees a drag control; page blur or
-  hiding releases every held control but keeps the slider.
+  hiding releases every held control but keeps the slider; each drag control is
+  marked as held only while its finger is down.
 - `shell.test.ts`: room code from the path; player token created once,
   replaced when malformed, and available with blocked storage; custom
   controller loading.
@@ -269,6 +273,9 @@ into a storage state, so no GitHub sign-in is needed. `host.e2e.ts`:
 
 - A signed-out visit to `/` shows only the sign-in link, and room creation is
   `401`.
+- Host controls (sign-in, account menu, create room, room bar, seats, Start)
+  look different at rest, hovered, and pressed; the game picker is checked for
+  hover only. The game's screen is blocked in this test to keep it fast.
 - A signed-in host opens `/?roundSeconds=5` and creates a room (code and QR
   code shown); the Proszkowska Drift screen module loads behind the lobby
   (canvas, four cars, no test screen); two phone contexts (Pixel 7, landscape) join; the host
@@ -298,7 +305,7 @@ the pad end to end (needs a second game, H8).
 
 | M-H7-DEPLOY | After the first Workers Builds deploy of `main` (settings in `gamemaster-accounts.md`, Deploy): `curl -I` the site root, a join link, `/host/`, and `/play/`; issue an invitation with `npm run invite -w @pd/worker -- --origin https://proszkowskadrift.<account>.workers.dev`, sign in on the TV laptop, create a Proszkowska Drift room, scan the QR code with four real phones (Android Chrome and iOS Safari), play a full round, and measure input-to-visible latency (slow-motion video of a button press and the TV, at least 20 presses per phone); after one hour of play read Durable Object requests and Worker requests in the Cloudflare dashboard | The build and deploy succeed with no preview build; every shell path carries the D-64 headers; sign-in lands on the lobby; all four phones join from the QR code and drive; p50 and p95 latency and requests per hour are recorded here with date, phones, and commit; p95 above 100 ms (D-23) or a quota estimate below one festival day needs a new decision (Workers Paid or WebRTC) |
 | M-H6-DRIVE | With local migrations applied, `npm run build`, `npx -w @pd/worker wrangler dev --ip 0.0.0.0 --local-protocol https`, and a signed-in host page on the laptop (M-H5-HOST): create a Proszkowska Drift room, press F12 with nobody joined, then join one real phone (LAN link as in M-H4-PHONES), press F12 again, start, drive into the assigned spot, hit a wall, let a second round expire, and watch the frame rate (browser performance overlay) | The F12 debug round runs with the arrow keys and stops when the phone joins; F12 is refused while the phone is connected; the phone shows `Park in <spot>`, buzzes on the wall hit, shows `Parked! +<points>` with a longer buzz, and its rank at the results; the TV shows the scoreboard and results; 60 FPS on the laptop. Record date, browser, and commit; real-phone latency is measured in H7 |
-| M-H8-LOOK | With `npm run build` and `npx -w @pd/worker wrangler dev` (local migrations applied, signed in as in M-H5-HOST): open the sign-in, create-room, and room pages at 1280 and 390 px wide; tab through each page; turn on reduced motion in the OS and join a player; put the room page fullscreen on the TV and read it from the couch (about 3 m); open the join link on a real phone in portrait and landscape and play a round (D-66) | Nothing overflows or overlaps at either width; every control shows a visible focus ring (white on cobalt, cobalt on white); with reduced motion a joining seat appears without the reveal; from the couch the room code tiles, the QR code, and seat labels are readable; on the phone the code tiles match the TV, Join room is reachable with a thumb, and pressed controls turn rose. Record date, TV, phones, and commit |
+| M-H8-LOOK | With `npm run build` and `npx -w @pd/worker wrangler dev` (local migrations applied, signed in as in M-H5-HOST): open the sign-in, create-room, and room pages at 1280 and 390 px wide; tab through each page; point at and press each control; turn on reduced motion in the OS and join a player; put the room page fullscreen on the TV and read it from the couch (about 3 m); open the join link on a real phone in portrait and landscape and play a round (D-66) | Nothing overflows or overlaps at either width; every control shows a visible focus ring (white on cobalt, cobalt on white) and changes when pointed at and again when pressed; with reduced motion a joining seat appears without the reveal; from the couch the room code tiles, the QR code, and seat labels are readable; on the phone the code tiles match the TV, Join room is reachable with a thumb, it reacts to a tap and does not stay highlighted afterwards, pressed buttons turn rose, and held sticks and sliders get a rose ring. Record date, TV, phones, and commit |
 | M-H5-HOST | With the development OAuth app in `apps/worker/.dev.vars`, local migrations applied, `npm run build`, and `npx -w @pd/worker wrangler dev` (Chrome or Firefox): open `http://localhost:8787/` signed out, sign in with GitHub, create a room on the laptop connected to the TV, press Fullscreen, open the join link in two phone-sized browser windows, start, reload the host page during the round, End, create a second room, press Sign out in it, and sign in again | Signed out shows only the sign-in button; after sign-in the lobby shows the e-mail; the room code and QR code are readable from across the room in fullscreen; the reload resumes the same room and both players keep their slots; End returns the host to the create-room page; Sign out in the room returns to the sign-in page. Scanning the QR code with real phones is part of the H7 check on `*.workers.dev`, because the join link of a local host page points at `localhost` |
 
 CI: `.github/workflows/platform.yml` (type check, build, unit tests, and the
