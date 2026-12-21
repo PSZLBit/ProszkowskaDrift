@@ -3,10 +3,13 @@ import { STORAGE_STATE } from './global-setup.ts';
 
 const PHONE = devices['Pixel 7 landscape'];
 
-async function phone(browser: Browser, code: string): Promise<Page> {
+async function phone(browser: Browser, code: string, name?: string): Promise<Page> {
   const context = await browser.newContext({ ...PHONE });
   const page = await context.newPage();
   await page.goto(`/j/${code}`);
+  if (name !== undefined) {
+    await page.getByLabel('Your name (optional)').fill(name);
+  }
   await page.getByRole('button', { name: 'Join room' }).click();
   return page;
 }
@@ -123,11 +126,15 @@ test('a signed-in host plays a full round of Proszkowska Drift with two phones',
   // The Phaser chunk loads on first use, which can take a while on a cold dev server.
   await expect.poll(() => host.evaluate(() => window.__pdDrift?.carCount()), { timeout: 20_000 }).toBe(4);
 
-  // Two phones join.
-  const first = await phone(browser, code);
+  // Two phones join, the first with a name (D-65).
+  const first = await phone(browser, code, 'Ana');
   const second = await phone(browser, code);
   await expect(first.locator('.label')).toHaveText('P1');
   await expect(second.locator('.label')).toHaveText('P2');
+  await expect(first.locator('.player-name')).toHaveText('Ana');
+  await expect(player(host, 1).locator('.player-name')).toHaveText('Ana');
+  await expect(player(host, 2).locator('.player-label')).toHaveText('P2');
+  await expect(player(host, 2).locator('.player-name')).toHaveCount(0);
   await expect(player(host, 1).locator('.player-status')).toHaveText('Connected');
   await expect(player(host, 2).locator('.player-status')).toHaveText('Connected');
 
@@ -166,6 +173,7 @@ test('a signed-in host plays a full round of Proszkowska Drift with two phones',
   await host.reload();
   await expect(host.getByLabel('Room code')).toHaveText(code);
   await expect(player(host, 1).locator('.player-status')).toHaveText('Connected');
+  await expect(player(host, 1).locator('.player-name')).toHaveText('Ana');
   await expect(host.locator('.phase')).toHaveText('Ready for the next round');
   await expect(first.locator('.phase')).toHaveText('Get ready');
   await expect(first.locator('.status')).toHaveText('');
