@@ -266,6 +266,16 @@ describe('App', () => {
     expect(root.querySelector('[data-control="forward"]')).not.toBeNull();
   });
 
+  it('holds the phone the way a custom controller asks for (D-69)', () => {
+    show('K7M2Q');
+    join();
+    device.lockOrientation.mockClear();
+    server('game_changed', { game: { ...CUSTOM_GAME, controller: { ...CUSTOM_GAME.controller, orientation: 'landscape' } } });
+    expect(device.lockOrientation).toHaveBeenCalledWith('landscape');
+    expect(device.unlockOrientation).not.toHaveBeenCalled();
+    expect(root.querySelector('.rotate-hint')?.textContent).toBe('Turn your phone to landscape');
+  });
+
   it('shows a notice when a custom controller is missing', async () => {
     show('K7M2Q');
     join();
