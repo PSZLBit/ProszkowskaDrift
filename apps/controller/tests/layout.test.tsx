@@ -2,7 +2,7 @@ import type { Control } from '@pd/protocol';
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
 import { act } from 'preact/test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Layout } from '../src/controls/Layout';
 import { neutralStates, toInputValues, type ControlState } from '../src/inputState';
 
@@ -102,6 +102,20 @@ describe('Layout', () => {
     expect(latest.axes).toMatchObject({ 'stick.x': 0, 'stick.y': 1 });
     pointer('stick', 'pointerup', 7);
     expect(latest.axes).toMatchObject({ 'stick.x': 0, 'stick.y': 0 });
+  });
+
+  it.each(['stick', 'pad', 'steer', 'throttle'])('marks %s as held only while its finger is down', async (id) => {
+    const held = () => root.querySelector(`[data-control="${id}"]`)!.classList.contains('held');
+    place(id, 0, 0);
+    expect(held()).toBe(false);
+    pointer(id, 'pointerdown', 4, 150, 100);
+    await vi.waitFor(() => expect(held()).toBe(true));
+    pointer(id, 'pointerup', 4);
+    await vi.waitFor(() => expect(held()).toBe(false));
+    pointer(id, 'pointerdown', 5, 150, 100);
+    await vi.waitFor(() => expect(held()).toBe(true));
+    window.dispatchEvent(new Event('blur'));
+    await vi.waitFor(() => expect(held()).toBe(false));
   });
 
   it('presses dpad diagonals and releases them together', () => {

@@ -133,7 +133,7 @@ export function App({ code, createConnection, device, registry }: AppProps) {
   }
   if (!started) {
     return (
-      <main class="screen join-screen">
+      <main class="screen join-screen surface-cobalt">
         <span class="wordmark">{PLATFORM_NAME}</span>
         <div class="join-room">
           <h1>You’re joining room</h1>
