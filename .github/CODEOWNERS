@@ -7,8 +7,8 @@
 #
 # TODO: fill in the component owners below and enable code-owner review before M1.
 #
-# /server/              @<backend-github-user>
-# /game/                @<game-github-user>
-# /controller-android/  @<controller-github-user>
+# /apps/worker/         @<backend-github-user>
+# /games/               @<game-github-user>
+# /apps/controller/     @<controller-github-user>
 # /documentation/       @<pm-github-user>
 # /.github/             @<backend-github-user>

@@ -25,42 +25,8 @@ logs/
 tmp/
 .cache/
 
-# Go
-/server/bin/
-/server/ops/bin/
-*.test
-*.out
-coverage.out
-coverage.html
-
-# Android / Gradle
-.gradle/
-/controller-android/build/
-/controller-android/app/build/
-/controller-android/captures/
-/controller-android/.cxx/
-*.apk
-*.aab
-
-# Godot
-/game/.godot/
-/game/export/
-/game/build/
-
-# Local editor-only plugins (e.g. the godot_ai MCP helper); never commit.
-/game/addons/
-
-# Purchased third-party art assets stay local; see game/assets/CREDITS.md (D-34).
-/game/assets/Large Parking Lot/
+# Purchased third-party art stays local; see games/proszkowska-drift/assets/CREDITS.md (D-34).
 /games/proszkowska-drift/assets/Large Parking Lot/
-/game/tilesets/*.local.tres
-
-# Generated tilesets are build artifacts (D-34, D-35); regenerate with
-# game/tools/build_parking_lot_tileset.gd.
-/game/tilesets/
-
-# Godot export presets may contain keystore paths or passwords; keep them local.
-/game/export_presets.cfg
 
 # Build and distribution output
 /dist/

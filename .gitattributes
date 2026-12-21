@@ -8,26 +8,6 @@
 # Documentation
 *.md text eol=lf
 
-# Go
-*.go text eol=lf
-go.mod text eol=lf
-go.sum text eol=lf
-
-# Kotlin / Java / Gradle / Android resources
-*.kt text eol=lf
-*.kts text eol=lf
-*.java text eol=lf
-*.gradle text eol=lf
-*.properties text eol=lf
-*.pro text eol=lf
-
-# GDScript / Godot text resources
-*.gd text eol=lf
-*.tscn text eol=lf
-*.tres text eol=lf
-*.godot text eol=lf
-*.cfg text eol=lf
-
 # Data formats
 *.json text eol=lf
 *.yml text eol=lf
@@ -35,6 +15,8 @@ go.sum text eol=lf
 *.toml text eol=lf
 *.xml text eol=lf
 *.sql text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
 
 # Binary assets: never diff or convert
 *.png binary
@@ -50,9 +32,6 @@ go.sum text eol=lf
 *.otf binary
 *.woff binary
 *.woff2 binary
-*.apk binary
-*.aab binary
-*.jar binary
 *.zip binary
 *.gz binary
 *.7z binary
