@@ -35,7 +35,7 @@ Always read this file plus `00-meta/documentation-rules.md` and
 |------|------------|
 | Any coding task | This file + module file(s) + glossary + open decisions in `05-architecture-decisions/decision-log.md` + `06-development/architecture.md` + `06-development/protocol.md` |
 | New feature / requirement | `01-vision-scope/vision-scope.md`, `04-product/requirements.md`, relevant file in `02-game-domain/` and `03-players-sessions/` |
-| Game rules, scoring, round flow | `02-game-domain/domain-overview.md`, `02-game-domain/game-design.md` |
+| Game rules, scoring, round flow | `02-game-domain/domain-overview.md`, `02-game-domain/game-design.md`; for the second game `02-game-domain/super-bash-folds.md` |
 | Players, slots, permissions, reconnect, privacy | `03-players-sessions/roles-sessions.md` |
 | Tech stack, transport, engine, hosting | `05-architecture-decisions/decision-log.md`, ADRs, `06-development/architecture.md` |
 | Hosted platform design and plan | `05-architecture-decisions/adr-0006-hosted-web-platform.md`, `06-development/hosted-platform-plan.md` |
@@ -71,7 +71,8 @@ Superseded decisions stay in the log. Do not delete history.
 
 ## Current Decisions at a Glance
 
-- Game: top-down 2D parking time attack (D-19).
+- First game: top-down 2D parking time attack (D-19). Second game: Super Bash
+  Folds, a platform fighter for one or two players (D-68).
 - Platform (D-49 to D-52, implemented; cutover D-67, 2026-12-21): hosted web
   platform on Cloudflare Workers + Durable Objects in TypeScript, host page in
   the gamemaster's browser, phone controllers chosen per game, protocol version

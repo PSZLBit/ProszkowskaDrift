@@ -35,6 +35,8 @@ Root npm workspaces, all TypeScript:
   reconnect, wake lock, vibration.
 - `games/proszkowska-drift` — the first game: manifest, Phaser screen module,
   simulation, scoring.
+- `games/super-bash-folds` — the second game: a vendored open-source platform
+  fighter with its own phone pad (D-68).
 - `packages/protocol`, `packages/room-core`, `packages/sdk`, `packages/theme` —
   protocol v2, pure room logic, host and controller SDKs, design tokens.
 - `e2e/` — Playwright end-to-end test.
@@ -57,11 +59,11 @@ the cutover (D-67).
 ## Project Status
 
 The hosted platform is implemented: Worker and room, gamemaster accounts, host
-page, phone controller, and Proszkowska Drift as the first game. Open work: real
-phone measurements of latency, frame rate, and quota (H7), hosting the game's art
-assets so the web game stops using placeholders
-([#129](https://github.com/PSZLBit/ProszkowskaDrift/issues/129)), player names
-in the game's scoreboard (D-65), and a second game.
+page, phone controller, and two games, Proszkowska Drift and Super Bash Folds.
+Open work: real phone measurements of latency, frame rate, and quota (H7),
+hosting Proszkowska Drift's art assets so the web game stops using placeholders
+([#129](https://github.com/PSZLBit/ProszkowskaDrift/issues/129)), and player
+names in the game's scoreboard (D-65).
 
 Work board: <https://github.com/orgs/PSZLBit/projects/1>. See
 [`documentation/06-development/roadmap.md`](documentation/06-development/roadmap.md).
