@@ -1,4 +1,4 @@
-import { MAX_PLAYER_NAME_LENGTH, normalizePlayerName, parseLayoutFeedback, type ErrorCode, type GameRef, type Phase } from '@pd/protocol';
+import { MAX_PLAYER_NAME_LENGTH, normalizePlayerName, orientationFor, parseLayoutFeedback, type ErrorCode, type GameRef, type Phase } from '@pd/protocol';
 import type { ConnectionStatus, ControllerConnection } from '@pd/sdk';
 import { PLATFORM_NAME, slotColor } from '@pd/theme';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -70,8 +70,9 @@ export function App({ code, createConnection, device, registry }: AppProps) {
       setGame(next);
     };
     const lock = (next: GameRef) => {
-      if (next.controller.kind === 'layout') {
-        device.lockOrientation(next.controller.layout.orientation);
+      const orientation = orientationFor(next.controller);
+      if (orientation) {
+        device.lockOrientation(orientation);
       } else {
         device.unlockOrientation();
       }
@@ -198,7 +199,7 @@ export function App({ code, createConnection, device, registry }: AppProps) {
   }
 
   const reconnecting = status?.kind === 'connecting';
-  const orientation = game.controller.kind === 'layout' ? game.controller.layout.orientation : undefined;
+  const orientation = orientationFor(game.controller);
   const seat = slotColor(player.color);
   return (
     <main class="pad" data-orientation={orientation} style={{ '--seat-fill': seat.fill, '--seat-text': seat.text }}>

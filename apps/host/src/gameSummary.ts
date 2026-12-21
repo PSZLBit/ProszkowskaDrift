@@ -1,4 +1,4 @@
-import type { ControlType, ControlZone, GameManifest, Orientation, Phase } from '@pd/protocol';
+import { orientationFor, type ControlType, type ControlZone, type GameManifest, type Orientation, type Phase } from '@pd/protocol';
 
 /** How a game's phone controller looks, for the create-room page (D-66). */
 export type ControllerSummary = {
@@ -27,10 +27,12 @@ function joinList(parts: string[]): string {
 
 export function controllerSummary(manifest: GameManifest): ControllerSummary {
   const controller = manifest.controller;
+  const orientation = orientationFor(controller);
+  const hold = orientation && (orientation === 'landscape' ? 'Phone sideways' : 'Phone upright');
   if (controller.kind !== 'layout') {
-    return { text: 'Controls made for this game', orientation: undefined, zones: undefined };
+    return { text: hold ? `${hold}, controls made for this game` : 'Controls made for this game', orientation, zones: undefined };
   }
-  const { orientation, controls } = controller.layout;
+  const { controls } = controller.layout;
   const zones: Record<ControlZone, number> = { left: 0, center: 0, right: 0 };
   // Sliders and axes share a noun, so they are counted together, in order of first use.
   const counts = new Map<string, { n: number; noun: [string, string] }>();
@@ -42,7 +44,6 @@ export function controllerSummary(manifest: GameManifest): ControllerSummary {
     counts.set(noun[0], entry);
   }
   const parts = [...counts.values()].map(({ n, noun }) => count(n, noun));
-  const hold = orientation === 'landscape' ? 'Phone sideways' : 'Phone upright';
   return { text: `${hold}, ${joinList(parts)}`, orientation, zones };
 }
 

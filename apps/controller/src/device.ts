@@ -5,7 +5,7 @@ export type Device = {
   /** Called from the "Join room" gesture. */
   enterFullscreen(): void;
   lockOrientation(orientation: Orientation): void;
-  /** Lifts a lock from an earlier layout game (custom controllers choose their own). */
+  /** Lifts a lock from an earlier game, for a pad that works in both orientations. */
   unlockOrientation(): void;
   keepAwake(): void;
   vibrate(pattern: number | number[]): void;
