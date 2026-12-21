@@ -170,11 +170,18 @@ export class RushSession {
 
   /**
    * The host page reconnected: what it sent meanwhile was dropped. Follow a
-   * pause the room made, report a phase it missed, and refresh the phones.
+   * pause or reset the room made, report a phase it missed, and refresh the phones.
    */
   private onRoomState(phase: Phase, roundId: number, slots: readonly SlotInfo[]): void {
     for (const { slot, connected } of slots) if (!connected) this.release(slot);
-    if (!this.match || roundId !== this.roundId) return;
+    if (!this.match) return;
+    if (phase === 'ready' || phase === 'attract') {
+      // The room was reset, but its command got lost with the connection.
+      this.toIdle();
+      this.reportReady();
+      return;
+    }
+    if (roundId !== this.roundId) return;
     if (phase === 'paused' && this.running() && !this.paused) this.setPaused(true);
     else if (phase !== this.phase()) this.reportPhase();
     this.sendStatuses();

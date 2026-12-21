@@ -173,6 +173,16 @@ describe('RushSession', () => {
     expect(room.phases.slice(reported)).toEqual([{ phase: 'results', roundId: 4 }]);
   });
 
+  it('stops the match when the room was reset while the host was away', () => {
+    const { room, session, command, calls } = setup();
+    command('start', { roundId: 1 });
+    room.emit('room_state', { phase: 'ready', roundId: 0, slots: room.slots } as never);
+    expect(session.snapshot()).toBeUndefined();
+    expect(calls.at(-1)).toBe('idle');
+    expect(room.phases.at(-1)).toEqual({ phase: 'ready', roundId: 0 });
+    expect(room.lastStatus(1)).toBe('');
+  });
+
   it('lets go of the room when it is disposed', () => {
     const { room, session } = setup();
     session.dispose();
