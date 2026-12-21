@@ -191,7 +191,7 @@ export function createRushScreen(root: HTMLElement): RushView & { destroy(): voi
       army.x += (x - army.x) * settle;
       army.y += (y - army.y) * settle;
     }
-    for (const { x: dx, y: dy } of army.crowd.resize(shown, radiusX, radiusY)) {
+    for (const { x: dx, y: dy } of army.crowd.resize(soldiers, radiusX, radiusY, shown)) {
       fallen.push({ seat, x: army.x + dx, y: army.y + dy, size: army.crowd.size, ageMs: 0 });
     }
     army.crowd.update(elapsedMs);
