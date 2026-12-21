@@ -1,4 +1,4 @@
-import { parseLayoutFeedback, type ErrorCode, type GameRef, type Phase } from '@pd/protocol';
+import { MAX_PLAYER_NAME_LENGTH, normalizePlayerName, parseLayoutFeedback, type ErrorCode, type GameRef, type Phase } from '@pd/protocol';
 import type { ConnectionStatus, ControllerConnection } from '@pd/sdk';
 import { PLATFORM_NAME, slotColor } from '@pd/theme';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -13,7 +13,7 @@ export type AppProps = {
   registry: ControllerRegistry;
 };
 
-type Player = { slot: number; label: string; color: string };
+type Player = { slot: number; label: string; color: string; name: string | undefined };
 
 const PHASE_TEXT: Record<Phase, string> = {
   attract: 'Waiting for the host',
@@ -54,6 +54,7 @@ export function App({ code, createConnection, device, registry }: AppProps) {
   // sends right after the welcome is not lost before the pad has rendered.
   const [feedbackStatus, setFeedbackStatus] = useState('');
   const gameRef = useRef<GameRef | undefined>(undefined);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!connection) {
@@ -82,8 +83,8 @@ export function App({ code, createConnection, device, registry }: AppProps) {
           setNotice(undefined);
         }
       }),
-      connection.on('welcome', ({ slot, label, color, phase: current, game: next }) => {
-        setPlayer({ slot, label, color });
+      connection.on('welcome', ({ slot, label, color, name, phase: current, game: next }) => {
+        setPlayer({ slot, label, color, name });
         setPhase(current);
         take(next);
         lock(next);
@@ -146,21 +147,41 @@ export function App({ code, createConnection, device, registry }: AppProps) {
           </div>
           <p>Check that this matches the code on the TV.</p>
         </div>
-        <div class="join-actions">
-          <button
-            type="button"
-            class="btn btn-go join"
-            onClick={() => {
-              device.enterFullscreen();
-              device.keepAwake();
-              setStarted(true);
-              connection.start();
-            }}
-          >
+        <form
+          class="join-actions"
+          onSubmit={(event) => {
+            event.preventDefault();
+            // Closes the phone's keyboard before the page goes fullscreen.
+            nameRef.current?.blur();
+            device.enterFullscreen();
+            device.keepAwake();
+            setStarted(true);
+            connection.start(normalizePlayerName(nameRef.current?.value));
+          }}
+        >
+          <div class="name-field">
+            <label for="player-name">Your name (optional)</label>
+            <input
+              id="player-name"
+              ref={nameRef}
+              type="text"
+              dir="auto"
+              maxLength={MAX_PLAYER_NAME_LENGTH}
+              autocomplete="off"
+              autocapitalize="words"
+              spellcheck={false}
+              enterkeyhint="go"
+              aria-describedby="player-name-hint"
+            />
+            <p id="player-name-hint" class="name-hint">
+              Shown on the TV. Up to {MAX_PLAYER_NAME_LENGTH} characters.
+            </p>
+          </div>
+          <button type="submit" class="btn btn-go join">
             Join room
           </button>
           <p class="fine">Your screen goes fullscreen and stays awake while you play.</p>
-        </div>
+        </form>
       </main>
     );
   }
@@ -183,6 +204,11 @@ export function App({ code, createConnection, device, registry }: AppProps) {
     <main class="pad" data-orientation={orientation} style={{ '--seat-fill': seat.fill, '--seat-text': seat.text }}>
       <header class="bar">
         <strong class="label">{player.label}</strong>
+        {player.name ? (
+          <span class="player-name" dir="auto">
+            {player.name}
+          </span>
+        ) : null}
         <span class="phase">{reconnecting ? (notice ?? 'Reconnecting…') : PHASE_TEXT[phase]}</span>
       </header>
       {game.controller.kind === 'layout' ? (
