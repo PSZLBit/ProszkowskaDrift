@@ -37,6 +37,8 @@ Root npm workspaces, all TypeScript:
   simulation, scoring.
 - `games/super-bash-folds` — the second game: a vendored open-source platform
   fighter with its own phone pad (D-68).
+- `games/army-rush` — the third game: two armies run through gates and fight
+  (D-70).
 - `packages/protocol`, `packages/room-core`, `packages/sdk`, `packages/theme` —
   protocol v2, pure room logic, host and controller SDKs, design tokens.
 - `e2e/` — Playwright end-to-end test.
@@ -59,7 +61,8 @@ the cutover (D-67).
 ## Project Status
 
 The hosted platform is implemented: Worker and room, gamemaster accounts, host
-page, phone controller, and two games, Proszkowska Drift and Super Bash Folds.
+page, phone controller, and three games, Proszkowska Drift, Super Bash Folds, and
+Army Rush.
 Open work: real phone measurements of latency, frame rate, and quota (H7),
 hosting Proszkowska Drift's art assets so the web game stops using placeholders
 ([#129](https://github.com/PSZLBit/ProszkowskaDrift/issues/129)), and player

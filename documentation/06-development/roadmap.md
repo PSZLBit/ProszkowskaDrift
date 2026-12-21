@@ -46,6 +46,7 @@ issue and pull request.
   filed at the cutover; see the decision log).
 - Player names in the game's scoreboard and results (D-65, #124), and the Me page and invitation landing page (D-66, #126).
 - Playtest the Super Bash Folds pad on real phones (D-14, D-68).
+- Playtest Army Rush on real phones and a TV (D-14, D-70, M-RUSH).
 - Post-MVP game features: racing, drift, extra task types (D-26).
 
 ## Epics
@@ -67,6 +68,7 @@ issue and pull request.
 - Proszkowska Drift: map, cars, tasks, parking detection, scoring, HUD,
   results; controller feedback.
 - Super Bash Folds, the second game, with its own controller (D-68, #109).
+- Army Rush, the third game: gates and a battle for two armies (D-70, #135).
 - Art assets and hosting.
 
 ### E4 — Event Operations
