@@ -103,8 +103,9 @@ export class DriftSession {
   /**
    * The host page reconnected (D-63). Room events and the game's own reports
    * from the gap were dropped, so take the room's slots, follow a pause the
-   * room made (all phones gone), report a phase the room missed (e.g. the
-   * results of a round that expired), and send every phone its status again.
+   * room made (all phones gone) or a reset whose command got lost, report a
+   * phase the room missed (e.g. the results of a round that expired), and send
+   * every phone its status again.
    */
   private onRoomState(phase: Phase, roundId: number, slots: readonly SlotInfo[]): void {
     const { controller } = this;
@@ -118,7 +119,12 @@ export class DriftSession {
         controller.slotLeft(slot);
       }
     }
-    if (controller.isDebugDrive() || controller.roundId <= 0 || roundId !== controller.roundId) return;
+    if (controller.isDebugDrive()) return;
+    if ((phase === 'ready' || phase === 'attract') && ROUND_PHASES.has(controller.phase)) {
+      this.onHostCommand('reset', 0, 0);
+      return;
+    }
+    if (controller.roundId <= 0 || roundId !== controller.roundId) return;
     if (phase === 'paused' && controller.phase === 'playing') {
       this.onHostCommand('pause', 0, 0);
     } else if (phase !== controller.phase) {
