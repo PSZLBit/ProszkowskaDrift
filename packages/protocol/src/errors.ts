@@ -22,7 +22,7 @@ export type HostDeniedCode = (typeof HOST_DENIED_CODES)[number];
 
 /**
  * A parser failure. `unknown_type` is not sent to anyone: the message is
- * dropped (protocol-v2.md, Envelope).
+ * dropped (protocol.md, Envelope).
  */
 export type FailureCode = ErrorCode | HostDeniedCode | 'unknown_type';
 

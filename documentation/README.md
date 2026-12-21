@@ -1,7 +1,7 @@
 # Documentation — Source of Truth
 
 Status: Decided
-Last updated: 2026-12-19
+Last updated: 2026-12-21
 
 ![Proszkowska Drift banner](assets/banner.png)
 
@@ -16,12 +16,13 @@ folder remain the source of truth.
 - `Draft` — under discussion, do not implement as final.
 - `Decided` — agreed by the team, ready to implement.
 - `Implemented` — agreed and reflected in code.
+- `Superseded` — replaced by a later decision; kept for history.
 - `TBD` — open question, explicitly not decided yet.
 
 Every document must start with:
 
 ```text
-Status: Draft | Decided | Implemented
+Status: Draft | Decided | Implemented | Superseded
 Last updated: YYYY-MM-DD
 ```
 
@@ -37,14 +38,14 @@ Always read this file plus `00-meta/documentation-rules.md` and
 | Game rules, scoring, round flow | `02-game-domain/domain-overview.md`, `02-game-domain/game-design.md` |
 | Players, slots, permissions, reconnect, privacy | `03-players-sessions/roles-sessions.md` |
 | Tech stack, transport, engine, hosting | `05-architecture-decisions/decision-log.md`, ADRs, `06-development/architecture.md` |
-| Hosted platform migration | `05-architecture-decisions/adr-0006-hosted-web-platform.md`, `06-development/hosted-platform-plan.md` |
+| Hosted platform design and plan | `05-architecture-decisions/adr-0006-hosted-web-platform.md`, `06-development/hosted-platform-plan.md` |
 | Gamemaster accounts, invitations, OAuth apps | `06-development/gamemaster-accounts.md` |
-| Protocol messages | `06-development/protocol.md` (implemented v1), `06-development/protocol-v2.md` (hosted platform, decided; `packages/protocol`) |
+| Protocol messages | `06-development/protocol.md` (version 2; implemented in `packages/protocol`) |
 | Git, tests, Agile, AI workflow | `06-development/workflow.md`, `06-development/testing.md`, `06-development/roadmap.md` |
 | Sprint reviews and plans | `06-development/sprint-reviews.md` |
 | Tooling, hooks, CI quality gates | `06-development/tooling-plan.md` |
-| Hardware specs, tablets, battery health | `06-development/hardware-inventory.md` |
-| Festival setup and recovery | `06-development/festival-operations.md` |
+| Event hardware and supported browsers | `06-development/hardware-inventory.md` |
+| Event setup and recovery | `06-development/festival-operations.md` |
 
 ## Map
 
@@ -71,21 +72,18 @@ Superseded decisions stay in the log. Do not delete history.
 ## Current Decisions at a Glance
 
 - Game: top-down 2D parking time attack (D-19).
-- Stack: Go server + Godot 4 game + minimal Kotlin controller (D-22). Game-client
-  change to Phaser 3 + TypeScript: D-43 (Decided 2026-12-09), [ADR-0005](05-architecture-decisions/adr-0005-phaser-game-client.md); plan in
-  [`phaser-migration-plan.md`](06-development/phaser-migration-plan.md).
-- Planned platform (D-49 to D-52, Decided 2026-12-15): hosted web platform on
-  Cloudflare Workers + Durable Objects, host page in the gamemaster's browser,
-  phone controllers chosen per game, protocol version 2;
-  [ADR-0006](05-architecture-decisions/adr-0006-hosted-web-platform.md), plan in
-  [`hosted-platform-plan.md`](06-development/hosted-platform-plan.md). The local
-  stack below stays implemented until the cutover (H8).
-- Controller: Android 4.4.2, API 19, no Compose/OkHttp 4, AndroidX only if
-  proven compatible (D-20).
-- Connection: fixed tablets auto-connect and reclaim slots (D-21); reconnect
-  and recovery behavior is in [ADR-0003](05-architecture-decisions/adr-0003-session-lifecycle-and-recovery.md) (D-24).
+- Platform (D-49 to D-52, implemented; cutover D-67, 2026-12-21): hosted web
+  platform on Cloudflare Workers + Durable Objects in TypeScript, host page in
+  the gamemaster's browser, phone controllers chosen per game, protocol version
+  2; [ADR-0006](05-architecture-decisions/adr-0006-hosted-web-platform.md), plan
+  in [`hosted-platform-plan.md`](06-development/hosted-platform-plan.md). The
+  local Go + Godot + Android stack (D-22, D-20, D-21) is retired; ADR-0001 to
+  ADR-0003 and ADR-0005 are kept as history.
+- Accounts: gamemasters are invite-only with GitHub sign-in (D-54, D-58);
+  players have none.
 - Real-time: 60 FPS, 20–30 Hz input, ≤100 ms target (D-23).
-- State: in-memory only, no personal data (D-25).
+- State: room state only, deleted at room end; no player accounts or personal
+  data (D-25, D-54, D-65).
 - Delivery: one-week sprints, GitHub Projects, DoR/DoD, CI (D-27).
 - Working agreement: English artifacts, small regular commits with
   conventional prefixes, test-first for pure logic (D-28).
@@ -94,17 +92,11 @@ Superseded decisions stay in the log. Do not delete history.
 - Docs publishing: read-only MkDocs site on GitHub Pages; `documentation/`
   remains the source of truth (D-30).
 - Assets: purchased third-party art stays out of Git; local copies only, with
-  provenance in `game/assets/CREDITS.md` (D-34).
-- Delivery calendar: festival 2026-11-24; festival-ready target 2026-11-18;
-  MFD committed, MVP stretch (D-31).
+  provenance in `games/proszkowska-drift/assets/CREDITS.md` (D-34); hosting
+  them for the web game is #129.
 - MFD gameplay baseline: one task per player, four-spot map, 180 s round,
   time/precision/collision score (D-38, [ADR-0004](05-architecture-decisions/adr-0004-host-command-roundid.md)).
-- Game scaffold promoted from S0-05 (D-32).
-- Controller WebSocket scaffold promoted from S0-05; real-tablet validation and
-  the production UI remain #11/#48 (D-35).
-- Sprint 2 re-baselined to a single-tablet vertical slice; four-player MFD
-  validation moved to Sprint 3 (D-33).
-- Open: controller input scheme and feedback (D-14; #18/#48), MFD
-  implementation and tuning (#46/#47), and hardware validation (#14/#49). The full register with
+- Open: controller input scheme and feedback (D-14), real-phone latency and
+  quota measurements (H7), and game art hosting (#129). The full register with
   owners and next steps is in
   [`05-architecture-decisions/decision-log.md`](05-architecture-decisions/decision-log.md#open-tbd-and-validation-items).

@@ -1,9 +1,11 @@
 # ADR-0002: Legacy Android Controller
 
-Status: Decided
-Last updated: 2026-11-10
+Status: Superseded
+Last updated: 2026-12-21
 Date: 2026-10-19
 Owner: Team
+
+> **Superseded by ADR-0006 (D-49, "Old tablets") and D-67 (2026-12-21): the tablets and the Kotlin controller were retired and `controller-android/` was removed. The text below is kept as history.**
 
 ## Context
 

@@ -14,7 +14,7 @@ Closes #
 ## How Tested
 
 Exact commands and manual checks. For controller/game changes, name the real
-hardware used (Android 4.4.2 tablet, laptop/TV, router).
+device used (phone model and browser, gamemaster browser, network).
 
 ## AI Assistance
 

@@ -1,45 +1,44 @@
 # Development Workflow
 
 Status: Decided
-Last updated: 2026-12-09
+Last updated: 2026-12-21
 
 ## Monorepo Layout
 
-- `server/` — Go session server, WebSocket endpoints, validation, supervisor,
-  and launcher scripts. The Sprint 0 session/input slice is scaffolded; game-only
-  supervision is implemented in the optional Go supervisor (`--game-binary`),
-  while server restart and the festival launcher remain later work.
-- `game/` — Godot 4 project (current; Phaser 3 + TypeScript is proposed in D-43):
-  one game connection, four slot-keyed cars,
-  placeholder map, fullscreen display settings, and headless tests. Parking
-  detection, scoring, and HUD are later work. `game/scenes/main.tscn` is the
-  main scene.
-- `controller-android/` — minimal Kotlin Android controller for API 19. The
-  WebSocket client is promoted after cleanup (D-35); real-tablet validation and
-  the production UI are tracked by #11 and #48.
-- `documentation/` — source of truth and decision history.
-- Tests live next to the code they test; no separate top-level test tree.
+Root npm workspaces (D-49, D-55):
 
-The four top-level component directories are fixed by D-07. Additional files
-live inside the relevant component.
+- `apps/worker` — Cloudflare Worker, the `Room` Durable Object, D1 migrations,
+  admin scripts, and the static assets the Worker serves.
+- `apps/host` — gamemaster page (Preact).
+- `apps/controller` — phone controller shell (Preact).
+- `games/<id>` — one package per game: `manifest.json`, screen module, optional
+  controller module. The first game is `games/proszkowska-drift`.
+- `packages/protocol`, `packages/room-core`, `packages/sdk`, `packages/theme` —
+  shared protocol, pure room logic, host and controller SDKs, and design tokens.
+- `e2e/` — Playwright end-to-end test on `wrangler dev`.
+- `documentation/` — source of truth and decision history.
+- Tests live next to the code they test (`tests/` or `test/` in each workspace).
+
+D-07 (the `server/`, `game/`, `controller-android/` layout) is superseded by
+D-49 to D-51 and D-67.
 
 ## Local Commands
 
-Run from the repository root unless a command changes directory.
+Run from the repository root unless a command changes directory. Node 24 or
+newer is required.
 
-- Server tests: `cd server`, then `go test -race ./...` and `go vet ./...`.
-- Game tests: `godot --headless --path game --import`, then
-  `godot --headless --path game --script res://tests/run_tests.gd`.
-- Controller tests: `cd controller-android`, then
-  `./gradlew :app:testDebugUnitTest`, `./gradlew :app:assembleDebug`, and
-  `./gradlew :app:lintDebug`.
+- Install: `npm ci`.
+- Type check every workspace and `e2e/`: `npm run typecheck`.
+- Build every front end into the Worker's assets: `npm run build`.
+- Unit and Worker tests: `npm test`.
+- End-to-end test (after a build): `npm run test:e2e`.
+- Run the platform locally: build, then `npx wrangler dev` in `apps/worker`;
+  local sign-in secrets are described in
+  [`gamemaster-accounts.md`](gamemaster-accounts.md).
 - Documentation site: `mkdocs build --strict`.
-- Local run instructions for server, game, and fake controllers are in the root
-  `README.md`.
 
-CI runs the server, game, and controller commands in
-`.github/workflows/server.yml`, `.github/workflows/game.yml`, and
-`.github/workflows/controller.yml`.
+CI runs the same commands in `.github/workflows/platform.yml` and
+`.github/workflows/docs.yml`.
 
 ## Team and Responsibilities
 
@@ -48,9 +47,9 @@ The team has four people. Roles are responsibilities, not exclusive ownership.
 | Role | Primary responsibility |
 |------|------------------------|
 | Product / PM | Backlog, acceptance criteria, sprint cadence, risk register, testing coordination, festival operations, demo script |
-| Backend / DevOps | Go server, protocol, session/slots, reconnects, CI, packaging, network, process supervision |
-| Game | Godot gameplay, map, movement, collisions, parking detection, scoring, HUD, attract/results |
-| Controller / UI | Kotlin controller app, touch controls, feedback, setup screen, visual consistency across controller and display |
+| Backend / DevOps | Worker and room Durable Object, protocol, accounts, reconnects, CI, deployment |
+| Game | Game modules: gameplay, map, movement, collisions, parking detection, scoring, HUD, attract/results |
+| Controller / UI | Phone controller shell and host page, touch controls, feedback, visual consistency across controller and display |
 | QA (shared) | Everyone tests; PM coordinates the test plan, regression checklist, and acceptance sign-off |
 
 No one merges their own unreviewed change. The PM can review process/docs and
@@ -88,7 +87,7 @@ Board: <https://github.com/orgs/PSZLBit/projects/1>.
 - `Status`: Backlog, Ready, In Progress, Review, Test, Done.
 - `Priority`: P0 (blocks demo), P1 (MVP), P2 (nice-to-have).
 - `Size`: S, M, L (no more than one L per sprint per person).
-- `Area`: server, game, controller, docs, ops, process.
+- `Area`: worker, game, controller, host, docs, ops, process.
 - `Sprint`: one-week iteration.
 - `Owner`: one person accountable.
 - `Risk`: optional flag for items with hardware/network uncertainty.
@@ -137,8 +136,8 @@ outcome and acceptance criteria. Link every PR to an issue.
 - Branch names: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`,
   `spike/<short-name>`, `chore/<short-name>`.
 - Commit convention: `<type>(<scope>): <summary>`, for example
-  `feat(server): validate input rate`. Types: `feat`, `fix`, `docs`, `test`,
-  `chore`, `spike`. Scopes: `server`, `game`, `controller`, `docs`, `ops`.
+  `feat(worker): validate input rate`. Types: `feat`, `fix`, `docs`, `test`,
+  `chore`, `spike`. Scopes: `worker`, `host`, `game`, `controller`, `protocol`, `docs`, `ops`.
   Summary in imperative English; explain why in the body when it is not obvious.
 - Commit small and regularly: one logical change per commit, and commit as soon
   as a coherent step is complete. Do not leave days of work uncommitted. Never
@@ -152,7 +151,7 @@ outcome and acceptance criteria. Link every PR to an issue.
   explicit request (D-29).
 - One PR should do one thing. Include what changed, why, how it was tested, and
   any AI assistance.
-- Do not commit generated artifacts, APKs, logs, or local configuration.
+- Do not commit generated artifacts, logs, or local configuration.
 - Merge only after review and CI. Delete the branch after merge.
 
 ## Working Agreement
@@ -175,12 +174,13 @@ outcome and acceptance criteria. Link every PR to an issue.
   speculative abstraction, a new dependency, or a new runtime without a decision.
 - Keep the board accurate: update the issue status and write blockers in the
   issue/PR, not only in chat.
-- Demo on the real target hardware every week when the work touches controller,
-  game, or network behavior.
+- Demo on real devices (a phone and the gamemaster's laptop with a display)
+  every week when the work touches controller, game, or network behavior.
 - Do not commit purchased third-party art assets. Keep them local under
-  `game/assets/` (the purchased tileset is ignored by `.gitignore`), record
-  provenance in `game/assets/CREDITS.md`, and never commit purchase receipts or
-  personal data (D-34).
+  `games/proszkowska-drift/assets/` (the purchased tileset is ignored by
+  `.gitignore`), record provenance in
+  `games/proszkowska-drift/assets/CREDITS.md`, and never commit purchase receipts
+  or personal data (D-34). Hosting the art assets is tracked in a separate issue.
 
 ## Definition of Ready
 
@@ -193,7 +193,7 @@ An item can enter a sprint only when:
 - Size is S or M; L is split.
 - A test approach is named.
 - One owner is assigned.
-- For controller/game work, the target hardware is known.
+- For controller/game work, the target devices and browsers are known.
 
 ## Definition of Done
 
@@ -201,8 +201,8 @@ A task is done only when:
 
 1. The change is implemented and focused.
 2. Focused automated tests are added or updated where behavior changed.
-3. The change was manually verified on the target hardware when applicable
-   (Android 4.4.2 tablet, target laptop/TV, or festival network).
+3. The change was manually verified on the target devices when applicable
+   (a real phone, the gamemaster laptop and display, or the deployed Worker).
 4. Relevant `documentation/` files are updated with a new `Last updated` date.
 5. The decision log or an ADR is updated if a decision changed.
 6. A pull request is reviewed by at least one other person and CI is green.
@@ -251,8 +251,7 @@ AI assistance is expected and allowed. The human author remains accountable.
 ## Testing and CI
 
 See `06-development/testing.md` for the strategy and
-`06-development/tooling-plan.md` for the planned tooling and quality gates. CI
-runs Go tests/vet, Godot headless tests in `.github/workflows/game.yml`, and
-documentation builds; the Android APK build joins when `controller-android/`
-lands on `main`. Use free-tier GitHub Actions and cache dependencies. Report any
-check that cannot run.
+`06-development/tooling-plan.md` for the tooling and quality gates. CI runs the
+Platform job (type check, build, Vitest, Playwright) and the documentation
+build. Use free-tier GitHub Actions and cache dependencies. Report any check
+that cannot run.
