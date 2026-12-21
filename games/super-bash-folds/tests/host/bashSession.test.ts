@@ -227,6 +227,15 @@ describe('BashSession', () => {
     expect(game.session.snapshot()!.frame).toBe(frame);
   });
 
+  it('ends a round the room reset while the host page was offline', async () => {
+    await game.fight();
+    game.room.emit('room_state', { code: 'K7M2Q', gameId: 'super-bash-folds', phase: 'ready', roundId: 0, slots: game.room.slots });
+    expect(game.session.stage).toBe('idle');
+    expect(game.session.snapshot()).toBeUndefined();
+    expect(game.room.phases.at(-1)).toEqual({ phase: 'ready', roundId: 0 });
+    expect(game.room.lastStatus(1)).toBe('');
+  });
+
   it('drops its listeners on dispose', () => {
     expect(game.room.listenerCount()).toBeGreaterThan(0);
     game.session.dispose();

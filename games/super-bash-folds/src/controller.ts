@@ -4,8 +4,8 @@
  * playtested on real phones (D-14).
  */
 import { parseLayoutFeedback } from '@pd/protocol';
-import type { ControllerModule, ControllerSdk } from '@pd/sdk';
-import { HeldButton, stickValue } from './pad/padState';
+import { HeldButton, type ControllerModule, type ControllerSdk } from '@pd/sdk';
+import { stickValue } from './pad/padState';
 import './controller.css';
 
 const BUTTONS = [

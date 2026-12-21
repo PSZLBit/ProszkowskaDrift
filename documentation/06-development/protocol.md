@@ -208,7 +208,7 @@ the `[-1, 1]` range and booleans:
 
 | Control type | Value |
 |--------------|-------|
-| `button` | `true` while any finger holds it |
+| `button` | `true` while any finger holds it; a press lasts at least 50 ms and the gap before the next at least 40 ms, both longer than the 34 ms send interval, so short and repeated taps are sent |
 | `axis-x` | −1 (left) … 1 (right); returns to 0 on release |
 | `slider` | 0 … 1 along the track; keeps its value on release |
 | `joystick` | `x` right positive, `y` up positive, inside the unit circle; 0.15 dead zone; returns to 0 on release |
@@ -254,6 +254,10 @@ Unknown manifest fields are ignored.
   still looks connected gets `token_in_use` and retries with backoff. There is
   no controller idle timeout: `ping` never reaches the room, so a disconnect is
   detected from the socket close (D-56).
+- Host reconnect: messages from the gap are lost in both directions, so the game
+  reconciles with `room_state`. For its own round it follows a `paused` room and
+  reports a phase the room missed. If the room is in `ready` or `attract`, the
+  round was reset: the game drops it and reports `ready`.
 - `leave` is a clean leave; the slot stays reserved. Kick frees the slot and
   blocks the kicked token for the rest of the room: a reconnect with it gets
   `error` `kicked`. A new token can take the freed slot at once. There is no

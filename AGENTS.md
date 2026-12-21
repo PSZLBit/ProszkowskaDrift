@@ -114,6 +114,9 @@ tablets, `controller-android/`) was retired at the cutover (D-67); ADR-0006 and
   to `src/engine` small and listed in its `README.md`.
 - D-69: the Super Bash Folds pad is landscape only, stick left and buttons
   right; custom controllers may name an `orientation` in the manifest.
+- D-70: the third game is Army Rush (`games/army-rush`, #135): two armies run
+  through mirrored random gates and fight; best of three, CPU for a single
+  player, Left/Right layout pad (interim, D-14), Canvas 2D with code-drawn art.
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on real phones. Do not hard-code a scheme as final.
 

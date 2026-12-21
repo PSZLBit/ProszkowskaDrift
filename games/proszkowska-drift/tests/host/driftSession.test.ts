@@ -203,6 +203,30 @@ describe('DriftSession: host page reconnect', () => {
     expect(h.phases.at(-1)).toMatchObject({ phase: 'paused', roundId: 1 });
   });
 
+  it('ends a round the room reset while the host was offline', () => {
+    const h = setup({}, 5_000);
+    h.join(1);
+    h.emit('host_command', { command: 'start', roundId: 1 });
+    h.disconnect();
+    h.reconnect({ phase: 'ready', roundId: 0 });
+    expect(h.session.controller.phase).toBe('ready');
+    expect(h.phases.at(-1)).toEqual({ phase: 'ready', roundId: 0 });
+    expect(h.broadcasts.at(-1)).toEqual({ status: '' });
+    h.session.controller.update(6, new Map());
+    expect(h.phases.at(-1)).toEqual({ phase: 'ready', roundId: 0 });
+  });
+
+  it('reports nothing on a reconnect between rounds', () => {
+    const h = setup();
+    h.join(1);
+    h.emit('host_command', { command: 'start', roundId: 1 });
+    h.emit('host_command', { command: 'reset' });
+    const reported = h.phases.length;
+    h.disconnect();
+    h.reconnect({ phase: 'ready', roundId: 0 });
+    expect(h.phases).toHaveLength(reported);
+  });
+
   it('takes players who left or joined while the host was offline', () => {
     const h = setup();
     h.join(1);
