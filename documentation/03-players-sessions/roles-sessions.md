@@ -47,12 +47,14 @@ Controller UI visibility is never used as authorization.
   gamemaster can kick a slot, which blocks that token for the rest of the room.
 - A phone that joins while no slot is free is refused with `room_full` and shown
   a "room full" state.
-- A player may give an optional ephemeral name (at most 12 characters). It lives
-  only in room state, as long as the slot (D-65, decided, not yet implemented).
+- The join screen asks for an optional ephemeral name (at most 12 characters).
+  Without one, the player is shown by slot label only. The name lives only in
+  room state, as long as the slot, and is shown on the lobby seat and in the
+  phone's header (D-65).
 
 ## Room and Round Data
 
-- Room: slots, hashed player tokens, hashed host token, connection handles,
+- Room: slots, optional player names (D-65), hashed player tokens, hashed host token, connection handles,
   round phase, and game id. It is stored in Durable Object storage and deleted
   when the room ends.
 - Game: map state, car state, tasks, timers, collision counts, and scores, in the

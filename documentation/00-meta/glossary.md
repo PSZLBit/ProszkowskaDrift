@@ -9,7 +9,7 @@ Single definition place for domain terms. Use these spellings in code, docs, and
 |------|------------|-------|
 | System | The complete hosted setup: phone controllers + Worker and room + host page with the game + display. | — |
 | Controller | Phone web page used as a game input device. | One per player; input only, no game rendering. |
-| Player | Person holding a controller in a room. | No account. Identified by slot color and `P1`–`P8`; may also show an ephemeral player name (D-65, decided, not yet implemented). |
+| Player | Person holding a controller in a room. | No account. Identified by slot color and `P1`–`P8`; may also show an ephemeral player name (D-65). |
 | Player name | Optional display name a player types when joining a hosted room. | At most 12 characters; deleted with the slot or the room; not an identity (D-65). |
 | Host | The gamemaster's role and browser page; see Gamemaster and Host page. | Starts, pauses, resumes, resets, and ends rounds; manages slots. Does not play on the host device. |
 | Spectator | Person watching the big screen without a controller. | No interaction, no data. |

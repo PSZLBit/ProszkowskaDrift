@@ -4,13 +4,12 @@ Status: Implemented
 Last updated: 2026-12-21
 
 Wire contract of the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59, D-60,
-D-61, D-63, [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
+D-61, D-63, D-65, [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 It is implemented in `packages/protocol` (types, parsers, validators) and used by
 `packages/room-core`, `apps/worker`, `packages/sdk`, `apps/host`, and
 `apps/controller`. Protocol version 1 of the retired local system (Go server,
 Godot game, Android tablets) is removed at the cutover (D-67); its history is in
-the decision log. The `name` fields of D-65 are decided but not implemented (see
-Player Names). Changing a field or message requires updating this file and, for
+the decision log. Changing a field or message requires updating this file and, for
 breaking changes, bumping the protocol version.
 
 ## Transport and Endpoints
@@ -91,8 +90,8 @@ An unknown `host_command` command is answered with `host_denied` code
 
 | Type | Data |
 |------|------|
-| `room_state` | `{code, gameId, phase, roundId, slots: [{slot, label, color, connected, reserved}]}` — `reserved` while a player token holds the slot, connected or not (D-62) |
-| `player_joined` / `player_left` | `{slot, label, color}` / `{slot, reason}` |
+| `room_state` | `{code, gameId, phase, roundId, slots: [{slot, label, color, name?, connected, reserved}]}` — `reserved` while a player token holds the slot, connected or not (D-62) |
+| `player_joined` / `player_left` | `{slot, label, color, name?}` / `{slot, reason}` |
 | `input` | `{slot, seq, axes: {id: number}, buttons: {id: boolean}}` |
 | `custom` | `{slot, payload}` |
 | `host_command` | `{command, slot?, roundId?}` — accepted command echo |
@@ -105,7 +104,7 @@ In room-to-host `input`, `seq` is the controller's envelope sequence, carried in
 
 | Type | Data | Notes |
 |------|------|-------|
-| `join` | `{playerToken, appVersion}` | First message; random token from `localStorage` |
+| `join` | `{playerToken, appVersion, name?}` | First message; random token from `localStorage`; optional player name (D-65) |
 | `input` | `{axes, buttons}` with the envelope `seq` | Sent on change, at most 30 Hz, plus a 4 Hz keepalive while `playing`; the envelope `seq` is required |
 | `custom` | `{payload}` | Custom controllers only; ≤1024 bytes |
 | `leave` | `{}` | Clean leave; slot stays reserved |
@@ -114,7 +113,7 @@ In room-to-host `input`, `seq` is the controller's envelope sequence, carried in
 
 | Type | Data |
 |------|------|
-| `welcome` | `{slot, label, color, phase, game: {id, version, controller}}` |
+| `welcome` | `{slot, label, color, name?, phase, game: {id, version, controller}}` |
 | `game_changed` | `{game: {id, version, controller}}` |
 | `phase` | `{phase, timeLeftMs?, roundId}` |
 | `feedback` | `{payload}` (from `to_player` or `broadcast`) |
@@ -146,6 +145,7 @@ only on changes.
 | `phase` | `attract`, `ready`, `countdown`, `playing`, `paused`, `results`, `ended` |
 | `roundId`, `timeLeftMs`, `seq` | Non-negative integers |
 | `label`, `color` | Non-empty strings, at most 16 and 32 characters |
+| `name` (player) | Optional; normalized to 1–12 code points, otherwise treated as missing (see Player Names) |
 | `reason` | Non-empty string, at most 32 characters |
 | `appVersion` | Non-empty string, at most 32 characters |
 | `message` | Non-empty string, at most 256 characters |
@@ -266,8 +266,6 @@ Unknown manifest fields are ignored.
 
 ## Player Names (D-65)
 
-Status of this section: decided, not yet implemented.
-
 An ephemeral display name, so people in the room know who is who. It is not an
 identity: the slot, label, and color still identify a player in the protocol.
 
@@ -295,6 +293,12 @@ Rules:
 - Names go to the host and to their own player only. They are never logged or
   written to D1. The phone does not save the name.
 - The host page renders a name as plain text, never as HTML.
+- `normalizePlayerName` in `packages/protocol` implements the normalization; the
+  parsers of all four messages use it. Games get the name in
+  `HostSdk.players()`, `room_state`, and `player_joined`. Proszkowska Drift does
+  not show it in its scoreboard and results yet (#124).
+- The phone's name field limits typing to 12 UTF-16 units, so a name of only
+  emoji is shorter than the 12 code points the room accepts.
 
 ## Error Codes
 

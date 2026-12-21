@@ -61,7 +61,7 @@ page, phone controller, and Proszkowska Drift as the first game. Open work: real
 phone measurements of latency, frame rate, and quota (H7), hosting the game's art
 assets so the web game stops using placeholders
 ([#129](https://github.com/PSZLBit/ProszkowskaDrift/issues/129)), player names
-(D-65), and a second game.
+in the game's scoreboard (D-65), and a second game.
 
 Work board: <https://github.com/orgs/PSZLBit/projects/1>. See
 [`documentation/06-development/roadmap.md`](documentation/06-development/roadmap.md).
