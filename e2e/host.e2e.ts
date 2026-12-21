@@ -31,6 +31,7 @@ function carPosition(host: Page, slot: number) {
 declare global {
   interface Window {
     __pdBash?: { stage(): string; fighterX(slot: number): number | null };
+    __pdRush?: { stage(): string; lane(slot: number): number | null };
     __pdDrift?: { phase(): string; carCount(): number; carPosition(slot: number): { x: number; y: number } | null };
   }
 }
@@ -276,6 +277,47 @@ test('switching the game between rounds swaps the pad, and two phones fight in S
   await expect(first.locator('[data-control="forward"]')).toBeVisible();
   await expect(first.locator('.sbf-pad')).toHaveCount(0);
   await expect.poll(() => host.evaluate(() => window.__pdBash === undefined)).toBe(true);
+
+  await hostContext.close();
+});
+
+test('two phones play Army Rush to a winner', async ({ browser }) => {
+  // Up to three runs of 15 seconds each, drawn in software on CI.
+  test.setTimeout(120_000);
+  const hostContext = await browser.newContext({ storageState: STORAGE_STATE });
+  const host = await hostContext.newPage();
+  await host.goto('/?roundSeconds=5');
+  await createRoomButton(host, 'Army Rush').click();
+  const code = (await host.getByLabel('Room code').textContent())!.trim();
+  await expect(host.locator('.player')).toHaveCount(2);
+  const first = await phone(browser, code, 'Ana');
+  const second = await phone(browser, code);
+  await expect(player(host, 2).locator('.player-status')).toHaveText('Connected');
+  await expect.poll(() => host.evaluate(() => window.__pdRush?.stage()), { timeout: 20_000 }).toBe('idle');
+
+  await host.getByRole('button', { name: 'Start round' }).click();
+  await expect(first.locator('.status')).toHaveText('Run 1: get ready');
+  await expect(host.locator('.rush-plate-1')).toContainText('Ana');
+
+  // One press moves only that player's army, and by one lane however long it is held.
+  const lanes = () => host.evaluate(() => [window.__pdRush!.lane(1), window.__pdRush!.lane(2)]);
+  expect(await lanes()).toEqual([1, 1]);
+  await first.locator('[data-control="left"]').hover();
+  await first.mouse.down();
+  await expect.poll(lanes).toEqual([0, 1]);
+  await second.locator('[data-control="right"]').hover();
+  await second.mouse.down();
+  await expect.poll(lanes).toEqual([0, 2]);
+  await first.mouse.up();
+  await second.mouse.up();
+  await expect(first.locator('.status')).toHaveText(/^\d+ soldiers?$/, { timeout: 10_000 });
+
+  // The best of three always has one winner and one loser.
+  await expect(host.locator('.phase')).toHaveText('Round 1 results', { timeout: 75_000 });
+  await expect(host.locator('.rush-results-title')).toHaveText(/^(Ana|P2) wins!$/);
+  const texts = await Promise.all([first, second].map((page) => page.locator('.status').textContent()));
+  expect(texts.filter((text) => /^You win! 2–[01]$/.test(text ?? ''))).toHaveLength(1);
+  expect(texts.filter((text) => /^You lose [01]–2$/.test(text ?? ''))).toHaveLength(1);
 
   await hostContext.close();
 });
