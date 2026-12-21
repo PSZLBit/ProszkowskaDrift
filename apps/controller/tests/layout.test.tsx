@@ -50,7 +50,13 @@ function pointer(id: string, type: string, pointerId: number, clientX = 0, clien
   });
 }
 
+/** Lets the shortest press and release pass (`HeldButton`). */
+function settle(): void {
+  act(() => void vi.advanceTimersByTime(100));
+}
+
 beforeEach(() => {
+  vi.useFakeTimers();
   presses = 0;
   root = document.createElement('div');
   document.body.append(root);
@@ -59,6 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => render(null, root));
   root.remove();
+  vi.useRealTimers();
 });
 
 describe('Layout', () => {
@@ -77,6 +84,7 @@ describe('Layout', () => {
     pointer('right', 'pointerdown', 2);
     expect(latest.buttons).toMatchObject({ left: true, right: true });
     expect(presses).toBe(2);
+    settle();
     pointer('left', 'pointerup', 1);
     expect(latest.buttons).toMatchObject({ left: false, right: true });
     pointer('right', 'pointercancel', 2);
@@ -86,10 +94,21 @@ describe('Layout', () => {
   it('keeps a button pressed until its last finger lifts', () => {
     pointer('left', 'pointerdown', 1);
     pointer('left', 'pointerdown', 2);
+    settle();
     pointer('left', 'pointerup', 1);
     expect(latest.buttons['left']).toBe(true);
     pointer('left', 'pointerup', 2);
     expect(latest.buttons['left']).toBe(false);
+  });
+
+  it('keeps a very short tap pressed long enough to be sent', () => {
+    pointer('left', 'pointerdown', 1);
+    pointer('left', 'pointerup', 1);
+    act(() => void vi.advanceTimersByTime(40));
+    expect(latest.buttons['left']).toBe(true);
+    settle();
+    expect(latest.buttons['left']).toBe(false);
+    expect(presses).toBe(1);
   });
 
   it('drives the joystick with its own finger and springs back on release', () => {
@@ -140,9 +159,11 @@ describe('Layout', () => {
   it('releases a button whose finger lost pointer capture without a pointerup', () => {
     pointer('left', 'pointerdown', 1);
     pointer('left', 'lostpointercapture', 1);
+    settle();
     expect(latest.buttons['left']).toBe(false);
     pointer('left', 'pointerdown', 2);
     pointer('left', 'pointerup', 2);
+    settle();
     expect(latest.buttons['left']).toBe(false);
   });
 
@@ -172,6 +193,7 @@ describe('Layout', () => {
     expect(latest.axes).toMatchObject({ 'stick.x': 0, 'stick.y': 0, steer: 0, throttle: 0.75 });
     pointer('left', 'pointerdown', 6);
     pointer('left', 'pointerup', 6);
+    settle();
     expect(latest.buttons['left']).toBe(false);
   });
 

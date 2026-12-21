@@ -297,11 +297,16 @@ export class BashSession {
 
   /**
    * The host page reconnected: what it sent meanwhile was dropped. Follow a
-   * pause the room made, report a phase it missed, and refresh the phones.
+   * pause or reset the room made, report a phase it missed, and refresh the phones.
    */
   private onRoomState(phase: Phase, roundId: number, slots: readonly SlotInfo[]): void {
     for (const { slot, connected } of slots) if (!connected) this.release(slot);
-    if (this.stage === 'idle' || roundId !== this.roundId) return;
+    if (this.stage === 'idle') return;
+    if (phase === 'ready' || phase === 'attract') {
+      this.onCommand('reset', undefined, 0);
+      return;
+    }
+    if (roundId !== this.roundId) return;
     if (phase === 'paused' && this.running() && !this.paused) this.setPaused(true);
     else if (phase !== this.phase()) this.reportPhase();
     this.sendStatuses();

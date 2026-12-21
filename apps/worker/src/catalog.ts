@@ -1,4 +1,5 @@
 import { parseManifest, type GameManifest } from '@pd/protocol';
+import armyRush from '../../../games/army-rush/manifest.json';
 import proszkowskaDrift from '../../../games/proszkowska-drift/manifest.json';
 import superBashFolds from '../../../games/super-bash-folds/manifest.json';
 
@@ -20,7 +21,7 @@ function load(manifests: unknown[]): ReadonlyMap<string, GameManifest> {
   return games;
 }
 
-export const GAMES = load([proszkowskaDrift, superBashFolds]);
+export const GAMES = load([proszkowskaDrift, superBashFolds, armyRush]);
 
 export function resolveGame(id: string): GameManifest | undefined {
   return GAMES.get(id);

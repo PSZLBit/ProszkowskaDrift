@@ -42,7 +42,7 @@ directly.
 | Theme | `packages/theme` | Colour tokens, fonts, slot colours (D-66) |
 | Host page | `apps/host` | Sign-in gate, lobby, QR code, player list, kick, round controls, fullscreen, game screen import, host resume (D-61) |
 | Controller shell | `apps/controller` | Join by `/j/<code>`, token, reconnect, layout renderer, custom module loading, wake lock, fullscreen, vibration (D-60) |
-| Game | `games/<id>` | `manifest.json`, screen module, optional controller module (D-51); `games/proszkowska-drift` (D-63) and `games/super-bash-folds`, which has the first custom controller (D-68) |
+| Game | `games/<id>` | `manifest.json`, screen module, optional controller module (D-51); `games/proszkowska-drift` (D-63) and `games/super-bash-folds`, which has the first custom controller (D-68), and `games/army-rush` (D-70) |
 | Accounts | Cloudflare D1 | Gamemaster accounts and invitations only (D-54) |
 
 Phases of the build and the reasons for the stack are in
