@@ -44,7 +44,7 @@ issue and pull request.
   phones and the gamemaster laptop; record them in `testing.md` (D-23, D-64).
 - Host the game's art assets so the web game stops using placeholders (issue
   filed at the cutover; see the decision log).
-- Player names (D-65) and the Me page and invitation landing page (D-66, #126).
+- Player names in the game's scoreboard and results (D-65, #124), and the Me page and invitation landing page (D-66, #126).
 - A second game with a custom controller (D-51); needs its own decision.
 - Post-MVP game features: racing, drift, extra task types (D-26).
 

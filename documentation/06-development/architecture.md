@@ -119,8 +119,8 @@ Host page --room commands (start, pause, kick...)--> Room DO
   user ID and e-mail address, sessions keyed by a hashed cookie id (D-54, D-57).
   Players never have accounts, and no room or score data is written to D1.
 - Player tokens are random identifiers kept in the phone's `localStorage` and
-  stored hashed in the room. An optional player name (D-65, decided, not yet
-  implemented) lives in room state only.
+  stored hashed in the room. An optional player name (D-65) lives in room state
+  only.
 - Logs are diagnostics only. Do not log personal data; truncate tokens.
 
 ## Failure and Recovery
@@ -157,4 +157,4 @@ Owners and next steps are in the decision log's
 
 - Free-plan quota and latency over the internet, measured on real phones.
 - A second game with a custom controller (D-51).
-- Player names (D-65) are decided, not implemented.
+- Player names (D-65) in the Proszkowska Drift scoreboard and results (#124).

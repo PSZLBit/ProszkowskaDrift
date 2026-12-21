@@ -245,5 +245,5 @@ the room for the tab.
 A player may give an optional display name when joining a room. It is kept only
 in the room state (Durable Object), removed with the slot or the room, and never
 written to D1 or logs. This amends D-25 for that one field. Rules:
-[`protocol.md`](../06-development/protocol.md#player-names-d-65). Not yet
-implemented.
+[`protocol.md`](../06-development/protocol.md#player-names-d-65).
+Implemented 2026-12-21, except for the game's scoreboard and results (#124).
