@@ -602,6 +602,8 @@ export class CharacterSpriteLibrary {
     const queue = [...definitions.values()].sort((left, right) =>
       Number(priorityUrls.has(right.mediaUrl)) - Number(priorityUrls.has(left.mediaUrl))
     );
+    // Animations that failed in an earlier match are requested again.
+    for (const url of definitions.keys()) this.failedRemoteImages.delete(url);
     let completed = 0;
     options.onProgress?.({ completed, total: queue.length });
 
@@ -622,7 +624,7 @@ export class CharacterSpriteLibrary {
             if (response.ok) await response.arrayBuffer();
           }
         } catch (error) {
-          if (controller.signal.aborted) throw error;
+          if (controller.signal.aborted || priorityUrls.has(definition.mediaUrl)) throw error;
           // A later Image request remains the recovery path for a transient
           // cache or decode failure. Known missing private slots already point
           // at the complete 00 fallback before reaching this loader.
@@ -641,6 +643,10 @@ export class CharacterSpriteLibrary {
       for (const { identity, skin } of animationSets) {
         this.primedFighterSkins.add(`${identity}:${skin}`);
       }
+    } catch (error) {
+      // Stops the other workers when one required animation failed.
+      controller.abort(error);
+      throw error;
     } finally {
       options.signal?.removeEventListener("abort", abortFromCaller);
       if (this.matchPreloadAbort === controller) this.matchPreloadAbort = undefined;
@@ -810,6 +816,9 @@ export class CharacterSpriteLibrary {
       });
     }
     if (signal.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+    if (this.failedRemoteImages.has(definition.mediaUrl)) {
+      throw new Error(`The animation did not load: ${definition.mediaUrl}`);
+    }
     await this.ensureRemoteImageDecoded(image);
   }
 
