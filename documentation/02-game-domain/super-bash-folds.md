@@ -55,8 +55,8 @@ phones.
 | Shield | `shield` | Block; with the stick, roll or dodge |
 | Grab | `grab` | Grab, then a direction throws |
 
-A press lasts at least 50 ms, longer than the 34 ms send interval, so a quick tap
-is always sent. The game sends the pad `status` and `vibrate` in the layout
+A press lasts at least 50 ms and the gap before the next press at least 40 ms,
+both longer than the 34 ms send interval, so quick and repeated taps are sent. The game sends the pad `status` and `vibrate` in the layout
 feedback format (`protocol.md`). A pad that loads during a round asks for its
 status with a `custom` message, because a status sent right after the join can
 arrive before the pad has loaded.
