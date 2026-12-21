@@ -11,6 +11,9 @@ Local changes (D-68), kept small so a newer upstream version can be merged:
   `characterAssets.ts` use it, and the stage registry imports from `assets/`.
 - `characterAssets.ts` imports the 2D animation metadata as JSON instead of a
   build-time define; the atlas status defines and the URL revision are removed.
+- `characterAssets.ts` and `render.ts`: `preloadMatch` rejects when the stage or a
+  frequently used animation does not load, and requests failed images again in
+  the next match. Upstream starts the match without them.
 - `render.ts` has no three.js renderer for 3D stages; the only stage is 2D.
 - Left out: menus, keyboard and gamepad input, settings storage, the content
   tools, and the website.

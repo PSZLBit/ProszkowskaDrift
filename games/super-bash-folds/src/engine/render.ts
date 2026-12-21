@@ -197,7 +197,8 @@ const waitForImage = async (
   image: HTMLImageElement,
   signal?: AbortSignal,
 ): Promise<void> => {
-  if (!image.complete || image.naturalWidth <= 0) {
+  // A complete image has already fired its load or error event.
+  if (!image.complete) {
     await new Promise<void>((resolve, reject) => {
       const onAbort = (): void => reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
       image.addEventListener("load", () => resolve(), { once: true });
@@ -210,6 +211,9 @@ const waitForImage = async (
     await image.decode().catch(() => undefined);
   }
 };
+
+const isBroken = (image: HTMLImageElement): boolean =>
+  image.complete && image.naturalWidth <= 0;
 
 export const cameraSmoothingAmount = (dt: number, rate: number): number =>
   1 - Math.exp(-Math.max(0, dt) * rate);
@@ -527,6 +531,7 @@ export class GameRenderer {
     stage: StageId,
     options: MatchPreloadOptions,
   ): Promise<void> {
+    this.forgetBrokenImages();
     this.prepareStage(stage);
     const itemImages = options.items ? this.prepareItems() : [];
     let fighterCompleted = 0;
@@ -555,6 +560,7 @@ export class GameRenderer {
       .filter((image): image is HTMLImageElement => Boolean(image));
     const stageLoads = stageImages.map(async (image) => {
       await waitForImage(image, options.signal);
+      if (isBroken(image)) throw new Error("The stage art did not load.");
       stageCompleted += 1;
       report("stage");
     });
@@ -588,6 +594,15 @@ export class GameRenderer {
     this.prepareStage(stage);
     if (items) this.prepareItems();
     this.characterSprites.prepareMatch(fighters);
+  }
+
+  /** Images that failed in an earlier match are requested again. */
+  private forgetBrokenImages(): void {
+    for (const cache of [this.stageArt, this.stageBackdrops, this.itemArt] as Map<string, HTMLImageElement>[]) {
+      for (const [key, image] of cache) if (isBroken(image)) cache.delete(key);
+    }
+    const element = this.stageBackdropElement;
+    if (element && isBroken(element)) element.removeAttribute("src");
   }
 
   private prepareItems(): HTMLImageElement[] {
