@@ -45,9 +45,13 @@ export function reduceRoom(room: HostRoom | undefined, event: RoomEvent): HostRo
   }
   switch (event.type) {
     case 'player_joined':
-      return updateSlot(room, event.slot, { label: event.label, color: event.color, connected: true, reserved: true });
+      return nameSlot(
+        updateSlot(room, event.slot, { label: event.label, color: event.color, connected: true, reserved: true }),
+        event.slot,
+        event.name,
+      );
     case 'player_left':
-      return updateSlot(room, event.slot, { connected: false, ...(event.reason === 'kicked' ? { reserved: false } : {}) });
+      return event.reason === 'kicked' ? freeSlot(room, event.slot) : updateSlot(room, event.slot, { connected: false });
     case 'phase_reported':
       return { ...room, phase: event.phase, roundId: reportedRoundId(room.roundId, event.phase, event.roundId) };
     case 'host_command':
@@ -63,13 +67,31 @@ export function reduceRoom(room: HostRoom | undefined, event: RoomEvent): HostRo
         case 'end':
           return { ...room, phase: 'ended', roundId: 0 };
         case 'kick':
-          return event.slot === undefined ? room : updateSlot(room, event.slot, { connected: false, reserved: false });
+          return event.slot === undefined ? room : freeSlot(room, event.slot);
       }
   }
 }
 
 function updateSlot(room: HostRoom, slotNumber: number, changes: Partial<HostSlot>): HostRoom {
   return { ...room, slots: room.slots.map((slot) => (slot.slot === slotNumber ? { ...slot, ...changes } : slot)) };
+}
+
+/** Sets or, without a name, removes the slot's player name (D-65). */
+function nameSlot(room: HostRoom, slotNumber: number, name: string | undefined): HostRoom {
+  return {
+    ...room,
+    slots: room.slots.map((slot) => {
+      if (slot.slot !== slotNumber) {
+        return slot;
+      }
+      const { name: _previous, ...unnamed } = slot;
+      return name === undefined ? unnamed : { ...unnamed, name };
+    }),
+  };
+}
+
+function freeSlot(room: HostRoom, slotNumber: number): HostRoom {
+  return nameSlot(updateSlot(room, slotNumber, { connected: false, reserved: false }), slotNumber, undefined);
 }
 
 export type AvailableCommands = {
