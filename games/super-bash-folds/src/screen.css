@@ -1,0 +1,48 @@
+/* Sizes follow the game screen (container units), so it reads the same on a laptop and a TV. */
+.sbf { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #07122b; color: var(--white); font-family: var(--font-body); }
+.sbf [hidden] { display: none; }
+.sbf h2, .sbf p, .sbf ul { margin: 0; padding: 0; list-style: none; }
+.sbf-backdrop, .sbf-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.sbf-backdrop { object-fit: cover; filter: brightness(0.86); }
+.sbf-title { font: 800 9cqh/1 var(--font-display); }
+
+.sbf-select, .sbf-hud, .sbf-results, .sbf-error { position: absolute; inset: 0; display: none; }
+.sbf[data-view='select'] .sbf-select, .sbf[data-view='results'] .sbf-results, .sbf[data-view='error'] .sbf-error { display: flex; }
+.sbf[data-view='fight'] .sbf-hud { display: block; }
+
+.sbf-select { flex-direction: column; gap: 2.5cqh; padding: 3.5cqh 3cqw; background: var(--cobalt); }
+.sbf-select-head { display: flex; justify-content: space-between; align-items: baseline; }
+.sbf-select-time { font: 800 9cqh/1 var(--font-display); font-variant-numeric: tabular-nums; min-height: 1em; }
+.sbf .sbf-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1.6cqh; }
+.sbf-card { position: relative; min-height: 0; display: flex; flex-direction: column; border-radius: 1.6cqh; background: var(--white); color: var(--ink); }
+.sbf-card-art { flex: 1; min-height: 0; width: 100%; object-fit: contain; padding-top: 3cqh; }
+.sbf-card-name { padding: 0.6cqh 0.5cqw 1.2cqh; text-align: center; font-weight: 700; font-size: min(2.6cqh, 1.35cqw); line-height: 1.15; }
+/* Each cursor has its own ring, so both stay visible on one card. */
+.sbf-card.at-1 { box-shadow: 0 0 0 0.9cqh var(--seat-1); }
+.sbf-card.at-2 { box-shadow: 0 0 0 0.9cqh var(--seat-2); }
+.sbf-card.at-1.at-2 { box-shadow: 0 0 0 0.9cqh var(--seat-1), inset 0 0 0 0.9cqh var(--seat-2); }
+.sbf-card.ready-1, .sbf-card.ready-2 { background: var(--haze); }
+.sbf-tag { position: absolute; top: -0.9cqh; max-width: 60%; padding: 0.5cqh 0.8cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 1cqh; font: 700 2.6cqh/1.2 var(--font-body); }
+.sbf-tag-1 { left: -0.9cqh; background: var(--seat-1); color: var(--seat-1-text); }
+.sbf-tag-2 { right: -0.9cqh; background: var(--seat-2); color: var(--seat-2-text); }
+.sbf-loading { font-size: 3.4cqh; font-weight: 700; }
+
+.sbf-clock { position: absolute; top: 2.5cqh; left: 50%; transform: translateX(-50%); padding: 0.5cqh 1.6cqw; border-radius: 1.2cqh; background: var(--ink); font: 800 6cqh/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.sbf-plate { position: absolute; bottom: 2.5cqh; width: 27cqw; height: 15cqh; display: flex; align-items: center; gap: 0.8cqw; padding: 0 1.4cqw 0 0.6cqw; border-radius: 1.6cqh; background: var(--ink); }
+.sbf-plate-1 { left: 3cqw; border-left: 1cqw solid var(--seat-1); }
+.sbf-plate-2 { right: 3cqw; border-left: 1cqw solid var(--seat-2); }
+.sbf-plate-art { width: 13cqh; height: 13cqh; object-fit: contain; }
+.sbf-plate-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.6cqh; }
+.sbf-plate-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 3.4cqh; font-weight: 700; }
+.sbf-plate-lives { font-size: 3cqh; line-height: 1; letter-spacing: 0.15em; }
+.sbf-plate-damage { font: 800 10cqh/1 var(--font-display); font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rose-light) calc(var(--heat, 0) * 100%), var(--white)); }
+.sbf-paused { position: absolute; top: 50%; left: 50%; z-index: 1; transform: translate(-50%, -50%); }
+.sbf .sbf-paused { padding: 2cqh 4cqw; border-radius: 2cqh; background: var(--ink); font: 800 12cqh/1 var(--font-display); }
+
+.sbf-results { align-items: center; justify-content: center; gap: 4cqw; background: var(--seat-1); color: var(--seat-1-text); }
+.sbf[data-winner='2'] .sbf-results { background: var(--seat-2); color: var(--seat-2-text); }
+.sbf-winner-art { height: 65cqh; width: 40cqw; object-fit: contain; }
+.sbf-results-text { max-width: 45cqw; }
+.sbf-results .sbf-title { font-size: 15cqh; overflow-wrap: anywhere; }
+.sbf .sbf-results-detail { margin-top: 2.5cqh; font-size: 4cqh; font-weight: 700; }
+.sbf-error { align-items: center; justify-content: center; padding: 8cqw; text-align: center; font-size: 5cqh; font-weight: 700; background: var(--cobalt); }
