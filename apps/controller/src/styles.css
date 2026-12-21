@@ -32,8 +32,9 @@ body { font-family: var(--font-body); -webkit-user-select: none; user-select: no
 .layout { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; padding: 0.75rem 1.5rem 1.25rem; min-height: 0; }
 .zone { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; align-content: center; }
 .control { touch-action: none; -webkit-user-select: none; user-select: none; }
-.button { font: 700 1.25rem var(--font-body); color: var(--ink); background: var(--white); border: 0; border-radius: 1.5rem; min-width: 7.5rem; min-height: 7.5rem; flex: 1 1 7.5rem; max-width: 12rem; }
-.button.pressed { background: var(--rose); box-shadow: inset 0 0 0 5px var(--white); }
+.button { font: 700 1.25rem var(--font-body); color: var(--ink); background: var(--white); border: 0; border-radius: 1.5rem; min-width: 7.5rem; min-height: 7.5rem; flex: 1 1 7.5rem; max-width: 12rem; cursor: pointer; transition: background-color 120ms, transform 120ms; }
+/* A press shows at once and eases out on release. */
+.button.pressed { background: var(--rose); box-shadow: inset 0 0 0 5px var(--white); transform: scale(0.95); transition-duration: 0s; }
 .axis, .slider { position: relative; width: 14rem; height: 5rem; border-radius: 2.5rem; background: var(--white); overflow: hidden; }
 .axis .knob { position: absolute; top: 50%; width: 4rem; height: 4rem; border-radius: 50%; background: var(--rose); transform: translate(-50%, -50%); }
 .slider .fill { height: 100%; background: var(--rose); }
@@ -45,6 +46,18 @@ body { font-family: var(--font-body); -webkit-user-select: none; user-select: no
 .dpad .down { left: 50%; bottom: 0.4rem; transform: translateX(-50%); }
 .dpad .left { top: 50%; left: 0.4rem; transform: translateY(-50%); }
 .dpad .right { top: 50%; right: 0.4rem; transform: translateY(-50%); }
+/* Drag controls keep their size while held: their geometry is measured live. */
+.axis, .slider, .joystick, .dpad { cursor: grab; transition: box-shadow 120ms; }
+.control.held { cursor: grabbing; box-shadow: 0 0 0 6px var(--rose); transition-duration: 0s; }
+/* A mouse can hover; a finger would leave the state stuck. */
+@media (hover: hover) {
+  .button:hover:not(.pressed) { background: var(--haze); }
+  .axis:hover:not(.held), .slider:hover:not(.held), .joystick:hover:not(.held), .dpad:hover:not(.held) { box-shadow: 0 0 0 4px var(--haze-dark); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button, .axis, .slider, .joystick, .dpad { transition: none; }
+  .button.pressed { transform: none; }
+}
 .custom-pad { flex: 1; min-height: 0; }
 
 .rotate-hint { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; background: var(--cobalt); color: var(--white); font: 800 2rem/1.1 var(--font-display); text-align: center; padding: 2rem; }
