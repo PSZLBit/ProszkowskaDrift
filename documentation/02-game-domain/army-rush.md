@@ -68,8 +68,9 @@ A declarative layout, held sideways: `left` under the left thumb and `right`
 under the right thumb. One press moves the army one lane; holding does not
 repeat. The scheme is interim until it is playtested on real phones (D-14).
 
-The phone shows the number of soldiers after each gate, buzzes briefly for a gain
-and longer for a loss, and shows the result of each run and of the round.
+The phone announces each run during its countdown, shows the number of soldiers
+after each gate, buzzes briefly for a gain and longer for a loss, and shows the
+result of each run and of the round.
 
 ## Code
 
