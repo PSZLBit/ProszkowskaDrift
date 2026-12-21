@@ -32,6 +32,14 @@ describe('Crowd', () => {
     expect(crowd.figures).toHaveLength(MAX_FIGURES);
   });
 
+  it('reports no fallen figures when only the scale of a battle changes', () => {
+    const crowd = new Crowd();
+    crowd.resize(100, 110, 140);
+    expect(crowd.resize(100, 110, 140, 38)).toEqual([]);
+    expect(crowd.figures).toHaveLength(38);
+    expect(crowd.resize(90, 110, 140, 34)).toHaveLength(4);
+  });
+
   it('moves figures towards their place', () => {
     const crowd = new Crowd();
     crowd.resize(1, 110, 140);

@@ -24,10 +24,17 @@ export class Crowd {
   size = 0;
   private targets: Offset[] = [];
   private targetSize = 0;
+  private soldiers = 0;
 
-  /** Sets how many figures there are and returns those that left. */
-  resize(soldiers: number, radiusX: number, radiusY: number): Offset[] {
-    const count = Math.min(MAX_FIGURES, Math.max(0, Math.round(soldiers)));
+  /**
+   * Sets the size of the army, drawn with `shown` figures, and returns the
+   * figures that fell. Figures that leave only because the scale changed, as at
+   * the start of a battle, did not fall.
+   */
+  resize(soldiers: number, radiusX: number, radiusY: number, shown = soldiers): Offset[] {
+    const count = Math.min(MAX_FIGURES, Math.max(0, Math.round(shown)));
+    const losing = soldiers < this.soldiers;
+    this.soldiers = soldiers;
     const layout = crowdLayout(count, radiusX, radiusY);
     const first = this.figures.length === 0;
     const lost = this.figures.splice(count);
@@ -39,7 +46,7 @@ export class Crowd {
     this.targets = layout.offsets;
     this.targetSize = layout.size;
     if (first) this.size = layout.size;
-    return lost;
+    return losing ? lost : [];
   }
 
   update(elapsedMs: number): void {
@@ -55,5 +62,6 @@ export class Crowd {
   clear(): void {
     this.figures = [];
     this.targets = [];
+    this.soldiers = 0;
   }
 }
