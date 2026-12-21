@@ -1,6 +1,6 @@
 # Army Rush
 
-Status: Decided
+Status: Implemented
 Last updated: 2026-12-21
 
 The third hosted game (D-70, issue #135; the name is a working title). Two armies
@@ -21,7 +21,8 @@ results runs in that phase.
 1. **Countdown**, 3 seconds. The first gates are already visible.
 2. **Run**, 22 seconds. Each army starts with 10 soldiers in the middle lane and
    passes 8 rows of three gates.
-3. **Battle**, 4 seconds. The black line disappears and the armies meet.
+3. **Battle**, 4 seconds. The black line disappears and the armies meet; losses
+   start after the first second.
 4. **Run result**, 3 seconds, then the next run. The first army with two wins
    takes the round, and the phase becomes `results`.
 
@@ -69,6 +70,14 @@ repeat. The scheme is interim until it is playtested on real phones (D-14).
 
 The phone shows the number of soldiers after each gate, buzzes briefly for a gain
 and longer for a loss, and shows the result of each run and of the round.
+
+## Code
+
+- `games/army-rush/src/sim/`: gates, course, battle, CPU, and match, as pure
+  logic with an injected random source and fixed 10 ms steps.
+- `src/host/`: the room session, without the DOM.
+- `src/view/`, `src/screen.ts`: the TV screen on Canvas 2D. Soldiers are drawn by
+  code, at most 150 per army; the number shows the real size.
 
 ## Open
 
