@@ -208,7 +208,7 @@ the `[-1, 1]` range and booleans:
 
 | Control type | Value |
 |--------------|-------|
-| `button` | `true` while any finger holds it |
+| `button` | `true` while any finger holds it; a press lasts at least 50 ms and the gap before the next at least 40 ms, both longer than the 34 ms send interval, so short and repeated taps are sent |
 | `axis-x` | −1 (left) … 1 (right); returns to 0 on release |
 | `slider` | 0 … 1 along the track; keeps its value on release |
 | `joystick` | `x` right positive, `y` up positive, inside the unit circle; 0.15 dead zone; returns to 0 on release |
