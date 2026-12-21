@@ -9,9 +9,9 @@ export type SheetKey = 'B-01' | 'B-03' | 'B-05';
 
 export interface SheetSource {
   key: SheetKey;
-  /** File name in game/assets/placeholders/large_parking_lot/ (committed). */
+  /** File name in assets/placeholders/large_parking_lot/ (committed). */
   placeholder: string;
-  /** File name in game/assets/Large Parking Lot/ (purchased, local only). */
+  /** File name in assets/Large Parking Lot/ (purchased, local only). */
   purchased: string;
 }
 

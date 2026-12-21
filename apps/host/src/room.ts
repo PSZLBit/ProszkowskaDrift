@@ -81,7 +81,7 @@ export type AvailableCommands = {
   selectGame: boolean;
 };
 
-/** Which round commands the room accepts in each phase (protocol-v2.md, room-core). */
+/** Which round commands the room accepts in each phase (protocol.md, room-core). */
 export function availableCommands(phase: Phase): AvailableCommands {
   const betweenRounds = phase === 'attract' || phase === 'ready' || phase === 'results';
   return {

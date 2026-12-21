@@ -1,9 +1,11 @@
 # ADR-0003: Session Lifecycle, Reconnect, and Recovery
 
-Status: Decided
-Last updated: 2026-11-10
+Status: Superseded
+Last updated: 2026-12-21
 Date: 2026-11-09
 Owner: Team
+
+> **Superseded by ADR-0006 and D-67 (2026-12-21) for the local system: the fixed-tablet model, the Go supervisor, and the festival launcher are gone. The reconnect, slot reservation, kick, and all-disconnected pause rules (D-24) live on in `packages/room-core` and are specified in `06-development/protocol.md`.**
 
 ## Context
 

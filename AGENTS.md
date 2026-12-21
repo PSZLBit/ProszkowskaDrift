@@ -2,58 +2,47 @@
 
 ## Project Context
 
-Proszkowska Drift (working title) is a local multiplayer arcade parking game.
-One to four players use four team-owned Samsung tablets (Android 4.4.2, API 19)
-as controllers. A laptop runs the game and shows it on a TV/monitor. Players
-complete a sequence of parking tasks in three-minute rounds and score points for
-speed, precision, and clean driving. No accounts, no internet play, no personal
-data. Drift and racing are post-MVP.
+Proszkowska Drift (working title) is a hosted multi-game party platform whose
+first game is a top-down arcade parking time attack. A gamemaster signs in
+(invite-only, GitHub) and opens the host page in a browser; the page is the game
+screen on a TV or monitor and shows a QR code. One to four players join with
+their own phones and get a controller chosen for the game. Players complete a
+sequence of parking tasks in three-minute rounds and score points for speed,
+precision, and clean driving. No player accounts and no personal data of
+players. Drift and racing are post-MVP.
 
-Monorepo layout (D-07): `server/` (Go), `game/` (Godot 4, the local client
-until the H8 cutover; the Phaser game moved to `games/proszkowska-drift` in H6,
-D-63), `controller-android/` (minimal Kotlin, API 19), `documentation/`.
-
-Planned platform (D-49 to D-52, ADR-0006, Decided 2026-12-15): the project
-becomes a hosted multi-game web platform. A gamemaster's browser page is the
-game screen and shows a QR code; players join with their own phones and get a
-controller chosen for the game. The backend is a TypeScript Cloudflare Worker
-with one Durable Object per room (free plan). The tablets, the Kotlin app, and
-the Go server are retired at the cutover (H8). Until then the local system above
-is the implemented one. Work follows
-`documentation/06-development/hosted-platform-plan.md` (phases H0–H8).
+Monorepo layout (root npm workspaces, D-49 to D-51, D-67): `apps/worker`
+(Cloudflare Worker + `Room` Durable Object), `apps/host` (gamemaster page),
+`apps/controller` (phone controller shell), `games/<id>` (game packages; the
+first is `games/proszkowska-drift`), `packages/{protocol,room-core,sdk,theme}`,
+`e2e/`, and `documentation/`. The local system (Go server, Godot game, Android
+tablets, `controller-android/`) was retired at the cutover (D-67); ADR-0006 and
+`documentation/06-development/hosted-platform-plan.md` describe the platform.
 
 ## Current Decisions
 
 - D-19: top-down 2D parking time attack; 1–4 independent players; fixed map;
   five tasks per player; environment collisions only.
-- D-20: Android 4.4.2 controller; minimal Kotlin; plain Views; no Compose, no
-  OkHttp 4, and no AndroidX unless a library is proven API 19 compatible;
-  compatibility is a Sprint 0 gate, with a minimal Java app as fallback.
-- D-21: fixed tablets auto-connect to a configured server and reclaim slots with
-  a random device token; QR/manual address is only a setup fallback.
-- D-22: Go server + game client + minimal Kotlin controller; WebSocket + JSON;
-  server owns session/input authority, game owns simulation/scoring; in-memory.
-  The game client is changed by D-43 (see below).
-- D-23: 60 FPS display, 20–30 Hz input, ≤100 ms input-to-visible target.
+- D-23: 60 FPS display, input at most 30 Hz, ≤100 ms input-to-visible target.
 - D-24: a disconnected car stops and its slot is reserved; all-disconnected
-  pauses; late join is between rounds; game/server crashes restart to `Attract`.
-- D-25: in-memory state only; no accounts, names, photos, or personal data.
+  pauses; late join is between rounds.
+- D-25: transient state only; no player accounts, photos, or personal data
+  (amended by D-54 for gamemasters and D-65 for ephemeral player names).
 - D-27: one-week sprints, weekly demo/retro, GitHub Projects, DoR/DoD, peer
   review, CI, AI-assistance disclosure.
 - D-28: working agreement: English artifacts, small regular commits with
   conventional prefixes, test-first for pure logic, tests or documented manual
-  hardware checks for behavior changes.
+  checks for behavior changes.
 - D-29: on a task branch, commit each coherent step without waiting; pushing,
   merging, and opening a PR still require an explicit request.
 - D-30: project docs are published as a read-only MkDocs site on GitHub Pages;
   `documentation/` remains the source of truth.
-- D-43: the game client moves from Godot 4 (GDScript) to Phaser 3 + TypeScript
-  (strict), built with Vite, tested with Vitest and Playwright, run as a
-  fullscreen browser page on the laptop. Godot stays the implemented client
-  until the cutover (migration plan P8); see ADR-0005.
-- D-44: the Phaser spike is waived; MVP implementation of the Phaser client
-  starts directly, gated by the P7 parity gate before cutover and by the
-  target-laptop checks (D-23).
+- D-34: purchased third-party art stays out of Git; credits in
+  `games/proszkowska-drift/assets/CREDITS.md`; hosting it for the web game is
+  issue #129.
+- D-43/D-45/D-46: the game is Phaser 3 + TypeScript (strict), built with Vite,
+  tested with Vitest and Playwright; custom arcade car model, HUD drawn in the
+  scene. Its local client is superseded by D-63.
 - D-49: hosted multi-game platform; host page in the gamemaster's browser is
   the screen and room owner; phones join by QR code; hosted-only; tablets and
   `controller-android/` retired at cutover.
@@ -62,8 +51,8 @@ is the implemented one. Work follows
   Assets; Go server ported and removed at cutover.
 - D-51: games are packages `games/<id>/` with a manifest, a screen module, and a
   declarative controller layout or a custom controller module loaded on demand.
-- D-52: protocol version 2 (`06-development/protocol-v2.md`); version 1 stays
-  implemented until cutover.
+- D-52: protocol version 2 (`06-development/protocol.md`); version 1 was
+  removed at the cutover.
 - D-55: the protocol v2 contract is final and implemented in
   `packages/protocol` (root npm workspaces): controller input `seq` in the
   envelope, derived layout input keys, custom `inputSchema`, manifest rules.
@@ -83,7 +72,7 @@ is the implemented one. Work follows
   the Worker's assets under `/play/` and served for `/j/<code>`;
   `packages/sdk` with the reconnecting connection and send-on-change
   scheduler (30 Hz, 4 Hz keepalive, `playing` only); control value ranges are
-  in `protocol-v2.md`.
+  in `protocol.md`.
 - D-61: host page `apps/host` (Preact, `qrcode-generator`) built into the
   Worker's assets under `/host/` and served for `/`: sign-in gate, lobby, QR
   code, players, kick, round controls, fullscreen, host resume from
@@ -104,7 +93,7 @@ is the implemented one. Work follows
   accepted risk with Workers Paid as the fallback.
 - D-65: hosted players may give an optional ephemeral name (at most 12
   characters, room state only, never in D1, logs, or phone storage); amends
-  D-25 for that field. Decided, not yet implemented (`protocol-v2.md`).
+  D-25 for that field. Decided, not yet implemented (`protocol.md`).
 - D-66: hosted platform look: white, cobalt `#1E5EFF`, and rose `#FF3B8D`;
   Big Shoulders and Atkinson Hyperlegible Next, self-hosted; cobalt screens
   for what is read from the couch (TV room, phone), white desk pages for the
@@ -114,8 +103,12 @@ is the implemented one. Work follows
   GitHub per D-58, single-use invitation links, accounts in Cloudflare D1).
   Players still have no accounts. This amends D-12 and D-25 for the gamemaster
   role only.
+- D-67: cutover done (issue #110): `server/`, the Godot files in `game/`,
+  `controller-android/`, and their CI jobs are removed; protocol v1 is gone and
+  `protocol.md` is the v2 contract; the docs describe the hosted platform. The
+  hosted game has no purchased art yet (#129).
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
-  on the real tablets. Do not hard-code a scheme as final.
+  on real phones. Do not hard-code a scheme as final.
 
 Decisions are recorded in `documentation/05-architecture-decisions/decision-log.md`.
 A `TBD` row blocks production implementation; only a timeboxed spike (D-18) may
@@ -179,7 +172,7 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
 - English, imperative summary, conventional prefix:
   `<type>(<scope>): <summary>`.
 - Types: `feat`, `fix`, `docs`, `test`, `chore`, `spike`.
-- Scopes: `server`, `game`, `controller`, `docs`, `ops`.
+- Scopes: `worker`, `host`, `game`, `controller`, `protocol`, `docs`, `ops`.
 - Commit small and regularly: one logical change per commit, and commit each
   coherent step instead of batching days of work.
 - Never bundle unrelated refactors, formatting, or generated files.
@@ -196,8 +189,8 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
 ### Way of Working
 
 - Work in small vertical slices. Prefer a working end-to-end path over a broad
-  unfinished layer. Demo on the real target hardware every week when the work
-  touches the controller, game, or network.
+  unfinished layer. Demo on real devices (a phone and the gamemaster's laptop with a
+  display) every week when the work touches the controller, game, or network.
 - **Test-first for pure logic:** scoring, task assignment, session/slot logic,
   input validation, protocol parsing. Red → green → refactor.
 - **Manual check first for UI, visual, and hardware behavior:** write the check
@@ -211,7 +204,7 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
 - Prefer the simplest solution that fits the documented design. No speculative
   abstraction, new dependency, or new runtime without a decision.
 - Definition of Done: `documentation/06-development/workflow.md`. Do not mark an
-  item done before docs, tests, review, CI, and applicable hardware checks are
+  item done before docs, tests, review, CI, and applicable device checks are
   complete.
 
 ## Working Guidelines
@@ -219,39 +212,32 @@ Detailed process: `documentation/06-development/workflow.md`. Detailed testing:
 - Inspect the repository before making changes and follow its existing structure
   and conventions.
 - Do not introduce a new server language, game engine, transport, database,
-  hosting platform, or major library. The MVP stack is fixed by D-22 and
-  ADR-0001; the hosted platform stack (Cloudflare Workers + Durable Objects,
-  TypeScript, Preact, `qrcode-generator`) is fixed by D-49/D-50 and ADR-0006.
-  Any other change requires a new dated decision/ADR.
+  hosting platform, or major library. The platform stack (Cloudflare Workers +
+  Durable Objects, TypeScript, Preact, Phaser, `qrcode-generator`) is fixed by
+  D-49/D-50 and ADR-0006. Any other change requires a new dated decision/ADR.
 - Do not introduce Rust, Next.js runtime code, a database, or a cloud service
   other than Cloudflare Workers + Durable Objects (D-50). The one exception is
   D-54: Cloudflare D1 for gamemaster accounts and invitations, and GitHub OAuth
-  for gamemaster sign-in (D-58). Keep the stack to Go,
-  TypeScript, and Kotlin until the hosted-platform cutover (H8), and to
-  TypeScript after it. GDScript is only the legacy client until the D-43
-  cutover.
-- Until the hosted-platform cutover, respect Android 4.4.2 (API 19) in
-  `controller-android/`. Check every Android dependency against API 19; prefer
-  no dependency over a risky one. See ADR-0002. New phone controller code
-  (`apps/controller`) targets current mobile browsers (Android Chrome, iOS
-  Safari) instead.
-- The server is authoritative for session actions and input authenticity. The
-  game is the trusted local simulation/scoring module. Controllers never talk to
-  the game directly.
-- Sessions hold transient state only: slots, device tokens, connection handles,
-  game state, scores. Discard at session end. Do not store accounts, names,
-  photos, Android IDs, or other personal data. The only exception is the
+  for gamemaster sign-in (D-58). The stack is TypeScript only. Storing game art
+  (#129) needs its own decision first.
+- Phone controller code (`apps/controller`) targets current mobile browsers
+  (Android Chrome, iOS Safari).
+- The room (Worker and Durable Object) is authoritative for session actions and
+  input authenticity. The game is the trusted simulation/scoring module of its
+  own room. Controllers never talk to the game directly.
+- Sessions hold transient state only: slots, hashed player tokens, connection handles,
+  game state, scores. Discard at room end. Do not store player accounts, photos,
+  device IDs, or other personal data. The only exception is the
   gamemaster account (D-54): provider user ID and e-mail address in D1, nothing
   else. The ephemeral player name of D-65 is allowed in room state only.
 - Keep authorization boundaries clear: slot assignment, kick, start/pause/reset/
-  end, and input validity are enforced on the server. Never rely on controller UI
+  end, and input validity are enforced in the room. Never rely on controller UI
   visibility.
-- Do not implement Post-MVP features (racing, drift, extra task types, web host
-  panel) without a new decision. Keep the perimeter loop in the map, but do not
+- Do not implement Post-MVP features (racing, drift, extra task types, a second host
+  device) without a new decision. Keep the perimeter loop in the map, but do not
   build racing.
 - Use a timeboxed spike (D-18) only to resolve a specific TBD; spike code is
-  throwaway and is not merged as production. The Phaser spike planned in
-  ADR-0005 is waived (D-44).
+  throwaway and is not merged as production.
 - Add or update focused tests for behavior changes. Check the repository for its
   current test and build commands before running verification; report any checks
   that could not be run.

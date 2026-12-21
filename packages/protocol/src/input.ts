@@ -10,7 +10,7 @@ export type InputValues = { axes: Record<string, number>; buttons: Record<string
 
 /**
  * Checks the shape and value ranges of `{axes, buttons}`. Out-of-range values
- * are rejected, not clamped (protocol-v2.md, Validation). Missing maps are empty.
+ * are rejected, not clamped (protocol.md, Validation). Missing maps are empty.
  */
 export function parseInputValues(data: JsonObject): Result<InputValues> {
   const rawAxes = data['axes'] === undefined ? {} : data['axes'];

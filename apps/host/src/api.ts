@@ -1,4 +1,4 @@
-/** The Worker's gamemaster API, as the host page uses it (protocol-v2.md, D-58). */
+/** The Worker's gamemaster API, as the host page uses it (protocol.md, D-58). */
 export type CreateRoomResult = { ok: true; code: string; hostToken: string } | { ok: false; status: number; error: string };
 
 export type HostApi = {
