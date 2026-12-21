@@ -14,6 +14,11 @@ async function phone(browser: Browser, code: string, name?: string): Promise<Pag
   return page;
 }
 
+/** The Create room button of one game on the game list. */
+function createRoomButton(host: Page, game = 'Proszkowska Drift') {
+  return host.locator('.game-row', { has: host.getByRole('heading', { name: game }) }).getByRole('button', { name: 'Create room' });
+}
+
 function player(host: Page, slot: number) {
   return host.locator(`.player[data-slot="${slot}"]`);
 }
@@ -25,6 +30,7 @@ function carPosition(host: Page, slot: number) {
 
 declare global {
   interface Window {
+    __pdBash?: { stage(): string; fighterX(slot: number): number | null };
     __pdDrift?: { phase(): string; carCount(): number; carPosition(slot: number): { x: number; y: number } | null };
   }
 }
@@ -82,9 +88,9 @@ test('host controls look different when hovered and when pressed', async ({ brow
   await expectFeedback(host, host.getByRole('button', { name: 'Sign out' }));
   await expectFeedback(host, host.getByRole('button', { name: 'Delete account…' }));
   await host.locator('.account-menu summary').click();
-  await expectFeedback(host, host.getByRole('button', { name: 'Create room' }));
+  await expectFeedback(host, createRoomButton(host));
 
-  await host.getByRole('button', { name: 'Create room' }).click();
+  await createRoomButton(host).click();
   const code = (await host.getByLabel('Room code').textContent())!.trim();
   const guest = await phone(browser, code);
   await expect(player(host, 1).locator('.player-status')).toHaveText('Connected');
@@ -116,7 +122,7 @@ test('a signed-in host plays a full round of Proszkowska Drift with two phones',
 
   // Create a room: QR code and code are shown, and the game's screen loads
   // behind the lobby (it is shown once a round starts, D-66).
-  await host.getByRole('button', { name: 'Create room' }).click();
+  await createRoomButton(host).click();
   const code = (await host.getByLabel('Room code').textContent())!.trim();
   expect(code).toMatch(/^[A-Z2-9]{5}$/);
   await expect(host.locator('svg.qr')).toHaveAttribute('data-text', `http://localhost:8799/j/${code}`);
@@ -178,7 +184,7 @@ test('a signed-in host plays a full round of Proszkowska Drift with two phones',
   await expect(first.locator('.phase')).toHaveText('Get ready');
   await expect(first.locator('.status')).toHaveText('');
 
-  // Change the game between rounds (one game: the room state refreshes).
+  // Picking the same game again only refreshes the room state.
   await host.locator('.game-switch select').selectOption('proszkowska-drift');
   await expect(host.locator('.game-switch select')).toBeEnabled();
 
@@ -186,8 +192,78 @@ test('a signed-in host plays a full round of Proszkowska Drift with two phones',
   await host.getByRole('button', { name: 'End room…' }).click();
   await host.getByRole('button', { name: 'End for everyone' }).click();
   await expect(host.getByText('The room has ended.')).toBeVisible();
-  await expect(host.getByRole('button', { name: 'Create room' })).toBeVisible();
+  await expect(createRoomButton(host)).toBeVisible();
   await expect(first.getByText('The room has ended. Thanks for playing!')).toBeVisible();
+
+  await hostContext.close();
+});
+
+/** Drags the pad's stick to one side, holds it while `check` runs, and lets go. */
+async function holdStick(page: Page, dx: number, check: () => Promise<void>): Promise<void> {
+  const box = (await page.locator('[data-control="stick"]').boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y, { steps: 3 });
+  await check();
+  await page.mouse.up();
+}
+
+test('switching the game between rounds swaps the pad, and two phones fight in Super Bash Folds', async ({ browser }) => {
+  // Loads two games and a pair of fighters, drawn in software on CI.
+  test.setTimeout(120_000);
+  const hostContext = await browser.newContext({ storageState: STORAGE_STATE });
+  const host = await hostContext.newPage();
+  await host.goto('/');
+  await createRoomButton(host).click();
+  const code = (await host.getByLabel('Room code').textContent())!.trim();
+  const first = await phone(browser, code, 'Ana');
+  const second = await phone(browser, code);
+  const picker = host.locator('.game-switch select');
+  for (const page of [first, second]) {
+    await expect(page.locator('[data-control="forward"]')).toBeVisible();
+  }
+
+  // Drift's layout pad is replaced by the game's own pad, without a reload.
+  await picker.selectOption('super-bash-folds');
+  for (const page of [first, second]) {
+    await expect(page.locator('.sbf-pad')).toBeVisible();
+    await expect(page.locator('[data-control="forward"]')).toHaveCount(0);
+  }
+  await expect(host.locator('.player')).toHaveCount(2);
+  await expect.poll(() => host.evaluate(() => window.__pdBash?.stage()), { timeout: 20_000 }).toBe('idle');
+
+  // The round opens with the fighter select: P1 moves one to the right, onto P2's fighter.
+  await host.getByRole('button', { name: 'Start round' }).click();
+  await expect(host.getByRole('heading', { name: 'Pick your fighter' })).toBeVisible();
+  await expect(first.locator('.sbf-pad-status')).toHaveText('Pick your fighter, then press Attack');
+  await holdStick(first, 60, () => expect(host.locator('.sbf-card').nth(1).locator('.sbf-tag-1')).toHaveText('Ana'));
+  await first.locator('[data-control="attack"]').click();
+  await expect(first.locator('.sbf-pad-status')).toHaveText(/^Locked in: /);
+  await second.locator('[data-control="attack"]').click();
+  await expect(second.locator('.sbf-pad-status')).toHaveText('That fighter is taken');
+  await holdStick(second, 60, () => expect(host.locator('.sbf-card').nth(2).locator('.sbf-tag-2')).toBeVisible());
+  await second.locator('[data-control="attack"]').click();
+
+  // The fight: P1's phone moves P1's fighter only.
+  await expect.poll(() => host.evaluate(() => window.__pdBash?.stage()), { timeout: 40_000 }).toBe('fight');
+  await expect(first.locator('.sbf-pad-status')).toHaveText(/: 3 lives left$/);
+  const start = await host.evaluate(() => window.__pdBash!.fighterX(1)!);
+  await holdStick(first, -60, () =>
+    expect.poll(() => host.evaluate(() => window.__pdBash!.fighterX(1)!), { timeout: 20_000 }).toBeLessThan(start - 20),
+  );
+
+  // A phone that reloads mid-round gets its seat, the same pad, and its status back.
+  await second.reload();
+  await second.getByRole('button', { name: 'Join room' }).click();
+  await expect(second.locator('.sbf-pad-status')).toHaveText(/lives? left$/);
+
+  // Back to the first game: the pad is swapped again.
+  await host.getByRole('button', { name: 'Reset' }).click();
+  await picker.selectOption('proszkowska-drift');
+  await expect(first.locator('[data-control="forward"]')).toBeVisible();
+  await expect(first.locator('.sbf-pad')).toHaveCount(0);
+  await expect.poll(() => host.evaluate(() => window.__pdBash === undefined)).toBe(true);
 
   await hostContext.close();
 });
