@@ -1,7 +1,7 @@
 # Documentation — Source of Truth
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 ![Proszkowska Drift banner](assets/banner.png)
 
@@ -80,7 +80,8 @@ Superseded decisions stay in the log. Do not delete history.
   2; [ADR-0006](05-architecture-decisions/adr-0006-hosted-web-platform.md), plan
   in [`hosted-platform-plan.md`](06-development/hosted-platform-plan.md). The
   local Go + Godot + Android stack (D-22, D-20, D-21) is retired; ADR-0001 to
-  ADR-0003 and ADR-0005 are kept as history.
+  ADR-0003 and ADR-0005 are kept as history. Why and how the stack changed:
+  [ADR-0007](05-architecture-decisions/adr-0007-typescript-cloudflare-pivot.md).
 - Accounts: gamemasters are invite-only with GitHub sign-in (D-54, D-58);
   players have none.
 - Real-time: 60 FPS, 20–30 Hz input, ≤100 ms target (D-23).
