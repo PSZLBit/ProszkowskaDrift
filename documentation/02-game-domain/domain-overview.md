@@ -1,7 +1,10 @@
 # Game Domain Overview
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
+
+This file covers the first game, Proszkowska Drift. The other two are in
+[`super-bash-folds.md`](super-bash-folds.md) and [`army-rush.md`](army-rush.md).
 
 ## Concept
 
@@ -16,19 +19,22 @@ The MVP deliberately contains one core task: park in the assigned spot. Parking
 task variants are expressed through spot shape, tightness, and required facing,
 not through separate game systems. Drift and racing are post-MVP.
 
+Today each player gets one task on a four-spot map (the MFD baseline, D-38). What
+is built and what is still a design is listed in
+[`game-design.md`](game-design.md#implementation-state-2026-12-22).
+
 ## System Shape (Decided)
 
 Parts of the hosted platform in one monorepo (D-49 to D-51; see
 `06-development/architecture.md`):
 
-- `apps/controller` — the phone controller shell. Sends input and displays
-  task/score/time. No game rendering.
+- `apps/controller` — the phone controller shell. Sends input and shows the
+  phase and a status line from the game. No game rendering.
 - `apps/worker` — the Cloudflare Worker and the room Durable Object. Own rooms,
   player slots, input validation, reconnects, and host commands.
 - `apps/host` and `games/proszkowska-drift` — the host page in the gamemaster's
   browser and the Phaser game module it loads. The game owns the simulation,
-  collisions, parking detection, scoring, HUD, attract mode, and fullscreen
-  display.
+  collisions, parking detection, scoring, and HUD.
 - `Display / Screen` — the TV or monitor showing the host page: the game, scores,
   and results.
 
@@ -40,13 +46,14 @@ is a WebSocket JSON protocol documented in `06-development/protocol.md`.
 
 1. `Room created` — the signed-in gamemaster opens the host page and creates a
    room; the page shows the QR code.
-2. `Attract` — display shows the title, instructions, and a prompt to start.
+2. `Attract` — the lobby is shown. An animated attract mode is MVP work.
 3. `Ready` — phones join by QR code, register their player tokens, and receive
    slots and colors. The host sees the connected player count.
-4. `Countdown` — host starts a round; display counts down 3–2–1.
+4. `Countdown` — a 3–2–1 countdown. MVP work: today the round starts at once.
 5. `Playing` — three-minute round. Inputs are validated and forwarded to the
    game; the game simulates, scores, and renders.
-6. `Results` — scores, winner, and per-player task summary for about 15 seconds.
+6. `Results` — scores, winner, and per-player task summary, until the host goes
+   on. The automatic return after about 15 seconds is MVP work.
 7. `Next round or end` — host starts the next round or ends the room.
 
 State transitions must be explicit in code. No silent transitions.

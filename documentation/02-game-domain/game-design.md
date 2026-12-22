@@ -1,18 +1,29 @@
 # Game Design — Proszkowska Drift MVP
 
 Status: Draft
-Last updated: 2026-12-21
-
-The MFD subset is baselined in the "MFD Baseline" section below (D-38,
-2026-11-10). The full GDD remains issue #32 and is deferred to the MVP
-stretch/Post-MVP; the rest of this document stays Draft until those changes
-land.
+Last updated: 2026-12-22
 
 This document defines the first playable game. Core rules are agreed in D-19;
 numeric values are initial tuning targets and should be changed only after a
-playtest, with the reason recorded here. Sections after the MFD Baseline
-describe the MVP/full game; where they differ, the MFD Baseline wins for the
-MFD.
+playtest, with the reason recorded here.
+
+The game in `games/proszkowska-drift` implements the "MFD Baseline" section
+below (Decided, D-38). Sections after it describe the MVP, which is a Draft and
+mostly not built. Where they differ, the MFD Baseline is what the game does.
+
+## Implementation State (2026-12-22)
+
+| Part | State |
+|---|---|
+| Map with four spots, planters, and speed bumps; car movement and collisions | Implemented |
+| One exclusive task per player, parking detection, time/precision/collision score | Implemented |
+| 180 s round with early finish; pause, resume, reset, end, and kick from the host page | Implemented |
+| Timer, scoreboard, and results on the display | Implemented; players appear as `P1`–`P4`, not by name (D-65) |
+| Phone feedback: spot, points, and rank as one status line; vibration (D-63) | Implemented; no score or round time during play |
+| Purchased map and car art | Not in the hosted build; placeholders until #129 |
+| Five tasks per player, 24 spots, auto-skip, finish bonus, ratings on screen | Not implemented (MVP) |
+| Countdown, animated attract mode, automatic return from the results | Not implemented (MVP) |
+| Racing, drift, extra task types | Not implemented (Post-MVP) |
 
 ## Design Goals
 
@@ -26,15 +37,13 @@ MFD.
 
 ## MFD Baseline (Decided 2026-11-10)
 
-Status: Decided for the Minimum Festival Demo (MFD). This section is the single
-implementation source for #46 and #47 and is recorded as D-38. The rest of this
-document remains Draft for the full GDD (#32); where an MVP section differs,
-this section wins for the MFD.
+Status: Decided for the Minimum Festival Demo (MFD), recorded as D-38, and
+implemented in the hosted game (D-63).
 
 Rules below are scoped as **MFD**, **MVP**, or **Post-MVP**. Subsection headings
 carry the tier, and the table below summarizes the boundaries:
 
-- **MFD** — required for the festival demo; #46 and #47 must implement it.
+- **MFD** — the implemented game.
 - **MVP** — part of the first complete game; not required for the MFD.
 - **Post-MVP** — explicitly outside the first playable game.
 
@@ -49,8 +58,9 @@ carry the tier, and the table below summarizes the boundaries:
 | Auto-skip | No | 45 s | — |
 | Finish bonus | No | +100 +5/s, cap +150 | — |
 | Scoring | time + basic precision + collisions | full precision + ratings | — |
-| Controller task/score feedback | No; the display is the only HUD | Yes | — |
-| Countdown / attract loop / host pause-reset-kick flows | No | Yes | — |
+| Controller task/score feedback | Status line and vibration (D-63) | Task, score, and round time | — |
+| Countdown / attract loop | No | Yes | — |
+| Host pause, resume, reset, kick | Yes, from the host page (D-61) | Yes | — |
 | Results | host starts the next round | about 15 s, then host | — |
 | Racing / drift | No | No | Yes |
 
@@ -241,13 +251,13 @@ player completed a task; otherwise the display shows `Winner: none`.
 
 ```text
 Attract or Ready
-  -> host Enter -> Playing (180 s)
+  -> host Start -> Playing (180 s)
   -> Results
-  -> host Enter -> Playing ...
+  -> host Start -> Playing ...
 ```
 
-- `Attract` or `Ready`: the map and scoreboard are visible; the display shows
-  the start prompt of the host page. The MFD has no animated attract loop; the
+- `Attract` or `Ready`: the host page's lobby covers the map; the game's state
+  line says that it waits for the host. The MFD has no animated attract loop; the
   room's initial `attract` phase uses the same static screen.
 - The host page's Start button sends `host_command start` from either phase; the
   room validates it and echoes `host_command start` with the new `roundId`. The
@@ -266,19 +276,15 @@ Attract or Ready
   `results` and echoes `host_command start` with the next `roundId`. The game
   resets scores and tasks, then starts the next round.
 - A single disconnect: the car stops, the slot and task stay reserved, and
-  reconnect resumes control. All-disconnected pause follows D-24; the MFD
-  acceptance check covers a single disconnect, not the all-disconnected pause.
+  reconnect resumes control. When all phones are gone, the room pauses the round
+  (D-24).
 - If the host page loses its room connection and is reloaded, the game abandons
   a lost round (`protocol.md`): tasks,
   scores, and the timer are cleared, the cars return to their spawns, and the
   host starts a new round after the game reconnects.
-- Countdown, an animated attract mode, and the full host pause/resume/reset/kick
-  flows are MVP and are not MFD acceptance. The game must still apply the
-  matching `host_command` without corrupting the round: `pause` freezes input
-  and the timer, `resume` continues, `reset` returns to `Ready`, and `kick`
-  clears the slot.
-- Crash recovery follows D-24 and is festival-ready (M3) work, not MFD
-  acceptance.
+- The host page's other buttons work during a round: `pause` freezes input and
+  the timer, `resume` continues at once without a countdown, `reset` returns to
+  `Ready`, and `kick` clears the slot.
 
 ### HUD and Results (MFD)
 
@@ -290,11 +296,12 @@ Layout:
 | Scoreboard | top right, one row per slot: color chip, `P1`–`P4`, score, current spot/status, hit count |
 | Target | filled translucent rectangle in the player's color, 4 px border, `A-01`–`A-04` label |
 | State line | bottom center |
-| Results panel | centered, about 600×480, title, winner, one row per active player, host prompt |
+| Results panel | centered, about 600×480, title, winner, one row per active player |
 
 - The whole map is visible; there is no minimap.
-- The display is the only renderer. The MFD phone shows connection state and
-  controls only; task/score/time feedback is MVP.
+- The display is the only renderer. The phone shows the connection state, the
+  phase, the controls, and a status line: `Park in A-02`, `Parked! +120`, then
+  the rank, for example `1st · 120 pts`. It vibrates on a hit and on parking.
 - Use the slot colors and labels from the protocol (`P1` red, `P2` blue, `P3`
   green, `P4` yellow).
 - No names or personal data (D-25).
@@ -303,13 +310,13 @@ Exact copy:
 
 | State | Copy |
 |---|---|
-| Attract / Ready | `Press Enter to start` |
+| Attract / Ready | `Waiting for the host to start` |
 | Playing | `Drive to your spot` |
 | Player completes | `P1 parked!` for about 2 s |
-| Player disconnects | `P1 reconnecting` |
+| Paused | `Paused` |
+| Player disconnects | `Reconnecting` in the player's scoreboard row |
 | Round end | `Round over` |
 | Winner | `Winner: P2` or `Winner: none` |
-| Prompt | `Press Enter to start the next round` |
 
 Scoreboard rows (examples):
 
@@ -330,8 +337,6 @@ Winner: P2
 2. P1    74   Parked   1 hit    18.9 s
 3. P4     0   No park  0 hits   -
 4. P3     0   No park  3 hits   -
-
-Press Enter to start the next round
 ```
 
 The example assumes maximum precision (centered, aligned parks) for the two
@@ -345,16 +350,13 @@ completing players: 103 = 63 time + 40 precision at 12.4 s, and
 - The results panel does not auto-hide in the MFD; the host starts the next
   round. The MVP may add a ~15 s auto-return.
 - Minimum text sizes: timer 48 px, score rows 28 px, results title 48 px, and
-  results rows 28 px at 1920×1080. Verify readability on the target TV (#47
-  manual check).
+  results rows 28 px at 1920×1080. Verify readability on the target TV
+  (H7 check 2 in `06-development/testing.md`).
 
-### Protocol and Config (MFD)
+### Round Data (MFD)
 
-- `config` for the MFD: `roundDurationMs = 180000`, `tasksPerPlayer = 1`, and
-  `maxPlayers = 4`.
-- The game uses `tasksPerPlayer` 1 for the MFD baseline (#46). The MVP restores
-  5 when the five-task rules land.
-- `game_ready.mapVersion` is `proszkowska-mfd-1`.
+- A round lasts 180 s, or the length given with `?roundSeconds=` on the host page
+  (5–600 seconds, D-63). `maxPlayers` is 4 in the manifest.
 - `host_command start` carries the room's new `roundId`; the game uses it for
   task IDs, spot rotation, and `round_result`.
 - The game computes `task_result` on completion and `round_result` when the round
@@ -367,7 +369,6 @@ completing players: 103 = 63 time + 40 precision at 12.4 s, and
   precision mapping; the MFD does not display it.
 - `round_result` fields: `roundId`, `winnerSlot`, and one score per active slot
   with `slot`, `score`, `tasks` (0 or 1), and `collisions`.
-- Controller task/score/time display is MVP, not MFD.
 - The game sends `phase` with `timeLeftMs` while playing and `results` when the
   round ends; the room remains the phase authority.
 
@@ -376,41 +377,35 @@ completing players: 103 = 63 time + 40 precision at 12.4 s, and
 MFD rules that must not expand without a new decision:
 
 - one task, four spots, no auto-skip, and no finish bonus;
-- display-only HUD, with no controller task feedback;
-- host start, with no countdown, animated attract loop, or host
-  pause/reset/kick flow;
-- single-disconnect handling; all-disconnected pause and crash recovery are
-  MVP/M3 work.
+- phone feedback limited to the status line and vibration of D-63;
+- host start, with no countdown and no animated attract loop.
 
 MVP work (not MFD):
 
 - five tasks and the 24-spot pool;
 - auto-skip, finish bonus, full ratings, and final tuning;
-- controller task/score/time feedback;
-- countdown, animated attract mode, full pause/resume/reset/kick flows,
-  all-disconnected pause, and crash recovery;
+- score and round time on the phone during play;
+- countdown and animated attract mode;
 - about 15 s results auto-return;
 - the final map art and the full obstacle layout.
 
 Post-MVP:
 
 - racing on the perimeter loop, drift, extra task types, anonymous leaderboard,
-  web host panel, and richer art/audio.
+  and richer art/audio.
 
 Explicit open items (no silent TBDs):
 
-- **D-14 / #18** controller input scheme remains TBD. This baseline uses only
+- **D-14** controller input scheme remains TBD. This baseline uses only
   normalized `steer` and `throttle`; it does not choose buttons, a slider, or a
   virtual joystick.
-- **#32** full GDD and the MVP map expansion to 24 spots. The MFD map is the
+- The MVP map expansion to 24 spots has no issue yet. The MFD map is the
   first revision of the single fixed map, not a second map.
 - Final tuning after playtests. Every number in this section is an initial
   Decided value; a change after a playtest is recorded in this document with
   the date and reason, and the Tuning Table is updated. No silent edits.
-- **#48** production controller feedback is MVP; the MFD phone shows controls
-  and connection state only.
 
-Dependencies: D-19, D-26, D-31, D-33, and D-34; #18, #32, #46, and #47; the
+Dependencies: D-19, D-26, D-34, D-41, D-42, and D-63; the
 protocol in `06-development/protocol.md` and the requirements in
 `04-product/requirements.md`.
 
@@ -495,7 +490,7 @@ A task is complete when all of the following are true:
 
 1. All four corners of the car's rectangle are inside the target spot polygon.
 2. The car's speed is below the "parked" threshold.
-3. The conditions hold for 0.5 s continuously.
+3. The conditions hold for 0.3 s continuously (D-42).
 
 On completion, the game records:
 
@@ -510,7 +505,7 @@ blocking the festival queue.
 
 ## Scoring (Initial Tuning)
 
-Note: #47 implements the MFD subset of this formula in
+Note: the game implements the MFD subset of this formula in
 `games/proszkowska-drift/src/scoring/scoreModel.ts` (one task per player, no
 finish bonus) and the MFD timer in `src/round/roundClock.ts`. The MVP restores five tasks,
 auto-skip, the finish bonus, and final tuning.
@@ -599,7 +594,7 @@ No map rendering, no camera, no game state simulation on the phone.
 
 ## Attract and Results
 
-- `Attract`: game title, one-line instruction, "Press ENTER to start", control
+- `Attract`: game title, one-line instruction, control
   hint, and optional anonymous best scores for the event.
 - `Results`: winner, final scores, tasks completed, collisions, and a short
   "next round" prompt.
@@ -630,7 +625,7 @@ No map rendering, no camera, no game state simulation on the phone.
 - Additional task types: delivery/pickup, parallel parking, timed bonus spots,
   obstacle courses.
 - Anonymous event leaderboard, if it remains free of personal data.
-- A web host panel for a second operator device.
+- A second operator device for the gamemaster.
 - Better art, audio, and particle effects.
 
 These require a new decision or a new game-design section. They must not leak
@@ -723,7 +718,7 @@ playtest on T1–T4 is still required by #18.
 - Exact control scheme (D-14): buttons, analog slider, virtual joystick, tilt,
   or a hybrid. See the candidate table and playtest plan above, and issue #18.
   The MFD Baseline uses only normalized `steer` and `throttle`.
-- MVP map expansion to 24 spots and the full obstacle layout (#32). The MFD map
+- MVP map expansion to 24 spots and the full obstacle layout. The MFD map
   is fixed at four spots in the MFD Baseline.
 - Final tuning values after the first playtests; the initial values are in the
   MFD Baseline and the Tuning Table.
@@ -733,7 +728,5 @@ playtest on T1–T4 is still required by #18.
 - Whether the display should show a minimap for target finding or only on-map
   beacons.
 
-Owners and next steps for these items, including the two TBD tuning values, are
-tracked in the decision log's
+Owners and next steps for these items are tracked in the decision log's
 [Open TBD and Validation Items](../05-architecture-decisions/decision-log.md#open-tbd-and-validation-items).
-The MFD subset is owned by Brzana in #45; the full GDD remains #32.
