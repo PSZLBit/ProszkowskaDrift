@@ -654,69 +654,58 @@ into the MVP implementation.
 
 ## Controller Input Scheme (Open, D-14)
 
-D-14 is still `TBD`: the final scheme is chosen by playtesting on real
-phones (issue #18). The hosted game ships an interim four-button layout in its
-manifest (`left`, `right`, `forward`, `reverse`; D-63), which is not a product
-decision. The room validates input against the manifest's layout, so changing
-the layout changes only the manifest and the game's input mapping (`src/host/inputMapping.ts`), not the
-room or protocol.
+D-14 is still `TBD`: the final scheme is chosen by playtesting on real phones.
+Until then every game ships an interim pad, which is not a product decision:
 
-Candidate schemes to playtest on real phones (Android Chrome and iOS Safari), in landscape,
-with at least four people:
+| Game | Interim pad | Decision | Open change |
+|---|---|---|---|
+| Proszkowska Drift | Four buttons, landscape: `left` and `right` on the left side, `forward` and `reverse` on the right side | D-63 | Stack forward above reverse (#142) |
+| Super Bash Folds | Custom pad, landscape: stick on the left, five buttons on the right | D-68, D-69 | Gamepad-style button layout (#139) |
+| Army Rush | Two buttons, landscape: `left` and `right` | D-70 | — |
+
+The rest of this section is about Proszkowska Drift. The room validates input
+against the manifest, so a new scheme changes only the manifest and the game's
+input mapping (`games/proszkowska-drift/src/host/inputMapping.ts`), not the room
+or the protocol. The layout controls `button`, `axis-x`, `joystick`, `dpad`, and
+`slider` are already available; tilt would need a custom controller.
+
+Candidate schemes:
 
 | Scheme | How it maps to `steer`/`throttle` | Pros | Cons / risks |
 |---|---|---|---|
-| Two large touch buttons (left/right) + two buttons (accelerate/brake) | Discrete: `steer` ±1, `throttle` ±1 or 0 | Easiest to hit on old touch screens; predictable; no accidental drift | Coarse control; precision score may suffer; many fingers needed |
-| Virtual joystick (single pad, X = steer, Y = throttle) | Continuous X/Y → `steer`/`throttle` | Fine-grained control; one thumb; good for precision score | Small target on a phone; accidental touches; harder for left-handed players |
-| Analog slider / dial for steering + hold button for throttle | Slider X → `steer`; button → `throttle` | Separates axes; reduces accidental steering; good precision | Two hands or two thumbs; more UI elements on screen |
-| Tilt / accelerometer steering + touch throttle | Sensor X → `steer`; button → `throttle` | Hands-free steering; novel | Sensor access and quality vary by browser and phone; calibration; motion sickness; not accessible while seated |
-| Hybrid: virtual joystick for steering, separate large throttle/brake buttons | Joystick X → `steer`; buttons → `throttle` ±1 | Best precision for steering with reliable throttle | More UI; must avoid overlap with joystick |
+| Two steering buttons + two throttle buttons (shipped) | Discrete: `steer` ±1, `throttle` ±1 or 0 | Easy to hit without looking; predictable | Coarse control; precision score may suffer |
+| Virtual joystick (X = steer, Y = throttle) | Continuous X/Y → `steer`/`throttle` | Fine control; one thumb | Accidental touches; harder for left-handed players |
+| Slider for steering + buttons for throttle | Slider X → `steer`; button → `throttle` | Separates axes; good precision | More elements on screen |
+| Joystick for steering + separate throttle buttons | Joystick X → `steer`; buttons → `throttle` ±1 | Precise steering with reliable throttle | The two areas must not overlap |
+| Tilt steering + touch throttle | Sensor X → `steer`; button → `throttle` | Hands-free steering | Sensor access differs by browser and phone; calibration; not accessible to everyone |
 
-### Playtest Plan (Issue #18)
+### Playtest Plan
 
-Use the same short course for every scheme so results are comparable: three
-parking tasks, one reverse manoeuvre, and one tight turn. Run each scheme on
-more than one phone, because touch panels and size may differ.
-
-Suggested order, cheapest and most familiar first:
-
-1. Two large touch buttons (digital baseline).
-2. Hybrid joystick + throttle/brake buttons.
-3. Single virtual joystick.
-4. Analog slider + throttle button.
-5. Tilt steering, only if time remains after the touch schemes.
+Use the same short course for every scheme: three parking tasks, one reverse
+manoeuvre, and one tight turn. Test with at least four people, on at least one
+Android phone (Chrome) and one iPhone (Safari), in the order of the table.
+Try tilt only if time remains.
 
 For each scheme and player, record:
 
 - Comfort (1–5) and whether the player would choose it again.
 - Missed inputs and accidental touches per task.
 - Time to complete the course and number of collisions.
-- Readability at arm's length and whether the controls hide the task hint.
 - Handedness, thumb reach, and any accessibility concern.
-- Battery/heat or touch-lag observations on the phones.
+- Phone model and browser.
 
-Decision rule: prefer the scheme with the best comfort and the fewest missed
-or accidental inputs; use course time and collisions as tie-breakers. If two
-schemes are close, prefer the simpler one with fewer on-screen elements. Record
-the recommendation and notes in issue #18, then update D-14 in
-`05-architecture-decisions/decision-log.md` and this section. Do not mark D-14
-decided before those playtests.
+Decision rule: prefer the scheme with the best comfort and the fewest missed or
+accidental inputs; use course time and collisions as tie-breakers. If two schemes
+are close, take the one with fewer elements on screen.
 
-### Interim Check 2026-11-10 (Partial, D-14 stays TBD)
-
-Historical single-tablet check on the retired tablet T2 (D-67) with the spike `InputPadView`: split 2+2 digital
-buttons (LEFT/RIGHT on the left side, FORWARD/REVERSE on the right side) plus
-the header status views (connection status, server address, current task).
-Checked input send, connect, reconnect, and readability at arm's length. No
-comparison data, course timing, collision counts, multi-tablet coverage
-(T1/T3/T4), or accessibility/handedness review was recorded, so this does not
-satisfy the playtest plan above and D-14 remains `TBD`. Full four-person
-playtest on T1–T4 is still required by #18.
+Record the result in the decision log (a new row that resolves D-14) and in this
+section. #18 was closed on 2026-12-22 without a decision, so open a new issue for
+the playtest. Do not mark D-14 decided before it has run.
 
 ## Open Questions
 
 - Exact control scheme (D-14): buttons, analog slider, virtual joystick, tilt,
-  or a hybrid. See the candidate table and playtest plan above, and issue #18.
+  or a hybrid. See the candidate table and playtest plan above.
   The MFD Baseline uses only normalized `steer` and `throttle`.
 - MVP map expansion to 24 spots and the full obstacle layout. The MFD map
   is fixed at four spots in the MFD Baseline.
