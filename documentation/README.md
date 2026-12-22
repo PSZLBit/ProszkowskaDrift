@@ -33,6 +33,7 @@ Always read this file plus `00-meta/documentation-rules.md` and
 
 | Task | Read first |
 |------|------------|
+| Current state of the project | `06-development/project-status.md` |
 | Any coding task | This file + module file(s) + glossary + open decisions in `05-architecture-decisions/decision-log.md` + `06-development/architecture.md` + `06-development/protocol.md` |
 | New feature / requirement | `01-vision-scope/vision-scope.md`, `04-product/requirements.md`, relevant file in `02-game-domain/` and `03-players-sessions/` |
 | Game rules, scoring, round flow | `02-game-domain/domain-overview.md`, `02-game-domain/game-design.md`; for the second game `02-game-domain/super-bash-folds.md`, for the third `02-game-domain/army-rush.md` |
@@ -57,8 +58,9 @@ Always read this file plus `00-meta/documentation-rules.md` and
   reconnect rules, session privacy.
 - `04-product/` — functional and non-functional requirements per component.
 - `05-architecture-decisions/` — decision log and ADRs.
-- `06-development/` — architecture, protocol, workflow, testing, tooling plan,
-  roadmap, sprint reviews, festival runbook.
+- `06-development/` — [project status](06-development/project-status.md),
+  architecture, protocol, workflow, testing, tooling plan, roadmap, sprint
+  reviews, festival runbook.
 - `_templates/` — templates for ADR, decision entry, feature spec.
 
 ## Update Rule
@@ -99,6 +101,6 @@ Superseded decisions stay in the log. Do not delete history.
 - MFD gameplay baseline: one task per player, four-spot map, 180 s round,
   time/precision/collision score (D-38, [ADR-0004](05-architecture-decisions/adr-0004-host-command-roundid.md)).
 - Open: controller input scheme and feedback (D-14), real-phone latency and
-  quota measurements (H7), and game art hosting (#129). The full register with
+  quota figures (D-23), and game art hosting (#129). The full register with
   owners and next steps is in
   [`05-architecture-decisions/decision-log.md`](05-architecture-decisions/decision-log.md#open-tbd-and-validation-items).

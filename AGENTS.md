@@ -19,6 +19,9 @@ first is `games/proszkowska-drift`), `packages/{protocol,room-core,sdk,theme}`,
 tablets, `controller-android/`) was retired at the cutover (D-67); ADR-0006 and
 `documentation/06-development/architecture.md` describe the platform.
 
+What works, what is missing, and what is not verified is in
+`documentation/06-development/project-status.md`.
+
 ## Current Decisions
 
 - D-19: top-down 2D parking time attack; 1–4 independent players; fixed map;
