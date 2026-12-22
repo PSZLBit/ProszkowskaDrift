@@ -3,9 +3,8 @@
 Status: Decided
 Last updated: 2026-12-22
 
-Implementation status is summarized by area below. Per-item reconciliation is
-tracked in [#67](https://github.com/PSZLBit/ProszkowskaDrift/issues/67); items
-are planned unless the summary or the item says otherwise. Game rules and tuning
+Each requirement has a state, checked against the code on `main` (`741cc1c`,
+2026-12-22; #67). Game rules and tuning
 values are in `02-game-domain/game-design.md`; architecture and protocol are in
 `06-development/architecture.md` and `06-development/protocol.md`. The platform
 is described in
@@ -13,25 +12,41 @@ is described in
 requirements of the retired local system (Android tablet controller, Go server,
 Godot game, offline operation) were replaced at the cutover (D-67).
 
-## Implementation Status (2026-12-21)
+## Implementation Status (2026-12-22)
 
-| Area | Status | Evidence |
+- **Implemented:** in the code and covered by automated tests or a documented
+  manual check. It does not mean that the check was run on real devices.
+- **Partial:** the listed part is missing.
+- **Not verified:** a target that needs a measurement or a rehearsal, with no
+  recorded result.
+
+| Requirement | State | Missing or open |
 |---|---|---|
-| Controller (phone) | Implemented: shell, layout renderer, reconnect, wake lock, fullscreen, vibration, custom module loading. Real-phone latency measurements are pending (H7). | `apps/controller`, D-60 |
-| Room (Worker + Durable Object) | Implemented: rooms, tokens, slots, phases, kick, input validation, alarms, gamemaster sign-in. | `apps/worker`, `packages/room-core`, D-56 to D-59 |
-| Host page | Implemented: sign-in gate, lobby, QR code, players, kick, round controls, fullscreen, resume. | `apps/host`, D-61 |
-| Game | Implemented as the hosted module `games/proszkowska-drift`; art is placeholders only until assets are hosted. | D-63, assets issue |
-| Post-MVP | Not implemented | D-26 |
+| `FR-C01`, `FR-C02`, `FR-C04`, `FR-C06`, `FR-C07` | Implemented (D-60) | — |
+| `FR-C03` Feedback | Partial | Score and round time during play; the phone shows the phase, the spot, the points after parking, and the rank (D-63) |
+| `FR-C05` Mobile browsers | Implemented | Check on real phones not recorded (M-H4-PHONES) |
+| `FR-S01` to `FR-S09` | Implemented (D-56 to D-62) | Changing to a smaller game is refused while a high slot is taken (#138) |
+| `FR-G01` Map and display | Implemented | Placeholder art until #129 |
+| `FR-G02` Round | Partial | Countdown |
+| `FR-G03` Parking tasks | Partial | One task and four spots instead of five tasks and 24 spots; no auto-skip |
+| `FR-G04` Movement and collisions | Implemented (D-45) | — |
+| `FR-G05` Detection and scoring | Implemented for one task (D-38, D-42) | Finish bonus |
+| `FR-G06` HUD and results | Partial | Results stay until the host goes on, not 15 s; player names (D-65) |
+| `FR-G07` Attract mode | Not implemented | The lobby is shown instead |
+| `FR-G08` Controller feedback | Partial | Score and round time during play |
+| `FR-G09` Pause and disconnect | Implemented | — |
+| `FR-G10` Future-map hook | Implemented | — |
+| `FR-P01` to `FR-P06` | Post-MVP | — |
+| `NFR-01`, `NFR-02`, `NFR-03`, `NFR-07`, `NFR-08` | Met | — |
+| `NFR-04` Real-time targets | Not verified | No figures recorded (D-23) |
+| `NFR-05`, `NFR-06`, `NFR-09`, `NFR-10` | Not verified | Device checks and rehearsal in `testing.md` not recorded |
 
-The MFD subset is defined in `02-game-domain/game-design.md` ("MFD Baseline",
-D-38). For the MFD, the baseline applies to `FR-G02`, `FR-G03`, `FR-G05`,
-`FR-G06`, and `FR-G09`: 1–4 cars, a shared 180 s timer, one task per player with
-four exclusive target spots, no auto-skip, direct start without a countdown, a
-minimal display HUD, host-started results, and a disconnected car stopping while
-its slot and task stay reserved. The MVP-only parts of those requirements — five
-tasks and the 24-spot pool, auto-skip, finish bonus, ratings, controller
-feedback, countdown, animated attract mode, all-disconnected pause, full
-reset/kick flows, and crash recovery — remain MVP.
+The Minimum Festival Demo (MFD, D-38) is the implemented subset: one task per
+player with four exclusive spots, a shared 180 s timer, and no countdown,
+auto-skip, or finish bonus. The requirements below describe the MVP. Super Bash
+Folds and Army Rush have no numbered requirements; their rules are in
+[`super-bash-folds.md`](../02-game-domain/super-bash-folds.md) and
+[`army-rush.md`](../02-game-domain/army-rush.md).
 
 ## Controller (`apps/controller`, phone browser)
 
@@ -141,6 +156,6 @@ reset/kick flows, and crash recovery — remain MVP.
 
 ## Out of Scope for MVP
 
-Native apps, player accounts/profiles, multiple simultaneous games in one room, multiple maps, map editor, 3D, realistic vehicle
-physics, car-to-car collisions, racing, drift, and persistent leaderboards.
+Native apps, player accounts/profiles, multiple simultaneous games in one room,
+multiple maps, map editor, 3D, realistic vehicle physics, car-to-car collisions, racing, drift, and persistent leaderboards.
 See `01-vision-scope/vision-scope.md`.
