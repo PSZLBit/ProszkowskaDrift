@@ -98,17 +98,15 @@ undecided. Hardware checks stay pending until they are run on the real devices.
 
 | Open item | Owner | Next step | Tracking |
 |---|---|---|---|
-| MFD map, task skip, parking tolerance, and tuning | Brzana | MFD baseline landed as D-38; implement #46/#47; full GDD remains #32 | #46, #47, #32 |
-| Finished-car rendering (hidden, ghosted, or finish area) | Brzana | Rendering is out of the MFD baseline (D-38); decide with the game slice in #47 | #47 |
-| Target-finding UI (minimap vs on-map beacons) | Brzana | On-map beacons are the MFD baseline (D-38); implement in #47 | #47 |
-| Game client host shell: kiosk browser or Electron (D-43, D-44) | Brzana | Resolved by D-49: the host page runs in the gamemaster's own browser; no kiosk or Electron shell. Fullscreen behavior is checked in H5 | D-49 |
-| Serving the game bundle: Go static handler or separate server; supervisor impact (D-43, D-37) | Brzana | Resolved by D-50: the Worker serves all bundles as Static Assets; the supervisor (D-37) is retired at cutover | D-50 |
-| Map authoring tool: Tiled JSON or code-only maps (D-43) | Brzana (open; D-43 Decided) | Decide in P5 | to create |
-| Cloudflare account owner (D-50, D-53, D-57) | Brzana | Record who owns the account. Before the first deploy (H7): apply `apps/worker/migrations` to the D1 database `proszkowskadrift-accounts` (created; its id is in `apps/worker/wrangler.jsonc`) with `wrangler d1 migrations apply proszkowskadrift-accounts --remote`, set the GitHub secrets with `wrangler secret put`, and enter the Workers Builds settings of D-64 with preview builds off (runbook: `gamemaster-accounts.md`, Deploy) | account created, repository connected |
-| Free-plan quota and latency over the internet (D-50, D-23) | Brzana | Measure requests per hour and input-to-visible p50/p95 on real phones in H7; record in `testing.md`; decide on Workers Paid or WebRTC only with a new entry | to create |
-| Controller input scheme and feedback (D-14) | Unassigned (was TracerDS) | The interim four-button layout ships with the hosted game; playtest on real phones and record the chosen scheme here | to create |
-| Game art assets for the hosted game (D-34, D-48, D-67) | Brzana | Decide where purchased art is stored and served, after checking the licence; the web game uses placeholders until then | #129 |
-| Second example game with a custom controller (D-51) | Brzana | Resolved by D-68: Super Bash Folds. Playtest its pad on real phones with D-14 | #109 |
+| Controller input scheme and feedback (D-14) | Unassigned (was TracerDS) | Playtest on real phones with the plan in [`game-design.md`](../02-game-domain/game-design.md#controller-input-scheme-open-d-14) and record the scheme in a new row | None for the decision (#18 was closed without one); pad changes in #139 and #142 |
+| Latency, frame rate, and free-plan quota (D-23, D-50, D-64) | Brzana | #108 was closed on 2026-12-21 as done manually, but no figures are recorded. Write them into the H7 table of [`testing.md`](../06-development/testing.md#hosted-acceptance-checks-h7), or measure again. Workers Paid or WebRTC only with a new row | None (#108 is closed) |
+| Game art for the hosted game (D-34, D-48, D-67) | Brzana | Check the licence, then decide where purchased art is stored and served; placeholders until then | #129 |
+| Changing to a game with fewer players when a high slot is taken | Brzana | Decide whether players move to free lower slots; `protocol.md` specifies the refusal today | #138 |
+| Player names in the Proszkowska Drift scoreboard and results (D-65) | Brzana | Not in the code although #124 is closed: build it or drop it with a new row | None (#124 is closed) |
+| Me page and invitation landing page (D-66) | Brzana | Not in the code although #126 is closed: build them or drop them with a new row | None (#126 is closed) |
+| MVP of Proszkowska Drift: five tasks, 24 spots, auto-skip, finish bonus, countdown, attract mode (D-19, D-26) | Brzana | Decide whether the MVP is still the goal after the pivot to several games | None (#32 is closed) |
+| Finished cars (hidden, ghosted, or finish area) and target finding (minimap or on-map beacons) | Brzana | Today a finished car stays on the map and targets are highlighted on the map; decide after a playtest | None |
+| Cloudflare account owner (D-50, D-53) | Brzana | Record who owns the account; the platform is deployed | None |
 
 The second host control device is Post-MVP (D-26) and is not an open item.
 
@@ -136,7 +134,7 @@ history and have no active artifact.
 | `documentation/README.md`, `00-meta/` | D-04, D-05, D-36, D-71 |
 | [Decision log](decision-log.md) | D-06 |
 | [Vision and scope](../01-vision-scope/vision-scope.md) | D-26, D-49 |
-| [Game design](../02-game-domain/game-design.md) | D-14 (TBD), D-19, D-38 |
+| [Game design](../02-game-domain/game-design.md) | D-14 (TBD), D-19, D-38, D-41, D-42, D-63 |
 | [Players, sessions, and permissions](../03-players-sessions/roles-sessions.md) | D-12, D-24, D-25, D-54, D-65 |
 | [Product requirements](../04-product/requirements.md) | D-19, D-26, D-38 |
 | [ADR-0006](adr-0006-hosted-web-platform.md) | D-49, D-50, D-51, D-54, D-66, D-67 |
@@ -153,12 +151,8 @@ history and have no active artifact.
 
 | Date | Related | Note |
 |---|---|---|
-| 2026-11-10 | D-38 | The MFD gameplay baseline landed; the MFD Baseline section of `game-design.md` is Decided and is the implementation source for #46/#47. The rest of the document stays Draft for the full GDD (#32). |
-| 2026-11-09 | D-14 | Owner set to TracerDS; the input scheme remains TBD in #18 and controller feedback is tracked in #48. |
-| 2026-11-09 | D-21 | The server token/slot reclaim path is implemented. Controller auto-connect is merged (PR #63); real-tablet proof remains pending in #11/#49. |
-| 2026-11-09 | D-20 / ADR-0002 | API 19 compatibility validation is pending. Static inventory is merged (#10/PR #44); APK build is merged (PR #63); install, input, reconnect, and hardware checks remain #11/#48/#49. |
-| 2026-11-09 | D-23 | Latency has not been measured. The targets remain decided, but the evidence is pending in #14. |
-| 2026-11-09 | D-24 / ADR-0003 | The server reconnect and all-disconnected pause path is implemented. The Godot supervisor is implemented (PR #59, D-37); the server-crash launcher remains #50; real-hardware proof remains #49. |
+| 2026-12-22 | D-14, D-23 | The issues #14, #18, and #32 were closed as not needed. This closes the issues, not the decisions: D-14 stays `TBD` and the D-23 targets stay unproven. |
+| 2026-12-22 | D-20, D-21, D-24, D-37 | The notes about the tablets, the Godot client, and the supervisor were removed with the register cleanup (#147); that system is retired (D-67). |
 | 2026-11-09 | D-30 | GitHub Pages deployment is live (HTTP 200; Docs run 41847329287). The earlier pending status is resolved; no decision change. |
 
 ## Rules
