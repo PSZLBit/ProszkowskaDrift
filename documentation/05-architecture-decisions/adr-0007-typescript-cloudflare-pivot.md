@@ -30,7 +30,7 @@ option 3) and rejected it for two reasons: the game needed a reliable local
 rendering and physics loop, and the tablets needed a native Android app anyway,
 so TypeScript would not have reduced the number of runtimes. Internet hosting
 was an explicit non-goal
-([`tech-stack-options.md`](tech-stack-options.md#5-hosting-distribution-display-pc-d-01)).
+([`tech-stack-options.md`](https://github.com/PSZLBit/ProszkowskaDrift/blob/741cc1c/documentation/05-architecture-decisions/tech-stack-options.md#5-hosting--distribution--display-pc-d-01), Git history).
 
 Both reasons stopped applying in December, one at a time.
 
@@ -137,5 +137,5 @@ Each of these needs a new dated decision-log entry.
 
 - [ADR-0001](adr-0001-mvp-architecture.md), [ADR-0002](adr-0002-legacy-android-controller.md), [ADR-0005](adr-0005-phaser-game-client.md), [ADR-0006](adr-0006-hosted-web-platform.md)
 - [Decision log](decision-log.md): D-22, D-43, D-44, D-49 to D-53, D-56, D-63, D-67
-- [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md) — phases H0 to H8 and the reuse map
-- [`tech-stack-options.md`](tech-stack-options.md) — the original comparison
+- [`hosted-platform-plan.md`](https://github.com/PSZLBit/ProszkowskaDrift/blob/741cc1c/documentation/06-development/hosted-platform-plan.md) — phases H0 to H8 and the reuse map (Git history, D-71)
+- [`tech-stack-options.md`](https://github.com/PSZLBit/ProszkowskaDrift/blob/741cc1c/documentation/05-architecture-decisions/tech-stack-options.md) — the original comparison (Git history, D-71)

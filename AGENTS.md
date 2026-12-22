@@ -17,7 +17,7 @@ Monorepo layout (root npm workspaces, D-49 to D-51, D-67): `apps/worker`
 first is `games/proszkowska-drift`), `packages/{protocol,room-core,sdk,theme}`,
 `e2e/`, and `documentation/`. The local system (Go server, Godot game, Android
 tablets, `controller-android/`) was retired at the cutover (D-67); ADR-0006 and
-`documentation/06-development/hosted-platform-plan.md` describe the platform.
+`documentation/06-development/architecture.md` describe the platform.
 
 ## Current Decisions
 
@@ -117,6 +117,9 @@ tablets, `controller-android/`) was retired at the cutover (D-67); ADR-0006 and
 - D-70: the third game is Army Rush (`games/army-rush`, #135): two armies run
   through mirrored random gates and fight; best of three, CPU for a single
   player, Left/Right layout pad (interim, D-14), Canvas 2D with code-drawn art.
+- D-71: superseded or finished plans may be removed from `documentation/` once
+  their valid content is in a current document; ADRs, decision-log rows, and
+  sprint reviews always stay.
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on real phones. Do not hard-code a scheme as final.
 

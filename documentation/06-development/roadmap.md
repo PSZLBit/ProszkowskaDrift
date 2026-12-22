@@ -1,7 +1,7 @@
 # Delivery Roadmap
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 The project delivered a local MVP first (Go server, Godot game, Android tablets;
 festival date 2026-11-24, confirmed with the organizers on 2026-10-21), then
@@ -22,8 +22,8 @@ Cut scope by moving items to Post-MVP, not by extending the MVP.
 
 ## Hosted Platform Phases
 
-The plan, stack, and trust boundary are in
-[`hosted-platform-plan.md`](hosted-platform-plan.md). Each phase was its own
+The stack and trust boundary are in [`architecture.md`](architecture.md). Each
+phase was its own
 issue and pull request.
 
 | Phase | Content | Status |

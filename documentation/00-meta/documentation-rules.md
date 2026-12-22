@@ -1,7 +1,7 @@
 # Documentation Rules
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 ## Principles
 
@@ -26,7 +26,10 @@ Last updated: YYYY-MM-DD
 - Team agreement: change to `Decided`, add entry to `05-architecture-decisions/decision-log.md`.
 - Code merged that reflects the doc: change to `Implemented`.
 - Replaced by a later decision: change to `Superseded` and name the replacement at
-  the top. Keep the file for history.
+  the top. Keep superseded ADRs for history.
+- A superseded or fully carried out plan or comparison may be removed once its
+  valid content is in a current document (D-71). Point links to its last version
+  in Git. Never remove ADRs, decision-log rows, or sprint reviews.
 - A decision change adds a new dated row or ADR. Superseded rows stay in the
   log; never delete decision history.
 - A `TBD` row blocks production implementation. A timeboxed spike may explore it

@@ -1,7 +1,7 @@
 # Runtime Architecture
 
 Status: Implemented
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 This document describes the implemented hosted platform. Decisions are recorded
 in D-49 to D-66 and [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md).
@@ -45,8 +45,29 @@ directly.
 | Game | `games/<id>` | `manifest.json`, screen module, optional controller module (D-51); `games/proszkowska-drift` (D-63) and `games/super-bash-folds`, which has the first custom controller (D-68), and `games/army-rush` (D-70) |
 | Accounts | Cloudflare D1 | Gamemaster accounts and invitations only (D-54) |
 
-Phases of the build and the reasons for the stack are in
-[`hosted-platform-plan.md`](hosted-platform-plan.md).
+The reasons for the stack are in
+[ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md) and
+[ADR-0007](../05-architecture-decisions/adr-0007-typescript-cloudflare-pivot.md);
+versions are pinned in [`tooling-plan.md`](tooling-plan.md).
+
+## Game Packages
+
+A game is a package `games/<id>` (D-51). It needs no backend code: the room
+validates input against the manifest and passes game messages through.
+
+- `manifest.json`: id, version, name, player range, screen module, and the
+  controller, either a declarative `layout` or a `custom` module with an input
+  schema. The rules are in [`protocol.md`](protocol.md#manifest).
+- `GameModule { mount(element, hostSdk), unmount() }`: the screen. `HostSdk`
+  gives the room code, the manifest, the players, the room phase,
+  `reportPhase`, `toPlayer`, `broadcast`, and room events. `room_state` comes
+  again after the host page reconnects, so a game can resend what the gap
+  dropped (D-63).
+- `ControllerModule { mount(element, controllerSdk), unmount() }`: an optional
+  custom pad.
+
+The types are in `packages/sdk/src/types.ts`. Each screen and controller module
+is its own lazy chunk, so a phone or host page loads only the selected game.
 
 ## Authority and Trust Boundary
 
@@ -76,7 +97,10 @@ Phases of the build and the reasons for the stack are in
 4. The host starts, pauses, resumes, resets, or ends the round. A game change
    between rounds sends `game_changed`, and the shell swaps the pad without a
    page reload.
-5. `alarm()` runs the timers: host grace (60 s), empty-room expiry (5 min),
+5. The Worker finds the object by the room code. Sockets use the Hibernation API:
+   the role, slot, and token hash of a connection are stored with the socket, and
+   room state is in Durable Object storage, because hibernation clears memory.
+6. `alarm()` runs the timers: host grace (60 s), empty-room expiry (5 min),
    idle expiry (2 h), and the all-disconnected pause. Room end calls
    `deleteAll()`.
 
@@ -144,7 +168,8 @@ Host page --room commands (start, pause, kick...)--> Room DO
 | Players | up to 4 for Proszkowska Drift (manifest) | e2e test and rehearsal |
 
 Free-plan budget (Cloudflare docs, 2026-12-15): 100,000 Durable Object requests
-per day; incoming WebSocket messages count 20:1; outgoing messages are free.
+per day; incoming WebSocket messages count 20:1; outgoing messages are free;
+13,000 GB-s of duration per day.
 Four players at a constant 25 Hz are about 18,000 requests per hour, so
 send-on-change input, the ping auto-response, and change-only host feedback keep
 a session well under the budget. If a budget is missed, record a new decision

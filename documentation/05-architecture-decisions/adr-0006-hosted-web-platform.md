@@ -15,7 +15,7 @@ D-54 (gamemaster accounts, 2026-12-19; see the amendment below), D-55
 in `room_state`, host session check, 2026-12-19). It changes the runtime
 model from ADR-0001, ADR-0002, and ADR-0003, and D-67 (2026-12-21) records the
 cutover (phase H8 in
-[`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md)): the Go
+[`hosted-platform-plan.md`](https://github.com/PSZLBit/ProszkowskaDrift/blob/741cc1c/documentation/06-development/hosted-platform-plan.md), Git history): the Go
 server, the Kotlin tablet controller, and the Godot game were removed, and the
 documentation describes the hosted platform as implemented. The sections below
 keep their original wording, so statements such as "until the cutover" describe
@@ -204,7 +204,7 @@ a production and a development GitHub OAuth app. Administrators issue
 invitations and delete accounts with scripts in `apps/worker/scripts`;
 gamemasters can also delete their own account. Operations are described in
 [`gamemaster-accounts.md`](../06-development/gamemaster-accounts.md). H5 adds the sign-in gate on the host page. Test
-additions are listed in the hosted platform plan.
+additions are listed in [`testing.md`](../06-development/testing.md).
 
 Update 2026-12-19 (D-59): the Worker revokes the GitHub access token after
 reading the identity, an invitation opened by an existing gamemaster is used
@@ -236,7 +236,7 @@ the room for the tab.
 ## Links
 
 - [ADR-0007](adr-0007-typescript-cloudflare-pivot.md) — retrospective of the whole pivot to TypeScript and Cloudflare
-- [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md) — phases, repository layout, reuse map
+- [`hosted-platform-plan.md`](https://github.com/PSZLBit/ProszkowskaDrift/blob/741cc1c/documentation/06-development/hosted-platform-plan.md) — phases and reuse map (Git history, D-71); the current design is in [`architecture.md`](../06-development/architecture.md)
 - [`protocol.md`](../06-development/protocol.md) — wire contract (D-55)
 - [ADR-0001](adr-0001-mvp-architecture.md), [ADR-0002](adr-0002-legacy-android-controller.md), [ADR-0003](adr-0003-session-lifecycle-and-recovery.md), [ADR-0005](adr-0005-phaser-game-client.md)
 - Cloudflare docs: [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/), [limits](https://developers.cloudflare.com/durable-objects/platform/limits/)

@@ -1,7 +1,7 @@
 # Product Requirements
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 Implementation status is summarized by area below. Per-item reconciliation is
 tracked in [#67](https://github.com/PSZLBit/ProszkowskaDrift/issues/67); items
@@ -9,8 +9,7 @@ are planned unless the summary or the item says otherwise. Game rules and tuning
 values are in `02-game-domain/game-design.md`; architecture and protocol are in
 `06-development/architecture.md` and `06-development/protocol.md`. The platform
 is described in
-[ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md) and
-[`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md). The
+[ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md). The
 requirements of the retired local system (Android tablet controller, Go server,
 Godot game, offline operation) were replaced at the cutover (D-67).
 
