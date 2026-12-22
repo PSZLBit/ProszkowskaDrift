@@ -1,12 +1,12 @@
 # Hardware and Devices
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 The hosted platform runs on devices people already own, so this file lists what
 an event needs and the supported browsers instead of a fleet inventory. The four
-Samsung tablets that served as controllers in the local system are retired
-(D-67).
+tablets of the retired local system are described in
+[ADR-0002](../05-architecture-decisions/adr-0002-legacy-android-controller.md).
 
 ## Privacy Rules
 
@@ -44,13 +44,3 @@ Record these on real devices, not guesses, in `testing.md`:
 - Input-to-visible latency p50/p95 over the internet (D-23, target ≤100 ms).
 - Display frame rate on the gamemaster laptop (target 60 FPS).
 - Durable Object requests per hour of four-player play (free-plan quota).
-
-## Retired Tablets (History)
-
-The local system used four identical Samsung SM-T210 tablets (Android 4.4.2,
-API 19, 7" 600×1024 TFT, 800 MB RAM, 2.4 GHz Wi-Fi only, 4000 mAh battery,
-micro-USB), labelled `T1`–`T4`. S0-02 recorded them in November 2026 and a short
-connectivity and charging check passed on 2026-11-10. The 30-minute Wi-Fi,
-latency, touch, and readability checks were never completed, and the tablets and
-their controller app were retired at the cutover (D-67; ADR-0002 is superseded).
-They remain team hardware and are no longer part of the platform.
