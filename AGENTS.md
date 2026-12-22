@@ -17,7 +17,10 @@ Monorepo layout (root npm workspaces, D-49 to D-51, D-67): `apps/worker`
 first is `games/proszkowska-drift`), `packages/{protocol,room-core,sdk,theme}`,
 `e2e/`, and `documentation/`. The local system (Go server, Godot game, Android
 tablets, `controller-android/`) was retired at the cutover (D-67); ADR-0006 and
-`documentation/06-development/hosted-platform-plan.md` describe the platform.
+`documentation/06-development/architecture.md` describe the platform.
+
+What works, what is missing, and what is not verified is in
+`documentation/06-development/project-status.md`.
 
 ## Current Decisions
 
@@ -94,7 +97,7 @@ tablets, `controller-android/`) was retired at the cutover (D-67); ADR-0006 and
 - D-65: hosted players may give an optional ephemeral name (at most 12
   characters, room state only, never in D1, logs, or phone storage); amends
   D-25 for that field. Asked for on the phone's join screen, shown in the lobby
-  and phone header; not yet in the game's scoreboard (#124).
+  and phone header; not yet in the game's scoreboard.
 - D-66: hosted platform look: white, cobalt `#1E5EFF`, and rose `#FF3B8D`;
   Big Shoulders and Atkinson Hyperlegible Next, self-hosted; cobalt screens
   for what is read from the couch (TV room, phone), white desk pages for the
@@ -117,6 +120,9 @@ tablets, `controller-android/`) was retired at the cutover (D-67); ADR-0006 and
 - D-70: the third game is Army Rush (`games/army-rush`, #135): two armies run
   through mirrored random gates and fight; best of three, CPU for a single
   player, Left/Right layout pad (interim, D-14), Canvas 2D with code-drawn art.
+- D-71: superseded or finished plans may be removed from `documentation/` once
+  their valid content is in a current document; ADRs, decision-log rows, and
+  sprint reviews always stay.
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on real phones. Do not hard-code a scheme as final.
 

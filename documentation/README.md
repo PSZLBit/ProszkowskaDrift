@@ -33,12 +33,13 @@ Always read this file plus `00-meta/documentation-rules.md` and
 
 | Task | Read first |
 |------|------------|
+| Current state of the project | `06-development/project-status.md` |
 | Any coding task | This file + module file(s) + glossary + open decisions in `05-architecture-decisions/decision-log.md` + `06-development/architecture.md` + `06-development/protocol.md` |
 | New feature / requirement | `01-vision-scope/vision-scope.md`, `04-product/requirements.md`, relevant file in `02-game-domain/` and `03-players-sessions/` |
 | Game rules, scoring, round flow | `02-game-domain/domain-overview.md`, `02-game-domain/game-design.md`; for the second game `02-game-domain/super-bash-folds.md`, for the third `02-game-domain/army-rush.md` |
 | Players, slots, permissions, reconnect, privacy | `03-players-sessions/roles-sessions.md` |
 | Tech stack, transport, engine, hosting | `05-architecture-decisions/decision-log.md`, ADRs, `06-development/architecture.md` |
-| Hosted platform design and plan | `05-architecture-decisions/adr-0006-hosted-web-platform.md`, `06-development/hosted-platform-plan.md` |
+| Hosted platform design and the pivot | `06-development/architecture.md`, `05-architecture-decisions/adr-0006-hosted-web-platform.md`, `05-architecture-decisions/adr-0007-typescript-cloudflare-pivot.md` |
 | Gamemaster accounts, invitations, OAuth apps | `06-development/gamemaster-accounts.md` |
 | Protocol messages | `06-development/protocol.md` (version 2; implemented in `packages/protocol`) |
 | Git, tests, Agile, AI workflow | `06-development/workflow.md`, `06-development/testing.md`, `06-development/roadmap.md` |
@@ -56,9 +57,10 @@ Always read this file plus `00-meta/documentation-rules.md` and
 - `03-players-sessions/` — player/host/spectator roles, slots, connection and
   reconnect rules, session privacy.
 - `04-product/` — functional and non-functional requirements per component.
-- `05-architecture-decisions/` — decision log, ADRs, retained stack analysis.
-- `06-development/` — architecture, protocol, workflow, testing, tooling plan,
-  roadmap, sprint reviews, festival runbook.
+- `05-architecture-decisions/` — decision log and ADRs.
+- `06-development/` — [project status](06-development/project-status.md),
+  architecture, protocol, workflow, testing, tooling plan, roadmap, sprint
+  reviews, festival runbook.
 - `_templates/` — templates for ADR, decision entry, feature spec.
 
 ## Update Rule
@@ -67,7 +69,8 @@ After every code or decision change, update the relevant document(s), bump
 `Last updated`, and add an entry to `05-architecture-decisions/decision-log.md`
 if a decision changed. A change without a docs update is incomplete.
 
-Superseded decisions stay in the log. Do not delete history.
+Superseded decisions and ADRs stay. Finished or superseded plans may be removed
+once their valid content is in a current document (D-71).
 
 ## Current Decisions at a Glance
 
@@ -77,8 +80,7 @@ Superseded decisions stay in the log. Do not delete history.
 - Platform (D-49 to D-52, implemented; cutover D-67, 2026-12-21): hosted web
   platform on Cloudflare Workers + Durable Objects in TypeScript, host page in
   the gamemaster's browser, phone controllers chosen per game, protocol version
-  2; [ADR-0006](05-architecture-decisions/adr-0006-hosted-web-platform.md), plan
-  in [`hosted-platform-plan.md`](06-development/hosted-platform-plan.md). The
+  2; [ADR-0006](05-architecture-decisions/adr-0006-hosted-web-platform.md). The
   local Go + Godot + Android stack (D-22, D-20, D-21) is retired; ADR-0001 to
   ADR-0003 and ADR-0005 are kept as history. Why and how the stack changed:
   [ADR-0007](05-architecture-decisions/adr-0007-typescript-cloudflare-pivot.md).
@@ -100,6 +102,6 @@ Superseded decisions stay in the log. Do not delete history.
 - MFD gameplay baseline: one task per player, four-spot map, 180 s round,
   time/precision/collision score (D-38, [ADR-0004](05-architecture-decisions/adr-0004-host-command-roundid.md)).
 - Open: controller input scheme and feedback (D-14), real-phone latency and
-  quota measurements (H7), and game art hosting (#129). The full register with
+  quota figures (D-23), and game art hosting (#129). The full register with
   owners and next steps is in
   [`05-architecture-decisions/decision-log.md`](05-architecture-decisions/decision-log.md#open-tbd-and-validation-items).

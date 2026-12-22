@@ -1,6 +1,6 @@
 # Proszkowska Drift
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 Working title for a hosted multi-game party platform and its first game, a
 top-down arcade parking time attack. A gamemaster opens a web page that is the
@@ -14,13 +14,14 @@ and Durable Objects and needs internet access.
 
 ## Game in One Paragraph
 
-Players drive around a fixed top-down parking lot, receive a sequence of target
-spots, and score points for completing each parking task quickly, precisely, and
-without hitting the environment. Players compete independently on the same map;
+Players drive around a fixed top-down parking lot, receive a target spot, and
+score points for parking there quickly, precisely, and without hitting the
+environment. Players compete independently on the same map;
 cars do not collide with each other. Rounds last three minutes. The whole map,
 all players, and the score are visible on the big screen at once.
 
-Drift and a racing mode are post-MVP ideas. The MVP is the parking core.
+A sequence of five spots per round is planned for the MVP. Drift and a racing mode
+are post-MVP ideas.
 
 ## Components
 
@@ -60,13 +61,13 @@ the cutover (D-67).
 
 ## Project Status
 
-The hosted platform is implemented: Worker and room, gamemaster accounts, host
-page, phone controller, and three games, Proszkowska Drift, Super Bash Folds, and
-Army Rush.
-Open work: real phone measurements of latency, frame rate, and quota (H7),
-hosting Proszkowska Drift's art assets so the web game stops using placeholders
-([#129](https://github.com/PSZLBit/ProszkowskaDrift/issues/129)), and player
-names in the game's scoreboard (D-65).
+The hosted platform is implemented and deployed: rooms, gamemaster accounts, host
+page, phone controller, and three games (Proszkowska Drift, Super Bash Folds, and
+Army Rush). Proszkowska Drift has the demo rules, one parking task per round, and
+placeholder art. Latency, frame rate, and quota on real devices are not recorded.
+
+What works, what is missing, and what is not verified:
+[`documentation/06-development/project-status.md`](documentation/06-development/project-status.md).
 
 Work board: <https://github.com/orgs/PSZLBit/projects/1>. See
 [`documentation/06-development/roadmap.md`](documentation/06-development/roadmap.md).
@@ -142,6 +143,7 @@ Published site: <https://pszlbit.github.io/ProszkowskaDrift/>.
 
 Start with [`documentation/README.md`](documentation/README.md), then read:
 
+- [`documentation/06-development/project-status.md`](documentation/06-development/project-status.md)
 - [`documentation/01-vision-scope/vision-scope.md`](documentation/01-vision-scope/vision-scope.md)
 - [`documentation/02-game-domain/game-design.md`](documentation/02-game-domain/game-design.md)
 - [`documentation/04-product/requirements.md`](documentation/04-product/requirements.md)

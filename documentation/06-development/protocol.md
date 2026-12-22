@@ -1,7 +1,7 @@
 # Protocol (Version 2)
 
 Status: Implemented
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 Wire contract of the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59, D-60,
 D-61, D-63, D-65, [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
@@ -303,7 +303,7 @@ Rules:
 - `normalizePlayerName` in `packages/protocol` implements the normalization; the
   parsers of all four messages use it. Games get the name in
   `HostSdk.players()`, `room_state`, and `player_joined`. Proszkowska Drift does
-  not show it in its scoreboard and results yet (#124).
+  not show it in its scoreboard and results yet.
 - The phone's name field limits typing to 12 UTF-16 units, so a name of only
   emoji is shorter than the 12 code points the room accepts.
 

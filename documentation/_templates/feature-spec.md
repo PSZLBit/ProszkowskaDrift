@@ -34,9 +34,9 @@ See D-25.
 
 ## Target Hardware
 
-Which component is affected (server, game, controller, ops) and which real
-hardware/network must be used for verification (Android 4.4.2 tablet, target
-laptop/TV, router).
+Which component is affected (worker, host page, game, controller, ops) and which
+real devices must be used for verification (Android Chrome or iOS Safari phone,
+gamemaster laptop, TV, network).
 
 ## Test Approach
 

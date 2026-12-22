@@ -1,10 +1,11 @@
 # Event Operations Runbook
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
-This is the operational plan for running Proszkowska Drift on the hosted
-platform at an event such as a science-club festival stand. The gamemaster runs
+This is the operational plan for running the hosted platform at an event such as
+a science-club festival stand. The steps use Proszkowska Drift as the example;
+Super Bash Folds and Army Rush take at most two players. The gamemaster runs
 everything from one browser; no server, router, or tablet setup is needed. The
 2026-11-24 festival used the retired local system (D-67); the next event date is
 not set.
@@ -65,7 +66,7 @@ Devices are listed in [hardware-inventory.md](hardware-inventory.md).
 4. Move the host page to the TV and go fullscreen.
 5. Scan the QR code with a test phone; confirm the pad appears and the player
    shows in the lobby.
-6. Run a one-player smoke test: countdown, movement, one task, score.
+6. Run a one-player smoke test: start, movement, one task, score.
 7. Run a multi-player smoke test if the team is available.
 8. Place printed instructions and confirm the queue area.
 
@@ -76,18 +77,20 @@ Devices are listed in [hardware-inventory.md](hardware-inventory.md).
 1. Make sure the QR code is visible; players scan it and each gets a colour.
 2. Give a 10-second explanation: "Drive to your colored spot, park inside it,
    score points. Three minutes."
-3. Press Start on the host page. The display counts down.
+3. Press Start on the host page. The round starts at once, without a countdown.
 4. Stay at the laptop; watch for disconnects and stuck players.
 
 ### During a Round
 
-- If a player is stuck, let auto-skip handle it, or kick the slot.
+- If a player is stuck, let the timer run out, or kick the slot. There is no
+  auto-skip.
 - If a phone disconnects, wait for auto-reconnect; the car stops.
 - If the display freezes, use the failure playbook.
 
 ### Ending a Round
 
-1. Results appear automatically after the timer or when all tasks are done.
+1. Results appear automatically after the timer or when every player has parked,
+   and stay until the next start.
 2. Announce the winner briefly.
 3. Start the next round for the same group, or kick and let the next group scan.
 4. Confirm scores are cleared between groups.
@@ -112,7 +115,7 @@ Devices are listed in [hardware-inventory.md](hardware-inventory.md).
 - Use a simple physical queue or a sign-up sheet with queue positions, no
   personal data beyond a first name if the venue requires it.
 - If demand is high, shorten rounds with the host page's `?roundSeconds=`
-  setting or reduce tasks; record the change as a tuning decision, not a silent
+  setting; record the change as a tuning decision, not a silent
   code change.
 - Keep one team member free to talk to visitors and manage the queue.
 - Do not let visitors handle the laptop.

@@ -1,7 +1,7 @@
 # Glossary
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 Single definition place for domain terms. Use these spellings in code, docs, and UI.
 
@@ -17,19 +17,19 @@ Single definition place for domain terms. Use these spellings in code, docs, and
 | Game | Game module (Phaser 3 + TypeScript, `games/<id>`) that owns simulation, collisions, parking detection, scoring, and rendering. | Trusted for its own room; loaded by the host page (D-51). |
 | Display / Screen | TV or monitor connected to the gamemaster's laptop showing the host page. | Whole map visible at once. |
 | Session | One room from creation to end, containing zero or more rounds. | Holds transient state only; discarded at the end. |
-| Round | One timed parking time attack followed by a results screen. | Initial MVP length: 180 s. |
+| Round | One play of a game from Start to its results. | 180 s in Proszkowska Drift; Super Bash Folds and Army Rush define their own (see their files in `02-game-domain/`). |
 | Lobby / Ready | Pre-round state in which phones join and receive slots. | Host starts the round from this state. |
 | Slot | One of the player places in a room, up to the game's `maxPlayers`. | Assigned by the room; has a color and `P1`–`P8` label. |
-| Input event | Real-time controller message containing steering and throttle values. | Sent at 20–30 Hz while playing; validated by the room. |
-| Parking task | Assignment to park a car in one target spot within the task time window. | Five per player per MVP round. |
+| Input event | Real-time controller message with the current value of every control of the pad. | Sent on change, at most 30 Hz, with a 4 Hz keepalive, while playing; validated by the room. |
+| Parking task | Assignment to park a car in one target spot. | One per player and round today (MFD baseline); five in the MVP. |
 | Target spot | Parking spot currently assigned to one player. | Exclusive among active players; highlighted in the player's color. |
 | Time score | Part of the task score that decreases as the player takes longer. | `max(10, 100 - 3 * seconds)`. |
 | Precision score | Bonus for center alignment and facing angle. | 0–40 points; see game design. |
 | Collision penalty | Point deduction for hitting static environment geometry during a task. | −10 per collision, maximum −30. |
-| Attract mode | Idle display state with title, instructions, and a start prompt. | Used between groups at events. |
-| Minimum Festival Demo (MFD) | Smallest playable scope acceptable for the festival stand. | Four phones, one task type, score, reconnect, runbook. |
-| MFD baseline | The Decided game-rule subset for the Minimum Festival Demo: one task per player, a four-spot map, a 180 s round, time/precision/collision scoring, and a minimal display HUD/results. | Full five-task rules remain MVP; see the MFD Baseline in `02-game-domain/game-design.md`. |
-| MVP | First complete playable scope: five tasks, precision, results, attract mode, recovery. | Implemented in the hosted game apart from the pending checks in `testing.md`. |
+| Attract mode | Animated idle display with title and instructions. | MVP, not implemented; the lobby is shown instead. |
+| Minimum Festival Demo (MFD) | Smallest playable scope of Proszkowska Drift for an event. | Four phones, one task, score, reconnect, runbook. Its rules are implemented; the checks on real devices are not recorded. |
+| MFD baseline | The Decided game-rule subset for the Minimum Festival Demo: one task per player, a four-spot map, a 180 s round, time/precision/collision scoring, and a minimal display HUD/results. | Implemented (D-63). Full five-task rules remain MVP; see the MFD Baseline in `02-game-domain/game-design.md`. |
+| MVP | First complete scope of Proszkowska Drift: five tasks, 24 spots, countdown, attract mode, recovery. | Not implemented; the hosted game has the MFD baseline. See `game-design.md`, Implementation State. |
 | Post-MVP | Work explicitly excluded from the first playable version. | Racing, drift, extra task types, a second host device. |
 | Disconnect | Loss of a controller connection. | Car stops; slot is reserved; reconnect resumes control. |
 | Reconnect | Controller reconnects and reclaims its slot using its player token. | Automatic; no QR or manual code needed. |

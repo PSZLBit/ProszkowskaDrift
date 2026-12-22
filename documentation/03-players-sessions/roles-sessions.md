@@ -1,7 +1,7 @@
 # Players, Sessions, and Permissions
 
 Status: Implemented
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 A play session is a hosted room. A gamemaster signs in, creates the room, and
 shows the game on a TV or monitor. Players join with their own phones by QR code
@@ -81,8 +81,8 @@ Controller UI visibility is never used as authorization.
   phones see `host_gone`.
 - An empty room ends after 5 minutes; a room without a round start ends after
   2 hours.
-- Host pause freezes the timer, input, and scoring. Resume uses a short
-  countdown. Host reset abandons the round and returns to `Ready`.
+- Host pause freezes the timer, input, and scoring. Resume continues at once; a
+  countdown before it is MVP work. Host reset abandons the round and returns to `Ready`.
 
 ## Host Controls
 

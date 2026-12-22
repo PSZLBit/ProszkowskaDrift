@@ -1,7 +1,7 @@
 # ADR-0005: Game Client Moves to Phaser 3 and TypeScript
 
 Status: Superseded
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Date: 2026-12-09
 Owner: Brzana
 
@@ -151,7 +151,7 @@ client. This ADR is then superseded.
   (type check, Vitest, build, Playwright smoke). Godot is not downloaded in CI
   after the cutover.
 - **Docs:** every Godot reference is updated in the cutover change. The list is
-  in [`phaser-migration-plan.md`](../06-development/phaser-migration-plan.md#documentation-to-update-at-cutover).
+  in [`phaser-migration-plan.md`](https://github.com/PSZLBit/ProszkowskaDrift/blob/741cc1c/documentation/06-development/phaser-migration-plan.md#documentation-to-update-at-cutover) (removed by D-71; link to Git history).
 - **Risks:** browser fullscreen and rendering differ across laptop OS and
   browser versions; this must be checked on the target laptop. The migration can
   slip; Godot stays the working client until the parity gate passes.
@@ -164,6 +164,6 @@ client. This ADR is then superseded.
 
 - D-22 (stack and boundary), D-23 (latency targets), D-43 (this proposal)
 - [`adr-0001-mvp-architecture.md`](adr-0001-mvp-architecture.md) — the decision this proposal revisits
-- [`tech-stack-options.md`](tech-stack-options.md#6-game-client-revision-2026-12-09-d-43) — option comparison
-- [`06-development/phaser-migration-plan.md`](../06-development/phaser-migration-plan.md) — phases, module map, test port
+- [`tech-stack-options.md`](https://github.com/PSZLBit/ProszkowskaDrift/blob/741cc1c/documentation/05-architecture-decisions/tech-stack-options.md#6-game-client-revision-2026-12-09-d-43) — option comparison (Git history, D-71)
+- [`06-development/phaser-migration-plan.md`](https://github.com/PSZLBit/ProszkowskaDrift/blob/741cc1c/documentation/06-development/phaser-migration-plan.md) — phases, module map, test port (Git history, D-71)
 - [`06-development/architecture.md`](../06-development/architecture.md), [`06-development/protocol.md`](../06-development/protocol.md)

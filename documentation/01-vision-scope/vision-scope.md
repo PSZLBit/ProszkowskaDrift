@@ -1,7 +1,7 @@
 # Vision and Scope
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 ## Vision
 
@@ -34,24 +34,33 @@ gamemaster signs in with an invitation (D-54).
 - "Drift" and a racing mode are working-title ideas. They are post-MVP and must
   not delay the parking core (`02-game-domain/game-design.md`).
 
+The platform has three games today: Proszkowska Drift, Super Bash Folds (D-68),
+and Army Rush (D-70). The scope and success criteria below are about the first.
+
 ## MVP Scope
+
+The hosted game implements the smaller Minimum Festival Demo. Items marked *(not
+yet)* are missing; the exact state is in
+[`game-design.md`](../02-game-domain/game-design.md#implementation-state-2026-12-22).
 
 - One fixed, stylized top-down map based on the campus parking area on
   Proszkowska Street.
 - 1–4 players per room, one phone per player. Players complete tasks
   independently and can see each other on the shared map.
 - Three-minute rounds with a shared timer. Each player receives a sequence of
-  five parking tasks.
+  five parking tasks *(not yet: one task per round)*.
 - Arcade car movement with collisions against the static environment only. Cars
   do not collide with each other.
 - Scoring for task completion time, parking precision, and collisions. Results
   screen after every round.
-- Phones show controls, current task, score, round time, and connection state.
+- Phones show controls, current task, score, and connection state; round time
+  *(not yet)*.
 - The room owns slots, input validation, reconnects, and host commands.
 - The gamemaster can start, pause, resume, reset, and end a round, and can kick a
   slot.
 - Phones join by QR code or room code and reclaim their slot after a reconnect.
-- Attract mode between rounds and a simple results screen.
+- Attract mode between rounds *(not yet: the lobby is shown)* and a simple
+  results screen.
 - A festival runbook: gamemaster laptop, display, internet, phones, failure
   recovery.
 
@@ -66,8 +75,8 @@ gamemaster signs in with an invitation (D-54).
 - Process: weekly demo, documented decisions, reviewed pull requests, CI green,
   and focused tests for game rules and networking.
 - Performance target: 60 FPS display, input at most 30 Hz, and no more than
-  100 ms from input to visible response (D-23), measured over the internet on
-  real phones in H7.
+  100 ms from input to visible response (D-23), over the internet on real phones.
+  No measurement is recorded yet.
 
 ## Non-Goals for MVP
 
@@ -83,12 +92,14 @@ gamemaster signs in with an invitation (D-54).
 
 ## Open Questions
 
+- Whether the MVP is still the goal after the pivot to a platform with several
+  games.
 - Controller input scheme (D-14) — decide by playtesting on real phones.
 - MVP map expansion beyond the MFD baseline (the MFD four-spot layout is
   Decided in D-38), and the full obstacle placement.
 - Final scoring and round-length tuning after playtests; the initial values are
   Decided in D-38.
 - Where the game's art assets are hosted; the hosted game shows placeholders
-  until then (issue to be linked from the decision log).
+  until then (#129).
 - Whether to show anonymous best scores for the event (D-25 allows only
   anonymous, transient scores).
