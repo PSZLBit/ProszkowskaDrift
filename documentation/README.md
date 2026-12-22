@@ -69,7 +69,8 @@ After every code or decision change, update the relevant document(s), bump
 `Last updated`, and add an entry to `05-architecture-decisions/decision-log.md`
 if a decision changed. A change without a docs update is incomplete.
 
-Superseded decisions stay in the log. Do not delete history.
+Superseded decisions and ADRs stay. Finished or superseded plans may be removed
+once their valid content is in a current document (D-71).
 
 ## Current Decisions at a Glance
 

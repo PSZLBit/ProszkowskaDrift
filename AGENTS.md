@@ -97,7 +97,7 @@ What works, what is missing, and what is not verified is in
 - D-65: hosted players may give an optional ephemeral name (at most 12
   characters, room state only, never in D1, logs, or phone storage); amends
   D-25 for that field. Asked for on the phone's join screen, shown in the lobby
-  and phone header; not yet in the game's scoreboard (#124).
+  and phone header; not yet in the game's scoreboard.
 - D-66: hosted platform look: white, cobalt `#1E5EFF`, and rose `#FF3B8D`;
   Big Shoulders and Atkinson Hyperlegible Next, self-hosted; cobalt screens
   for what is read from the couch (TV room, phone), white desk pages for the

@@ -181,4 +181,4 @@ Owners and next steps are in the decision log's
 [Open TBD and Validation Items](../05-architecture-decisions/decision-log.md#open-tbd-and-validation-items).
 
 - Free-plan quota and latency over the internet, measured on real phones.
-- Player names (D-65) in the Proszkowska Drift scoreboard and results (#124).
+- Player names (D-65) in the Proszkowska Drift scoreboard and results.

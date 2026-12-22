@@ -4,8 +4,8 @@ Status: Decided
 Last updated: 2026-12-22
 
 Each requirement has a state, checked against the code on `main` (`741cc1c`,
-2026-12-22; #67). Game rules and tuning
-values are in `02-game-domain/game-design.md`; architecture and protocol are in
+2026-12-22; #67). Game rules and tuning values are in
+`02-game-domain/game-design.md`; architecture and protocol are in
 `06-development/architecture.md` and `06-development/protocol.md`. The platform
 is described in
 [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md). The
