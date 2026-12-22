@@ -1,7 +1,7 @@
 # Development Workflow
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 ## Monorepo Layout
 
@@ -87,8 +87,10 @@ Board: <https://github.com/orgs/PSZLBit/projects/1>.
 - `Status`: Backlog, Ready, In Progress, Review, Test, Done.
 - `Priority`: P0 (blocks demo), P1 (MVP), P2 (nice-to-have).
 - `Size`: S, M, L (no more than one L per sprint per person).
-- `Area`: worker, game, controller, host, docs, ops, process.
-- `Sprint`: one-week iteration.
+- `Area`: server (Worker, room, protocol), game, controller (phone and host
+  pages), docs, ops, process.
+- `Sprint`: one-week iteration. The last one on the board is Sprint 7 (from
+  2026-12-07); no sprint is planned after it (2026-12-22).
 - `Owner`: one person accountable.
 - `Risk`: optional flag for items with hardware/network uncertainty.
 
@@ -106,18 +108,23 @@ the item is not flagged.
 
 **Milestones:**
 
-- `M0 — Decisions and Spikes`
+- `M0 — Decisions and Spikes` (closed)
 - `M1 — Vertical Slice`
 - `M2 — Minimum Festival Demo (MFD)`
 - `M3 — Festival-ready`
 - `M4 — Post-MVP`
+
+M1 to M4 date from the local MVP. They are still open on GitHub, but issues for
+the hosted platform do not use them.
 
 **Issue types:** feature, bug, spike, chore, docs. Each issue has a clear
 outcome and acceptance criteria. Link every PR to an issue.
 
 ## Git and Pull Requests
 
-- `main` is protected. No direct pushes.
+- `main` is protected by the GitHub ruleset "Main protection": changes need a
+  pull request with all review threads resolved, and force pushes and deletion
+  are blocked. No direct pushes.
 - Install the local hooks from the repository root after cloning:
 
   ```sh
@@ -131,8 +138,9 @@ outcome and acceptance criteria. Link every PR to an issue.
   pushes to `main`; it is a local convenience, not a replacement for GitHub
   rules.
 
-- Enable GitHub branch protection/rules for `main`: require a pull request,
-  at least one review, and green CI.
+- The ruleset does not require an approval or green CI (checked 2026-12-22), so
+  both are up to the author: get a review and wait for CI before merging. Merging
+  deploys the platform (D-53), so a red `main` is live.
 - Branch names: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`,
   `spike/<short-name>`, `chore/<short-name>`.
 - Commit convention: `<type>(<scope>): <summary>`, for example
@@ -167,7 +175,7 @@ outcome and acceptance criteria. Link every PR to an issue.
 - No behavior change without either an automated test or a documented manual
   verification. A bug fix adds a regression test when practical.
 - Do not chase coverage percentages. Cover decisions, boundaries, and edge cases
-  that can break the round or the festival stand.
+  that can break a round or an event.
 - Stop and ask when blocked, when a TBD blocks the work, or when scope is
   ambiguous. Do not invent a decision, hard-code a TBD, or silently expand scope.
 - Prefer the simplest solution that fits the documented design. Do not add
@@ -180,7 +188,7 @@ outcome and acceptance criteria. Link every PR to an issue.
   `games/proszkowska-drift/assets/` (the purchased tileset is ignored by
   `.gitignore`), record provenance in
   `games/proszkowska-drift/assets/CREDITS.md`, and never commit purchase receipts
-  or personal data (D-34). Hosting the art assets is tracked in a separate issue.
+  or personal data (D-34). Hosting the art assets is #129.
 
 ## Definition of Ready
 

@@ -1,7 +1,7 @@
 # Gamemaster Accounts Runbook
 
 Status: Decided
-Last updated: 2026-12-19
+Last updated: 2026-12-22
 
 How to operate invite-only gamemaster accounts on the hosted platform (D-54,
 D-58). Players never have accounts. The code is in `apps/worker`
@@ -84,7 +84,8 @@ Use `--local` instead of `--remote` for the `wrangler dev` database.
 ## Deploy (Workers Builds, D-53, D-64)
 
 Workers Builds builds and deploys `main`; it does not wait for GitHub Actions,
-so `main` must require the green `Platform` check before merging. Settings in
+so check that the `Platform` job is green before merging; the ruleset on `main`
+does not enforce it yet ([`tooling-plan.md`](tooling-plan.md#ci-quality-gates)). Settings in
 the Cloudflare dashboard (Workers → `proszkowskadrift` → Settings → Build):
 
 | Setting | Value |
