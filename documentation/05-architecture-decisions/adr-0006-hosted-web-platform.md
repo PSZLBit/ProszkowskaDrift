@@ -1,7 +1,7 @@
 # ADR-0006: Hosted Web Platform with Phone Controllers on Cloudflare
 
 Status: Implemented
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Date: 2026-12-15
 Owner: Brzana
 
@@ -235,6 +235,7 @@ the room for the tab.
 
 ## Links
 
+- [ADR-0007](adr-0007-typescript-cloudflare-pivot.md) — retrospective of the whole pivot to TypeScript and Cloudflare
 - [`hosted-platform-plan.md`](../06-development/hosted-platform-plan.md) — phases, repository layout, reuse map
 - [`protocol.md`](../06-development/protocol.md) — wire contract (D-55)
 - [ADR-0001](adr-0001-mvp-architecture.md), [ADR-0002](adr-0002-legacy-android-controller.md), [ADR-0003](adr-0003-session-lifecycle-and-recovery.md), [ADR-0005](adr-0005-phaser-game-client.md)

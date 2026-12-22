@@ -1,7 +1,7 @@
 # Decision Log
 
 Status: Decided
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 Register of all team decisions. Newest entries on top.
 For larger decisions, create an ADR file in this folder using `_templates/adr.md`
@@ -121,6 +121,7 @@ The second host control device is Post-MVP (D-26) and is not an open item.
 | [ADR-0004](adr-0004-host-command-roundid.md) | D-38 | Server round identifier in `host_command start` |
 | [ADR-0005](adr-0005-phaser-game-client.md) | D-43, D-44 | Game client moves to Phaser 3 + TypeScript (Superseded, D-63, D-67) |
 | [ADR-0006](adr-0006-hosted-web-platform.md) | D-49, D-50, D-51, D-52, D-53, D-54, D-55, D-56, D-57, D-58, D-59, D-60, D-61, D-62, D-63, D-64, D-67, D-68, D-69, D-70 | Hosted web platform, Cloudflare backend, game/controller model, protocol v2, invite-only gamemaster accounts |
+| [ADR-0007](adr-0007-typescript-cloudflare-pivot.md) | D-22, D-43, D-44, D-49, D-50, D-63, D-67 | Retrospective: the pivot from Go, Godot, and Kotlin to TypeScript on Cloudflare (no new decision) |
 
 ## Decision Map
 
