@@ -130,6 +130,8 @@ What works, what is missing, and what is not verified is in
 - D-73: the Super Bash Folds pad jumps by pushing the stick up; Attack, Special,
   Shield, and Grab form a gamepad diamond (right, bottom, left, top). Interim
   (D-14).
+- D-74: a layout may name `stacked` zones in the manifest, whose controls go top
+  to bottom; the Proszkowska Drift pad has Forward above Reverse. Interim (D-14).
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on real phones. Do not hard-code a scheme as final.
 

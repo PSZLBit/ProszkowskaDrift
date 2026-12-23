@@ -663,7 +663,7 @@ Until then every game ships an interim pad, which is not a product decision:
 
 | Game | Interim pad | Decision | Open change |
 |---|---|---|---|
-| Proszkowska Drift | Four buttons, landscape: `left` and `right` on the left side, `forward` and `reverse` on the right side | D-63 | Stack forward above reverse (#142) |
+| Proszkowska Drift | Four buttons, landscape: `left` and `right` on the left side, `forward` above `reverse` on the right side | D-63, D-74 | — |
 | Super Bash Folds | Custom pad, landscape: stick on the left, five buttons on the right | D-68, D-69 | Gamepad-style button layout (#139) |
 | Army Rush | Two buttons, landscape: `left` and `right` | D-70 | — |
 

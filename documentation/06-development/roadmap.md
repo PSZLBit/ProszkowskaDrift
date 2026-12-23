@@ -50,7 +50,7 @@ Work with an open issue:
 - Confirm on CI that the full-round end-to-end test is stable after its fix
   (#143), then make the Platform job required.
 - Pads: check the new gamepad layout of Super Bash Folds on real phones (#139,
-  D-73), forward above reverse in Proszkowska Drift (#142).
+  D-73) and forward above reverse in Proszkowska Drift (#142, D-74).
 - Army Rush: closer-looking battles (#141).
 - Super Bash Folds: find out why some fighters load slowly (#140).
 - Host the purchased art of Proszkowska Drift (#129).
