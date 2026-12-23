@@ -127,6 +127,9 @@ What works, what is missing, and what is not verified is in
   one move up (a second `welcome` tells the phone); a smaller game is refused only
   while more players are connected than it takes, and away players lose their
   place only when it has no room for them.
+- D-73: the Super Bash Folds pad jumps by pushing the stick up; Attack, Special,
+  Shield, and Grab form a gamepad diamond (right, bottom, left, top). Interim
+  (D-14).
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on real phones. Do not hard-code a scheme as final.
 

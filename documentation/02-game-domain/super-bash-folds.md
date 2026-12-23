@@ -1,7 +1,7 @@
 # Super Bash Folds
 
 Status: Implemented
-Last updated: 2026-12-21
+Last updated: 2026-12-23
 
 The second hosted game (D-68, issue #109): a platform fighter in which two
 players knock each other off a stage. It is an existing open-source game
@@ -47,17 +47,26 @@ A custom controller module (`src/controller.ts`), the first on the platform
 phones.
 
 The phone is held sideways (D-69): the stick is on the left half and the buttons
-are on the right half, Jump and Attack in the lower row and Shield, Grab, and
-Special above them. A phone held upright shows "Turn your phone to landscape".
+are on the right half in a gamepad diamond (D-73): Attack right, Special at the
+bottom, Shield left, Grab at the top. There is no jump button; pushing the stick
+up jumps. A phone held upright shows "Turn your phone to landscape".
 
 | Input | Key | Use |
 |---|---|---|
 | Stick, starting where the left thumb lands | axes `stick.x`, `stick.y` | Move; up and down also aim attacks |
+| Stick pushed firmly up, also diagonally | `jump` | Jump, again in the air for a double jump; hold for a higher jump |
 | Attack | `attack` | Attack; pushing the stick at the same moment makes a strong one |
 | Special | `special` | One special move per direction |
-| Jump | `jump` | Jump, again in the air for a double jump |
 | Shield | `shield` | Block; with the stick, roll or dodge |
 | Grab | `grab` | Grab, then a direction throws |
+
+- **Jump or aim:** a push of at least 80% of the stick's travel that points up
+  jumps, and the phone buzzes. A gentler push up only aims, for example for an up
+  tilt.
+- **Up attacks:** Attack or Special pressed while the fighter crouches for the
+  jump (about 4 frames) replaces the jump with an up smash or up special.
+- **The stick follows the thumb** when it slides past the edge, so moving back
+  always answers at once.
 
 A press lasts at least 50 ms and the gap before the next press at least 40 ms,
 both longer than the 34 ms send interval, so quick and repeated taps are sent. The game sends the pad `status` and `vibrate` in the layout
