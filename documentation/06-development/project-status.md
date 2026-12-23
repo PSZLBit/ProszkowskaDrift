@@ -45,9 +45,9 @@ All three phone pads are interim until D-14 is decided by a playtest.
 
 - `npm run typecheck`, `npm run build`, `npm test`, and `npm run test:e2e` run on
   pull requests and on `main`.
-- The last two Platform runs on `main` (2026-12-21 and 2026-12-22) failed in the
-  full-round end-to-end test of Proszkowska Drift, at two different waits. It is
-  treated as flaky (#143).
+- The full-round end-to-end test of Proszkowska Drift often failed on CI. Its
+  causes, a slow game start and a round clock that lagged at low frame rates, are
+  fixed (#143); green runs on `main` still have to confirm it.
 - Workers Builds deploys `main` without waiting for that result, and the ruleset
   on `main` does not require green CI or an approval
   ([`workflow.md`](workflow.md#git-and-pull-requests)).

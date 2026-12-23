@@ -309,10 +309,14 @@ into a storage state, so no GitHub sign-in is needed. `host.e2e.ts`:
   with P1 connected and puts the lost round back to Ready, which reaches the
   phone and clears its status (D-63); the game switcher is usable between
   rounds; End shows the end on the phone and returns the host to the lobby.
-  The full-round test has a 90 s timeout, because CI renders WebGL in
+  The full-round test has a 130 s timeout, because CI renders WebGL in
   software.
 
-Known problem: the full-round test of Proszkowska Drift is flaky on CI (#143).
+Every test that needs a game's screen waits for the game's own ready signal (its
+read-only test view), for at most 60 s. The full-round test was flaky on CI until
+#143, for two reasons in the game: it drew the ground cell by cell, which blocked
+the page for 15 s or more in software WebGL, and its round clock ran slower than
+real time below 10 FPS. `tests/frameSteps.test.ts` covers the clock at 4 FPS.
 
 Not covered yet: real Cloudflare deployment, quota, and latency (H7); sign-in
 against the real GitHub (manual check M-H3-SIGNIN below); real phones (manual
