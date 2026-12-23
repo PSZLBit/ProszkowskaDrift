@@ -4,7 +4,7 @@ Status: Implemented
 Last updated: 2026-12-23
 
 Wire contract of the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59, D-60,
-D-61, D-63, D-65, D-72, [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
+D-61, D-63, D-65, D-72, D-74, [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 It is implemented in `packages/protocol` (types, parsers, validators) and used by
 `packages/room-core`, `apps/worker`, `packages/sdk`, `apps/host`, and
 `apps/controller`. Protocol version 1 of the retired local system (Go server,
@@ -193,6 +193,9 @@ Layout controller:
   is lowercase, starts with a letter, has no dot, and is at most 32 characters.
 - `type`: `button`, `axis-x`, `joystick`, `dpad`, or `slider`.
   `zone`: `left`, `center`, or `right`.
+- `stacked` (optional, D-74): a list of different zones whose controls the shell
+  places top to bottom in manifest order. The controls of any other zone sit side
+  by side and wrap when there is no room. It changes only the look, not the input.
 
 The input schema of a layout is derived from its controls:
 

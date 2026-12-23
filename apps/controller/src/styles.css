@@ -47,6 +47,10 @@ body { font-family: var(--font-body); -webkit-user-select: none; user-select: no
 .zone { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; align-content: center; }
 .control { touch-action: none; -webkit-user-select: none; user-select: none; }
 .button { font: 700 1.25rem var(--font-body); color: var(--ink); background: var(--white); border: 0; border-radius: 1.5rem; min-width: 7.5rem; min-height: 7.5rem; flex: 1 1 7.5rem; max-width: 12rem; cursor: pointer; transition: background-color 120ms, transform 120ms; }
+/* Stacked zones (D-74): the buttons share the height, so they are wide instead of tall and fit a phone on its side. */
+.zone-stacked { flex-flow: column nowrap; min-height: 0; }
+.zone-stacked > .control { flex: none; }
+.zone-stacked > .button { flex: 1 1 0; width: 100%; min-height: 0; max-width: 16rem; max-height: 12rem; }
 /* A press shows at once and eases out on release. */
 .button.pressed { background: var(--rose); box-shadow: inset 0 0 0 5px var(--white); transform: scale(0.95); transition-duration: 0s; }
 .axis, .slider { position: relative; width: 14rem; height: 5rem; border-radius: 2.5rem; background: var(--white); overflow: hidden; }

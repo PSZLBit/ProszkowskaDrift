@@ -14,7 +14,8 @@
         { "id": "right", "type": "button", "zone": "left" },
         { "id": "forward", "type": "button", "zone": "right" },
         { "id": "reverse", "type": "button", "zone": "right" }
-      ]
+      ],
+      "stacked": ["right"]
     }
   }
 }

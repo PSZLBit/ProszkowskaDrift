@@ -17,12 +17,12 @@ export type LayoutProps = {
   onPress?: () => void;
 };
 
-/** Renders a declarative layout in its left / center / right zones, in manifest order. */
+/** Renders a declarative layout in its left / center / right zones, in manifest order; `stacked` zones go top to bottom (D-74). */
 export function Layout({ layout, states, onState, onPress }: LayoutProps) {
   return (
     <div class="layout">
       {CONTROL_ZONES.map((zone) => (
-        <div key={zone} class={`zone zone-${zone}`} data-zone={zone}>
+        <div key={zone} class={`zone zone-${zone}${layout.stacked?.includes(zone) ? ' zone-stacked' : ''}`} data-zone={zone}>
           {layout.controls
             .filter((control) => control.zone === zone)
             .map((control) => {

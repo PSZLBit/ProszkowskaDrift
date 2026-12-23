@@ -123,6 +123,39 @@ test('host controls look different when hovered and when pressed', async ({ brow
   await context.close();
 });
 
+test('the Proszkowska Drift pad stacks forward above reverse on every phone size (#142)', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: STORAGE_STATE });
+  const host = await context.newPage();
+  // Only the phone matters here: the test screen replaces the game's screen, as above.
+  await host.route('**/host/assets/screen-*.js', (route) => route.abort());
+  await host.goto('/');
+  await createRoomButton(host).click();
+  const code = (await host.getByLabel('Room code').textContent())!.trim();
+  const guest = await phone(browser, code);
+  const box = async (id: string) => (await guest.locator(`[data-control="${id}"]`).boundingBox())!;
+  await expect(guest.locator('[data-control="forward"]')).toBeVisible();
+
+  // Join room went fullscreen, and a fullscreen window cannot be resized.
+  await guest.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined));
+  // Small and large phones on their side, with and without browser bars.
+  for (const [width, height] of [[640, 300], [667, 325], [863, 360], [932, 430]] as const) {
+    await guest.setViewportSize({ width, height });
+    const [left, right, forward, reverse] = [await box('left'), await box('right'), await box('forward'), await box('reverse')];
+    const size = `${width}x${height}`;
+    expect(forward.x, size).toBeCloseTo(reverse.x, 0);
+    expect(forward.y + forward.height, size).toBeLessThan(reverse.y);
+    expect(reverse.y + reverse.height, size).toBeLessThanOrEqual(height);
+    expect(right.x + right.width, size).toBeLessThan(forward.x);
+    for (const button of [forward, reverse]) {
+      expect(button.width, size).toBeGreaterThanOrEqual(120);
+      expect(button.height, size).toBeGreaterThanOrEqual(56);
+    }
+    expect(left.y, size).toBeCloseTo(right.y, 0);
+    expect(left.x + left.width, size).toBeLessThan(right.x);
+  }
+  await context.close();
+});
+
 test('a signed-in host plays a full round of Proszkowska Drift with two phones', async ({ browser }) => {
   // Phaser renders in software WebGL on CI; a full round plus a reload needs more than the default.
   test.setTimeout(130_000);

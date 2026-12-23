@@ -15,22 +15,31 @@ function PhoneDiagram({ summary }: { summary: ControllerSummary }) {
   }
   const landscape = summary.orientation === 'landscape';
   const [width, height] = landscape ? [60, 32] : [32, 60];
-  const zones = (['left', 'center', 'right'] as const).map((zone) => summary.zones![zone]);
-  const blocks: Array<{ x: number; y: number }> = [];
-  zones.forEach((n, zoneIndex) => {
-    for (let i = 0; i < Math.min(n, 3); i++) {
+  const blocks: Array<{ x: number; y: number; h: number }> = [];
+  (['left', 'center', 'right'] as const).forEach((zone, zoneIndex) => {
+    const n = Math.min(summary.zones![zone], 3);
+    if (landscape && summary.stacked?.includes(zone)) {
+      // A centred column, 2 apart and at most 22 high.
+      const h = Math.min(10, (24 - 2 * n) / n);
+      const top = 17 - (n * (h + 2)) / 2;
+      for (let i = 0; i < n; i++) {
+        blocks.push({ x: 9 + zoneIndex * 17, y: top + i * (h + 2), h });
+      }
+      return;
+    }
+    for (let i = 0; i < n; i++) {
       blocks.push(
         landscape
-          ? { x: 6 + zoneIndex * 17 + i * 6, y: 11 }
-          : { x: 5 + zoneIndex * 8, y: 44 - i * 12 },
+          ? { x: 6 + zoneIndex * 17 + i * 6, y: 11, h: 10 }
+          : { x: 5 + zoneIndex * 8, y: 44 - i * 12, h: 10 },
       );
     }
   });
   return (
     <svg class="phone-diagram" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <rect x="1" y="1" width={width - 2} height={height - 2} rx="6" fill="none" stroke="currentColor" stroke-width="2" />
-      {blocks.map(({ x, y }, index) => (
-        <rect key={index} x={x} y={y} width="5" height="10" rx="1.5" fill="currentColor" />
+      {blocks.map(({ x, y, h }, index) => (
+        <rect key={index} x={x} y={y} width="5" height={h} rx="1.5" fill="currentColor" />
       ))}
     </svg>
   );

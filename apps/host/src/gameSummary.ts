@@ -5,6 +5,8 @@ export type ControllerSummary = {
   text: string;
   orientation: Orientation | undefined;
   zones: Record<ControlZone, number> | undefined;
+  /** Zones whose controls go top to bottom (D-74). */
+  stacked?: ControlZone[];
 };
 
 const NOUNS: Record<ControlType, [string, string]> = {
@@ -32,7 +34,7 @@ export function controllerSummary(manifest: GameManifest): ControllerSummary {
   if (controller.kind !== 'layout') {
     return { text: hold ? `${hold}, controls made for this game` : 'Controls made for this game', orientation, zones: undefined };
   }
-  const { controls } = controller.layout;
+  const { controls, stacked = [] } = controller.layout;
   const zones: Record<ControlZone, number> = { left: 0, center: 0, right: 0 };
   // Sliders and axes share a noun, so they are counted together, in order of first use.
   const counts = new Map<string, { n: number; noun: [string, string] }>();
@@ -44,7 +46,7 @@ export function controllerSummary(manifest: GameManifest): ControllerSummary {
     counts.set(noun[0], entry);
   }
   const parts = [...counts.values()].map(({ n, noun }) => count(n, noun));
-  return { text: `${hold}, ${joinList(parts)}`, orientation, zones };
+  return { text: `${hold}, ${joinList(parts)}`, orientation, zones, stacked };
 }
 
 export function playerRange({ minPlayers, maxPlayers }: { minPlayers: number; maxPlayers: number }): string {

@@ -1,4 +1,4 @@
-import type { Control, InputValues } from '@pd/protocol';
+import type { Control, ControlZone, InputValues } from '@pd/protocol';
 import type { DpadButtons } from './controls/geometry';
 
 /** Live state of one control; sliders and axes share `axis`. */
@@ -8,7 +8,7 @@ export type ControlState =
   | { kind: 'joystick'; x: number; y: number }
   | ({ kind: 'dpad' } & DpadButtons);
 
-export type LayoutDefinition = { controls: Control[] };
+export type LayoutDefinition = { controls: Control[]; stacked?: ControlZone[] };
 
 export function neutralState(control: Control): ControlState {
   switch (control.type) {

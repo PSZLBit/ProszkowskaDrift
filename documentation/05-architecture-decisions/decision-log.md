@@ -10,6 +10,7 @@ and link it here. The ADR threshold is defined in
 
 | Date       | ID   | Decision                                                                                                                                  | Status  | Owner |
 | ---------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
+| 2026-12-23 | D-74 | Implemented (issue #142): the Proszkowska Drift pad has Forward above Reverse on the right side; Left and Right stay side by side on the left. For this a layout may name `stacked` zones in the manifest, whose controls go top to bottom; the host page's picture of the phone follows it. The field is optional and additive and changes only the look, so the protocol version, the input keys, and the pads of the other games do not change. Amends D-63; the scheme stays interim under D-14. Rules: [`protocol.md`](../06-development/protocol.md#manifest). | Decided | Brzana |
 | 2026-12-23 | D-73 | Decided by Brzana and implemented (issue #139): the Super Bash Folds pad has no jump button; pushing the stick up jumps. The other four buttons form a gamepad diamond with their action names on them, without console art. Details of the implementation: Attack is right and Special at the bottom, as in common platform fighters, with Shield left and Grab at the top; a gentle push up only aims; an up attack or up special pressed during the jump squat replaces the jump (a small change in the vendored engine); the stick follows a thumb that slides past its edge. The pad still sends `jump` as a button, so the manifest and the protocol do not change. Amends D-68; the scheme stays interim under D-14. Rules: [`super-bash-folds.md`](../02-game-domain/super-bash-folds.md#phone-pad). | Decided | Brzana |
 | 2026-12-23 | D-72 | Decided by Brzana and implemented (issue #138, found with TracerDS): the slots of a room work like a list. Changing to a smaller game is refused only while more players are connected than it takes, no longer because of a high slot number. When a player is gone, the players behind them move up in order (P2 becomes P1, P3 becomes P2). Details of the implementation: players move between rounds only, because cars and scores are per slot; a disconnected player keeps the place (D-24) until a smaller game has no room for it, since the room cannot tell a player who quit from a phone that lost its connection; a moved phone gets a second `welcome`, so no message changes and the protocol version stays 2. Amends D-24 and D-56. Rules: [`protocol.md`](../06-development/protocol.md#room-lifecycle). | Decided | Brzana |
 | 2026-12-22 | D-71 | Decided by Brzana (issue #146): a plan or comparison that a later decision superseded, or that was fully carried out, may be removed from the working tree once its valid content is in a current document. Links to it then point to its last version in Git. ADRs, decision-log rows, and sprint reviews are never removed. This amends the rule to keep every superseded file and follows the precedent of D-06. First use: `phaser-migration-plan.md`, `tech-stack-options.md`, and `hosted-platform-plan.md`. | Decided | Brzana |
@@ -135,12 +136,12 @@ history and have no active artifact.
 | `documentation/README.md`, `00-meta/` | D-04, D-05, D-36, D-71 |
 | [Decision log](decision-log.md) | D-06 |
 | [Vision and scope](../01-vision-scope/vision-scope.md) | D-26, D-49 |
-| [Game design](../02-game-domain/game-design.md) | D-14 (TBD), D-19, D-38, D-41, D-42, D-63 |
+| [Game design](../02-game-domain/game-design.md) | D-14 (TBD), D-19, D-38, D-41, D-42, D-63, D-74 |
 | [Players, sessions, and permissions](../03-players-sessions/roles-sessions.md) | D-12, D-24, D-25, D-54, D-65, D-72 |
 | [Product requirements](../04-product/requirements.md) | D-19, D-26, D-38 |
 | [ADR-0006](adr-0006-hosted-web-platform.md) | D-49, D-50, D-51, D-54, D-66, D-67 |
 | [ADR-0004](adr-0004-host-command-roundid.md) | D-38 |
-| [Protocol](../06-development/protocol.md) | D-52, D-55, D-56, D-57, D-58, D-59, D-60, D-61, D-62, D-65, D-72 |
+| [Protocol](../06-development/protocol.md) | D-52, D-55, D-56, D-57, D-58, D-59, D-60, D-61, D-62, D-65, D-72, D-74 |
 | [Runtime architecture](../06-development/architecture.md) | D-23, D-24, D-49, D-50, D-56, D-57, D-64 |
 | [Testing strategy](../06-development/testing.md) | D-23, D-24, D-64, D-66 |
 | [Roadmap](../06-development/roadmap.md) | D-26, D-31, D-33, D-49 |
