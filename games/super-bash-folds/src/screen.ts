@@ -10,6 +10,7 @@ import './screen.css';
 export type BashTestView = {
   stage(): string;
   fighterX(slot: number): number | null;
+  grounded(slot: number): boolean | null;
 };
 
 declare global {
@@ -43,6 +44,7 @@ function createScreen(): GameModule {
       window.__pdBash = {
         stage: () => session.stage,
         fighterX: (slot) => session.snapshot()?.fighters[slot - 1]?.position.x ?? null,
+        grounded: (slot) => session.snapshot()?.fighters[slot - 1]?.grounded ?? null,
       };
       stop = () => {
         cancelAnimationFrame(frame);

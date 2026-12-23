@@ -1615,6 +1615,18 @@ export class CombatGame {
       return;
     }
 
+    // The phone pad jumps with the stick (D-73): an up attack or up special in
+    // the squat replaces the jump that the same push of the stick started.
+    if (
+      fighter.jumpSquatFrames > 0 &&
+      fighter.attackLockFrames === 0 &&
+      normalizedDirection(input).y > 0.52 &&
+      (input.pressed.has("attack") || input.pressed.has("special"))
+    ) {
+      fighter.jumpSquatFrames = 0;
+      fighter.state = "idle";
+    }
+
     if (fighter.jumpSquatFrames > 0) {
       fighter.jumpSquatFrames -= 1;
       fighter.state = "jump-squat";

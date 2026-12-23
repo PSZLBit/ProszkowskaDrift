@@ -15,5 +15,8 @@ Local changes (D-68), kept small so a newer upstream version can be merged:
   frequently used animation does not load, and requests failed images again in
   the next match. Upstream starts the match without them.
 - `render.ts` has no three.js renderer for 3D stages; the only stage is 2D.
+- `engine.ts`: an up attack or up special pressed during the jump squat replaces
+  the jump, because the pad jumps with the stick (D-73). Test:
+  `tests/engine/stickJump.test.ts`.
 - Left out: menus, keyboard and gamepad input, settings storage, the content
   tools, and the website.

@@ -1,19 +1,19 @@
 /**
- * Super Bash Folds' own phone pad (D-51, D-68): a stick that starts wherever
- * the left thumb lands, and five buttons. An interim scheme until it is
- * playtested on real phones (D-14).
+ * Super Bash Folds' own phone pad (D-51, D-68, D-73): a stick that starts
+ * wherever the left thumb lands and jumps when pushed up, and four buttons in a
+ * gamepad diamond. An interim scheme until it is playtested on real phones (D-14).
  */
 import { parseLayoutFeedback } from '@pd/protocol';
 import { HeldButton, type ControllerModule, type ControllerSdk } from '@pd/sdk';
-import { stickValue } from './pad/padState';
+import { followOrigin, stickJumps, stickValue } from './pad/padState';
 import './controller.css';
 
+/** The diamond, clockwise from the top; `controller.css` places them. */
 const BUTTONS = [
+  ['grab', 'Grab'],
   ['attack', 'Attack'],
   ['special', 'Special'],
-  ['jump', 'Jump'],
   ['shield', 'Shield'],
-  ['grab', 'Grab'],
 ] as const;
 
 function mountPad(element: HTMLElement, sdk: ControllerSdk): () => void {
@@ -33,7 +33,7 @@ function mountPad(element: HTMLElement, sdk: ControllerSdk): () => void {
   };
 
   const axes = { 'stick.x': 0, 'stick.y': 0 };
-  const buttons: Record<string, boolean> = Object.fromEntries(BUTTONS.map(([id]) => [id, false]));
+  const buttons: Record<string, boolean> = { jump: false, ...Object.fromEntries(BUTTONS.map(([id]) => [id, false])) };
   const send = () => sdk.sendInput({ axes: { ...axes }, buttons: { ...buttons } });
 
   const root = add(element, 'div', 'sbf-pad');
@@ -42,15 +42,33 @@ function mountPad(element: HTMLElement, sdk: ControllerSdk): () => void {
 
   const zone = add(root, 'div', 'sbf-stick-zone');
   zone.dataset['control'] = 'stick';
-  zone.setAttribute('aria-label', 'Move');
+  zone.setAttribute('aria-label', 'Move, push up to jump');
   const base = add(zone, 'div', 'sbf-stick');
+  add(base, 'span', 'sbf-stick-hint').textContent = 'Jump';
   const knob = add(base, 'div', 'sbf-stick-knob');
   let finger: { id: number; x: number; y: number } | undefined;
+  // A held button, so a flick shorter than the send interval still jumps.
+  const jump = new HeldButton((down) => {
+    buttons['jump'] = down;
+    zone.classList.toggle('jumping', down);
+    if (down) sdk.vibrate(10);
+    send();
+  });
+  let jumpPushed = false;
   const moveStick = (x: number, y: number) => {
     axes['stick.x'] = x;
     axes['stick.y'] = y;
     knob.style.transform = `translate(${x * 100}%, ${-y * 100}%)`;
+    // The jump first: it goes out in the same message as the push that starts it.
+    const pushed = stickJumps(jumpPushed, { x, y });
+    if (pushed && !jumpPushed) jump.press(0);
+    else if (!pushed && jumpPushed) jump.release(0);
+    jumpPushed = pushed;
     send();
+  };
+  let home = { x: 0, y: 0 };
+  const placeBase = ({ x, y }: { x: number; y: number }) => {
+    base.style.transform = `translate(${x - home.x}px, ${y - home.y}px)`;
   };
   const releaseStick = () => {
     if (!finger) return;
@@ -66,11 +84,15 @@ function mountPad(element: HTMLElement, sdk: ControllerSdk): () => void {
     capture(zone, event.pointerId);
     zone.classList.add('held');
     const rect = base.getBoundingClientRect();
-    base.style.transform = `translate(${event.clientX - rect.left - rect.width / 2}px, ${event.clientY - rect.top - rect.height / 2}px)`;
+    home = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    placeBase(finger);
   });
   zone.addEventListener('pointermove', (event) => {
     if (event.pointerId !== finger?.id) return;
-    const { x, y } = stickValue(event.clientX - finger.x, event.clientY - finger.y, base.offsetWidth / 2);
+    const radius = base.offsetWidth / 2;
+    finger = { id: finger.id, ...followOrigin(finger, { x: event.clientX, y: event.clientY }, radius) };
+    placeBase(finger);
+    const { x, y } = stickValue(event.clientX - finger.x, event.clientY - finger.y, radius);
     moveStick(x, y);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
@@ -106,6 +128,7 @@ function mountPad(element: HTMLElement, sdk: ControllerSdk): () => void {
   // Browsers do not always end touches when the page loses focus.
   const releaseAll = () => {
     releaseStick();
+    jump.clear();
     for (const state of held) state.clear();
   };
   const onVisibility = () => {

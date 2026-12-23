@@ -33,7 +33,7 @@ function carPosition(host: Page, slot: number) {
 
 declare global {
   interface Window {
-    __pdBash?: { stage(): string; fighterX(slot: number): number | null };
+    __pdBash?: { stage(): string; fighterX(slot: number): number | null; grounded(slot: number): boolean | null };
     __pdRush?: { stage(): string; lane(slot: number): number | null };
     __pdDrift?: { phase(): string; carCount(): number; carPosition(slot: number): { x: number; y: number } | null };
   }
@@ -210,12 +210,12 @@ test('a signed-in host plays a full round of Proszkowska Drift with two phones',
 });
 
 /** Drags the pad's stick to one side, holds it while `check` runs, and lets go. */
-async function holdStick(page: Page, dx: number, check: () => Promise<void>): Promise<void> {
+async function holdStick(page: Page, { dx, dy = 0 }: { dx: number; dy?: number }, check: () => Promise<void>): Promise<void> {
   const box = (await page.locator('[data-control="stick"]').boundingBox())!;
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + dx, y, { steps: 3 });
+  await page.mouse.move(x + dx, y + dy, { steps: 3 });
   await check();
   await page.mouse.up();
 }
@@ -246,6 +246,18 @@ test('switching the game between rounds swaps the pad, and two phones fight in S
   for (const button of await first.locator('.sbf-button').all()) {
     expect((await button.boundingBox())!.x).toBeGreaterThanOrEqual(stick.x + stick.width);
   }
+  // The four buttons form a gamepad diamond (D-73).
+  const middle = async (id: string) => {
+    const box = (await first.locator(`[data-control="${id}"]`).boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const [grab, attack, special, shield] = [await middle('grab'), await middle('attack'), await middle('special'), await middle('shield')];
+  expect(grab.x).toBeCloseTo(special.x, 0);
+  expect(attack.y).toBeCloseTo(shield.y, 0);
+  expect(shield.x).toBeLessThan(grab.x);
+  expect(attack.x).toBeGreaterThan(grab.x);
+  expect(grab.y).toBeLessThan(attack.y);
+  expect(special.y).toBeGreaterThan(attack.y);
   const { width, height } = first.viewportSize()!;
   // A fullscreen page cannot be resized.
   await first.evaluate(() => document.exitFullscreen());
@@ -260,21 +272,26 @@ test('switching the game between rounds swaps the pad, and two phones fight in S
   await host.getByRole('button', { name: 'Start round' }).click();
   await expect(host.getByRole('heading', { name: 'Pick your fighter' })).toBeVisible();
   await expect(first.locator('.sbf-pad-status')).toHaveText('Pick your fighter, then press Attack');
-  await holdStick(first, 60, () => expect(host.locator('.sbf-card').nth(1).locator('.sbf-tag-1')).toHaveText('Ana'));
+  await holdStick(first, { dx: 60 }, () => expect(host.locator('.sbf-card').nth(1).locator('.sbf-tag-1')).toHaveText('Ana'));
   await first.locator('[data-control="attack"]').click();
   await expect(first.locator('.sbf-pad-status')).toHaveText(/^Locked in: /);
   await second.locator('[data-control="attack"]').click();
   await expect(second.locator('.sbf-pad-status')).toHaveText('That fighter is taken');
-  await holdStick(second, 60, () => expect(host.locator('.sbf-card').nth(2).locator('.sbf-tag-2')).toBeVisible());
+  await holdStick(second, { dx: 60 }, () => expect(host.locator('.sbf-card').nth(2).locator('.sbf-tag-2')).toBeVisible());
   await second.locator('[data-control="attack"]').click();
 
   // The fight: P1's phone moves P1's fighter only.
   await expect.poll(() => host.evaluate(() => window.__pdBash?.stage()), { timeout: 40_000 }).toBe('fight');
   await expect(first.locator('.sbf-pad-status')).toHaveText(/: 3 lives left$/);
   const start = await host.evaluate(() => window.__pdBash!.fighterX(1)!);
-  await holdStick(first, -60, () =>
+  await holdStick(first, { dx: -60 }, () =>
     expect.poll(() => host.evaluate(() => window.__pdBash!.fighterX(1)!), { timeout: 20_000 }).toBeLessThan(start - 20),
   );
+  // Pushing the stick up jumps.
+  await host.waitForFunction(() => window.__pdBash!.grounded(1) === true);
+  await holdStick(first, { dx: 0, dy: -80 }, async () => {
+    await host.waitForFunction(() => window.__pdBash!.grounded(1) === false, undefined, { timeout: 20_000 });
+  });
 
   // A phone that reloads mid-round gets its seat, the same pad, and its status back.
   await second.reload();

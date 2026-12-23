@@ -2,16 +2,21 @@
 .sbf-pad { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.15fr); touch-action: none; -webkit-user-select: none; user-select: none; overflow: hidden; }
 .sbf-pad-status { grid-column: 1 / -1; margin: 0; min-height: 2rem; padding: 0.5rem 1rem 0; text-align: center; font: 800 1.5rem/1.1 var(--font-display); }
 .sbf-stick-zone { display: flex; align-items: center; justify-content: center; touch-action: none; }
-.sbf-stick { width: min(11rem, 60vh, 38vw); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--white); }
-.sbf-stick-knob { width: 45%; aspect-ratio: 1; border-radius: 50%; background: var(--rose); }
+.sbf-stick { position: relative; width: min(11rem, 60vh, 38vw); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--white); }
+.sbf-stick-knob { position: relative; width: 45%; aspect-ratio: 1; border-radius: 50%; background: var(--rose); }
+.sbf-stick-hint { position: absolute; top: 5%; color: var(--ink); font: 700 1rem/1 var(--font-body); text-align: center; pointer-events: none; }
+.sbf-stick-hint::before { content: ''; display: block; width: 0; margin: 0 auto 0.2rem; border: 0.35rem solid transparent; border-top: 0; border-bottom-color: currentColor; }
+.sbf-stick-zone.jumping .sbf-stick-knob { box-shadow: 0 0 0 5px var(--ink); }
 .sbf-stick-zone.held .sbf-stick { box-shadow: 0 0 0 4px var(--ink); }
 
-/* Attack and Jump sit under the resting thumb; the rarer buttons are around them. */
-.sbf-buttons { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr)); gap: 0.75rem; padding: 0.75rem 1.25rem 1.25rem 0.5rem; }
-.sbf-button { min-width: 0; border: 0; border-radius: 1.25rem; background: var(--white); color: var(--ink); font: 700 clamp(1rem, 2.6vw, 1.35rem) var(--font-body); touch-action: none; transition: background-color 120ms, transform 120ms; }
+/* A gamepad diamond as large as the space allows. The buttons are 38% of it and their centres 31% from the middle. */
+.sbf-buttons { container-type: size; position: relative; margin: 0.5rem 1.25rem 1rem 0.5rem; }
+.sbf-button { --size: min(100cqmin, 26rem); position: absolute; right: calc(var(--size) * var(--from-right)); top: calc(50% + var(--size) * var(--from-middle) - var(--size) * 0.19); width: calc(var(--size) * 0.38); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: var(--white); color: var(--ink); font: 700 calc(var(--size) * 0.075) var(--font-body); touch-action: none; transition: background-color 120ms, transform 120ms; }
+/* A thumb that lands just beside a button still presses it. */
+.sbf-button::after { content: ''; position: absolute; inset: -7%; border-radius: 50%; }
 .sbf-button.pressed { background: var(--rose); box-shadow: inset 0 0 0 5px var(--white); transform: scale(0.95); transition-duration: 0s; }
-.sbf-button-shield { grid-area: 1 / 1 / 2 / 3; }
-.sbf-button-grab { grid-area: 1 / 3 / 2 / 5; }
-.sbf-button-special { grid-area: 1 / 5 / 2 / 7; }
-.sbf-button-jump { grid-area: 2 / 1 / 3 / 4; }
-.sbf-button-attack { grid-area: 2 / 4 / 3 / 7; }
+/* Attack and Special are where platform fighters have them, under the resting thumb. */
+.sbf-button-grab { --from-right: 0.31; --from-middle: -0.31; }
+.sbf-button-attack { --from-right: 0; --from-middle: 0; }
+.sbf-button-special { --from-right: 0.31; --from-middle: 0.31; }
+.sbf-button-shield { --from-right: 0.62; --from-middle: 0; }
