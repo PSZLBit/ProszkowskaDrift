@@ -79,6 +79,13 @@ describe('Layout', () => {
     expect(zones).toEqual({ left: ['left', 'right'], center: ['stick', 'pad'], right: ['steer', 'throttle'] });
   });
 
+  it('stacks only the zones the layout names (D-74)', () => {
+    const stacked = () => [...root.querySelectorAll<HTMLElement>('.zone-stacked')].map((zone) => zone.dataset['zone']);
+    expect(stacked()).toEqual([]);
+    act(() => render(<Layout layout={{ ...LAYOUT, stacked: ['right'] }} states={neutralStates(LAYOUT)} onState={() => {}} />, root));
+    expect(stacked()).toEqual(['right']);
+  });
+
   it('handles two fingers on two buttons at once', () => {
     pointer('left', 'pointerdown', 1);
     pointer('right', 'pointerdown', 2);

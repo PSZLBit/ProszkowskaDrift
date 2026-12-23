@@ -27,7 +27,8 @@ export type Orientation = (typeof ORIENTATIONS)[number];
 export type Control = { id: string; type: ControlType; zone: ControlZone };
 
 export type ControllerDefinition =
-  | { kind: 'layout'; layout: { orientation: Orientation; controls: Control[] } }
+  /** Controls of a zone in `stacked` go top to bottom instead of side by side (D-74). */
+  | { kind: 'layout'; layout: { orientation: Orientation; controls: Control[]; stacked?: ControlZone[] } }
   /** Without an `orientation` a custom pad works in both (D-69). */
   | { kind: 'custom'; entry: string; orientation?: Orientation; inputSchema: InputSchema };
 
@@ -141,7 +142,18 @@ function parseLayout(layout: unknown): Result<ControllerDefinition> {
     }
     controls.push({ id, type, zone });
   }
-  return ok({ kind: 'layout', layout: { orientation, controls } });
+  const stacked = layout['stacked'];
+  if (stacked === undefined) {
+    return ok({ kind: 'layout', layout: { orientation, controls } });
+  }
+  if (!isZoneList(stacked)) {
+    return invalid(`controller.layout.stacked must list different zones of ${CONTROL_ZONES.join(', ')}`);
+  }
+  return ok({ kind: 'layout', layout: { orientation, controls, stacked: [...stacked] } });
+}
+
+function isZoneList(value: unknown): value is ControlZone[] {
+  return Array.isArray(value) && value.every((zone) => isOneOf(CONTROL_ZONES, zone)) && new Set(value).size === value.length;
 }
 
 function parseCustom(entry: unknown, orientation: unknown, rawSchema: unknown): Result<ControllerDefinition> {

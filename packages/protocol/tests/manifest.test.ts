@@ -133,6 +133,20 @@ describe('parseManifest', () => {
     },
   );
 
+  it('accepts optional stacked zones in a layout (D-74)', () => {
+    const controls = [{ id: 'a', type: 'button', zone: 'right' }];
+    const withStacked = (stacked: unknown) => manifest({ controller: { kind: 'layout', layout: { orientation: 'landscape', controls, stacked } } });
+    expect(parseManifest(withStacked(['left', 'right']))).toMatchObject({
+      ok: true,
+      value: { controller: { layout: { stacked: ['left', 'right'] } } },
+    });
+    const without = parseManifest(manifest({ controller: layout(controls) }));
+    expect(without.ok && without.value.controller.kind === 'layout' && 'stacked' in without.value.controller.layout).toBe(false);
+    for (const stacked of ['right', ['top'], ['right', 'right'], [1], null]) {
+      expectInvalid(withStacked(stacked), /stacked/);
+    }
+  });
+
   it('accepts an optional custom controller orientation (D-69)', () => {
     for (const orientation of ['landscape', 'portrait']) {
       const parsed = parseManifest(manifest({ controller: custom({ orientation }) }));

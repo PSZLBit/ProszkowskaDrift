@@ -13,6 +13,7 @@ describe('controllerSummary', () => {
       text: 'Phone sideways, four buttons',
       orientation: 'landscape',
       zones: { left: 2, center: 0, right: 2 },
+      stacked: ['right'],
     });
   });
 
@@ -33,6 +34,7 @@ describe('controllerSummary', () => {
     );
     expect(summary.text).toBe('Phone upright, one joystick, two buttons and one direction pad');
     expect(summary.zones).toEqual({ left: 1, center: 1, right: 2 });
+    expect(summary.stacked).toEqual([]);
   });
 
   it('describes a custom controller without a layout', () => {
