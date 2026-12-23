@@ -352,6 +352,43 @@ describe('room view', () => {
     expect(second.querySelector('button')).toBeNull();
   });
 
+  it('removes one player only, although the next one moves into the slot (D-72)', async () => {
+    const socket = await inRoom();
+    const kicks = () => socket.frames().filter((frame) => frame.data['command'] === 'kick').length;
+    const remove = (detail: number) =>
+      act(async () => {
+        root.querySelector('.player[data-slot="1"] button')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+      });
+    const seat = (slot: number, reserved: boolean) => ({ slot, label: `P${slot}`, color: ['red', 'blue'][slot - 1], connected: reserved, reserved });
+    await server(() => {
+      socket.receive('player_joined', { slot: 1, label: 'P1', color: 'red', name: 'Ana' });
+      socket.receive('player_joined', { slot: 2, label: 'P2', color: 'blue', name: 'Bea' });
+    });
+    await remove(1);
+    // A second click before the room answered.
+    await remove(1);
+    expect(kicks()).toBe(1);
+    await server(() => {
+      socket.receive('player_left', { slot: 1, reason: 'kicked' });
+      socket.receive('host_command', { command: 'kick', slot: 1 });
+      socket.receive('room_state', { ...ROOM_STATE, slots: [{ ...seat(1, true), name: 'Bea' }, seat(2, false)] });
+    });
+    expect(root.querySelector('.player[data-slot="1"] .player-name')?.textContent).toBe('Bea');
+    // The second half of a double click that arrives after the answer.
+    await remove(2);
+    expect(kicks()).toBe(1);
+    await remove(1);
+    expect(kicks()).toBe(2);
+  });
+
+  it('clears an old refusal when the game changes', async () => {
+    const socket = await inRoom();
+    await server(() => socket.receive('host_denied', { command: 'select_game', code: 'invalid_phase', message: 'Remove players first.' }));
+    expect(root.textContent).toContain('Remove players first.');
+    await server(() => socket.receive('room_state', ROOM_STATE));
+    expect(root.textContent).not.toContain('Remove players first.');
+  });
+
   it('starts a round and the test screen reports the phase', async () => {
     const socket = await inRoom();
     expect(root.querySelector('.test-screen')?.textContent).toContain('has no screen module yet');

@@ -223,7 +223,8 @@ export function App({ code, createConnection, device, registry }: AppProps) {
         />
       ) : (
         <CustomPad
-          key={`${game.id}@${game.version}`}
+          // The pad gets its slot when it mounts, so a moved player (D-72) needs a new one.
+          key={`${game.id}@${game.version}#${player.slot}`}
           game={game}
           phase={phase}
           connection={connection}

@@ -1,7 +1,7 @@
 # Project Status
 
 Status: Implemented
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 The state of the project on 2026-12-22, checked against the code on `main`
 (`741cc1c`). Update this page when a feature lands, a check is recorded, or an
@@ -68,7 +68,6 @@ The checks are in [`testing.md`](testing.md#hosted-acceptance-checks-h7).
 - Controller input scheme (D-14).
 - Where the purchased art is stored and served (#129).
 - Whether the MVP of Proszkowska Drift is still the goal.
-- Whether players move to lower slots when the host picks a smaller game (#138).
 
 Owners and next steps are in the
 [decision log](../05-architecture-decisions/decision-log.md#open-tbd-and-validation-items);

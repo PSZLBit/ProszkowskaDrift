@@ -73,6 +73,13 @@ export function createTestScreen(): GameModule {
           presence(slot, true);
         }),
         sdk.on('player_left', ({ slot }) => presence(slot, false)),
+        // Players may have moved to other slots (D-72).
+        sdk.on('room_state', ({ slots }) => {
+          for (const { slot, label, color, connected } of slots) {
+            row(slot, label, color).input.textContent = '—';
+            presence(slot, connected);
+          }
+        }),
         sdk.on('host_command', ({ command, roundId: started }) => {
           if (started !== undefined) {
             roundId = started;

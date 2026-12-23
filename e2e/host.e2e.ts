@@ -281,6 +281,63 @@ test('switching the game between rounds swaps the pad, and two phones fight in S
   await hostContext.close();
 });
 
+test('players move up when P1 is gone, so a two-player game can start (#138)', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const hostContext = await browser.newContext({ storageState: STORAGE_STATE });
+  const host = await hostContext.newPage();
+  await host.goto('/');
+  await createRoomButton(host).click();
+  const code = (await host.getByLabel('Room code').textContent())!.trim();
+  // Phaser blocks the host page while it starts in software WebGL.
+  await expect.poll(() => host.evaluate(() => window.__pdDrift?.carCount()), { timeout: 20_000 }).toBe(4);
+  const ana = await phone(browser, code, 'Ana');
+  await expect(player(host, 1).locator('.player-name')).toHaveText('Ana');
+  const bea = await phone(browser, code, 'Bea');
+  await expect(player(host, 2).locator('.player-name')).toHaveText('Bea');
+  const cyd = await phone(browser, code, 'Cyd');
+  await expect(player(host, 3).locator('.player-name')).toHaveText('Cyd');
+
+  // Three connected players do not fit.
+  const picker = host.locator('.game-switch select');
+  await picker.selectOption('army-rush');
+  await expect(host.getByText('3 players are connected, but this game takes at most 2.')).toBeVisible();
+  await expect(picker).toHaveValue('proszkowska-drift');
+
+  // P1 closes the page; the other two take slots 1 and 2 of the new game.
+  await ana.close();
+  await expect(player(host, 1).locator('.player-status')).toHaveText('Disconnected');
+  await picker.selectOption('army-rush');
+  await expect(host.locator('.player')).toHaveCount(2);
+  await expect(player(host, 1).locator('.player-name')).toHaveText('Bea');
+  await expect(player(host, 2).locator('.player-name')).toHaveText('Cyd');
+  await expect(bea.locator('.label')).toHaveText('P1');
+  await expect(cyd.locator('.label')).toHaveText('P2');
+  await expect.poll(() => host.evaluate(() => window.__pdRush?.stage()), { timeout: 20_000 }).toBe('idle');
+
+  // Both really play: each phone moves its own army.
+  await host.getByRole('button', { name: 'Start round' }).click();
+  await expect(host.locator('.rush-plate-1')).toContainText('Bea');
+  await expect(bea.locator('.status')).toHaveText('Run 1: get ready');
+  const lanes = () => host.evaluate(() => [window.__pdRush!.lane(1), window.__pdRush!.lane(2)]);
+  await bea.locator('[data-control="left"]').hover();
+  await bea.mouse.down();
+  await expect.poll(lanes).toEqual([0, 1]);
+  await cyd.locator('[data-control="right"]').hover();
+  await cyd.mouse.down();
+  await expect.poll(lanes).toEqual([0, 2]);
+  await bea.mouse.up();
+  await cyd.mouse.up();
+
+  // Back in the lobby, removing P1 moves the last player up.
+  await host.getByRole('button', { name: 'Reset' }).click();
+  await player(host, 1).getByRole('button', { name: 'Remove P1' }).click();
+  await expect(bea.getByText('The host removed you from the room.')).toBeVisible();
+  await expect(player(host, 1).locator('.player-name')).toHaveText('Cyd');
+  await expect(cyd.locator('.label')).toHaveText('P1');
+
+  await hostContext.close();
+});
+
 test('two phones play Army Rush to a winner', async ({ browser }) => {
   // Up to three runs of 15 seconds each, drawn in software on CI.
   test.setTimeout(120_000);

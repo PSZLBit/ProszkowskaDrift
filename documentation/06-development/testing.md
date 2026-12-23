@@ -1,7 +1,7 @@
 # Testing Strategy
 
 Status: Implemented
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 This is the test strategy of the hosted platform. The tests of the retired local
 system (Go server, Godot game, Android controller) were removed with it at the
@@ -112,6 +112,9 @@ in D-67); the cases are now the specification:
 - `limits.test.ts`: `Sequence` and `RateLimiter`.
 - `slots.test.ts`: slot order, labels and colors, `maxPlayers` from the
   manifest, duplicate token, reconnect, leave, kick and blocked token, end.
+- `slotList.test.ts` (D-72): moving up when a smaller game is picked (#138) and
+  after a kick, only between rounds; away players kept while there is room; input,
+  feedback, and restore after a move.
 - `names.test.ts` (D-65): the name reaches the host and its own player only;
   kept across disconnect, leave, and restore; replaced by a new one; removed on
   kick and room end; duplicates allowed.
@@ -244,7 +247,8 @@ The controller shell (`apps/controller/tests`, happy-dom, D-60):
   fields ignored, status cleared on a game change and kept across a rejoin,
   a status right after `welcome` kept (D-63); swap to a custom controller and back on
   `game_changed` (orientation unlocked for a custom pad without one, locked for a pad that names
-  one, D-69); missing custom
+  one, D-69); a second `welcome` shows the new slot and mounts the custom pad
+  again (D-72); missing custom
   controller; kicked screen; room-full notice; `token_in_use` notice that
   does not blame another tab.
 
@@ -275,7 +279,8 @@ The host page (`apps/host/tests`, happy-dom, D-61):
   player names shown as plain text (D-65);
   Remove for a reserved slot of a disconnected player after a
   reload; an unreachable room with a lost session back to the sign-in gate,
-  room kept; Leave room for an unreachable room; join and kick; start with the test screen's `phase` report
+  room kept; Leave room for an unreachable room; join and kick; a double click on
+  Remove kicks one player only (D-72); an old refusal cleared by `room_state`; start with the test screen's `phase` report
   and input shown; denied command notice; end only after confirmation, back to
   the lobby; a room the server no longer knows is dropped; game switch; QR
   path.
@@ -323,7 +328,9 @@ back, checks that both phones swap their pad without a reload, picks fighters,
 moves one, and rejoins during the fight.
 
 Army Rush (D-70): `games/army-rush/tests` covers the random courses (1000 seeds),
-the battle odds, the match, the CPU, the room session, and the crowd layout. The
+the battle odds, the match, the CPU, the room session, and the crowd layout. Another
+end-to-end test switches a room of three to it: refused while all three are
+connected, then P2 and P3 play as P1 and P2 once P1 is gone (#138, D-72). The
 end-to-end test plays a full best of three with two phones and five-second runs,
 and checks that a press moves only that player's army by one lane.
 

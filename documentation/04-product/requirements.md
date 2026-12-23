@@ -1,7 +1,7 @@
 # Product Requirements
 
 Status: Decided
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 Each requirement has a state, checked against the code on `main` (`741cc1c`,
 2026-12-22; #67). Game rules and tuning values are in
@@ -25,7 +25,7 @@ Godot game, offline operation) were replaced at the cutover (D-67).
 | `FR-C01`, `FR-C02`, `FR-C04`, `FR-C06`, `FR-C07` | Implemented (D-60) | — |
 | `FR-C03` Feedback | Partial | Score and round time during play; the phone shows the phase, the spot, the points after parking, and the rank (D-63) |
 | `FR-C05` Mobile browsers | Implemented | Check on real phones not recorded (M-H4-PHONES) |
-| `FR-S01` to `FR-S09` | Implemented (D-56 to D-62) | Changing to a smaller game is refused while a high slot is taken (#138) |
+| `FR-S01` to `FR-S09` | Implemented (D-56 to D-62, D-72) | — |
 | `FR-G01` Map and display | Implemented | Placeholder art until #129 |
 | `FR-G02` Round | Partial | Countdown |
 | `FR-G03` Parking tasks | Partial | One task and four spots instead of five tasks and 24 spots; no auto-skip |
@@ -77,6 +77,7 @@ Folds and Army Rush have no numbered requirements; their rules are in
   WebSocket upgrades to the room's Durable Object.
 - `FR-S02` Slots: assign one of up to `maxPlayers` slots and a color to each
   player token, reject duplicate active tokens, and let the host kick a slot.
+  Between rounds the players fill the slots from 1 without gaps (D-72).
 - `FR-S03` Input validation and routing: verify the sender slot, the values
   against the game's input schema, rate, and sequence; drop invalid or stale
   input; forward valid input to the host. Never trust controller UI.

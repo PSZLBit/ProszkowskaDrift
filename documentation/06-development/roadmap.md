@@ -1,7 +1,7 @@
 # Delivery Roadmap
 
 Status: Decided
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 The project delivered a local MVP first (Go server, Godot game, Android tablets;
 festival date 2026-11-24, confirmed with the organizers on 2026-10-21), then
@@ -49,7 +49,6 @@ Work with an open issue:
 
 - Fix the flaky full-round end-to-end test; the last two Platform runs on `main`
   failed (#143).
-- Let a room change to a two-player game when a high slot is taken (#138).
 - Pads: gamepad layout for Super Bash Folds (#139), forward above reverse in
   Proszkowska Drift (#142).
 - Army Rush: closer-looking battles (#141).

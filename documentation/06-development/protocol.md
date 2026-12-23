@@ -1,10 +1,10 @@
 # Protocol (Version 2)
 
 Status: Implemented
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 Wire contract of the hosted platform (D-52, D-55, D-56, D-57, D-58, D-59, D-60,
-D-61, D-63, D-65, [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
+D-61, D-63, D-65, D-72, [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md)).
 It is implemented in `packages/protocol` (types, parsers, validators) and used by
 `packages/room-core`, `apps/worker`, `packages/sdk`, `apps/host`, and
 `apps/controller`. Protocol version 1 of the retired local system (Go server,
@@ -77,7 +77,7 @@ Every message uses the same envelope, with `v: 2`:
 | Type | Data | Notes |
 |------|------|-------|
 | `resume` | `{hostToken}` | First message on every host socket; also after a reload |
-| `select_game` | `{gameId}` | Only between rounds; controllers receive `game_changed` |
+| `select_game` | `{gameId}` | Only between rounds; controllers receive `game_changed`, or `welcome` when they move to another slot (D-72) |
 | `host_command` | `{command, slot?}` | `start`, `pause`, `resume`, `reset`, `end`, `kick`; `slot` is required for `kick` and ignored otherwise |
 | `phase` | `{phase, timeLeftMs?, roundId}` | Game-reported phase, forwarded to controllers; `ended` is denied; `ready` or `attract` with `roundId` 0 clears the round (D-63) |
 | `to_player` | `{slot, payload}` | Game feedback for one player (task, score, state) |
@@ -113,7 +113,7 @@ In room-to-host `input`, `seq` is the controller's envelope sequence, carried in
 
 | Type | Data |
 |------|------|
-| `welcome` | `{slot, label, color, name?, phase, game: {id, version, controller}}` |
+| `welcome` | `{slot, label, color, name?, phase, game: {id, version, controller}}` — the answer to `join`, and sent again when the player moves to another slot (D-72) |
 | `game_changed` | `{game: {id, version, controller}}` |
 | `phase` | `{phase, timeLeftMs?, roundId}` |
 | `feedback` | `{payload}` (from `to_player` or `broadcast`) |
@@ -260,15 +260,29 @@ Unknown manifest fields are ignored.
   round was reset: the game drops it and reports `ready`.
 - `leave` is a clean leave; the slot stays reserved. Kick frees the slot and
   blocks the kicked token for the rest of the room: a reconnect with it gets
-  `error` `kicked`. A new token can take the freed slot at once. There is no
+  `error` `kicked`. A new token can take a free slot at once. There is no
   cross-room ban list.
 - Host `end`: the host gets the `host_command` echo, controllers get `phase`
   `ended`, and the room ends.
 - `select_game` is accepted in `attract`, `ready`, and `results` only
   (otherwise `host_denied` `invalid_phase`). An unknown game is
-  `host_denied` `not_authorized`. A game with a smaller `maxPlayers` is
-  `host_denied` `invalid_phase` while a slot above it is assigned; the host
-  kicks those players first.
+  `host_denied` `not_authorized`. While more players are connected than the
+  game's `maxPlayers`, it is `host_denied` `invalid_phase`; the host kicks
+  players first.
+- Slots work like a list (D-72). Players keep their order, and a free slot is
+  closed by moving the players behind it up. This happens between rounds only: at
+  once in `attract` and `ready`, and otherwise when the room reaches one of them,
+  when the next round starts, or on `select_game`. During a round and its
+  `results` nobody moves, because the game's cars and scores are per slot.
+- A disconnected player still counts as a place in the list. Only a
+  `select_game` to a game without room for everyone gives up such places, those
+  in the highest slots first; connected players always stay. The token is not
+  blocked: the player can join again when a slot is free.
+- After a move, each moved controller gets a `welcome` with its new slot, label,
+  and color, and the host gets one `room_state`. For `select_game` that `welcome`
+  replaces `game_changed`; for a round start the `room_state` comes before the
+  `host_command` echo. The name, the input sequence, and the rate window move
+  with the player.
 - Room end deletes all stored state.
 
 ## Player Names (D-65)
