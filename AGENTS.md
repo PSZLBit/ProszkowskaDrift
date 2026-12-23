@@ -123,6 +123,10 @@ What works, what is missing, and what is not verified is in
 - D-71: superseded or finished plans may be removed from `documentation/` once
   their valid content is in a current document; ADRs, decision-log rows, and
   sprint reviews always stay.
+- D-72: room slots work like a list: between rounds the players behind a removed
+  one move up (a second `welcome` tells the phone); a smaller game is refused only
+  while more players are connected than it takes, and away players lose their
+  place only when it has no room for them.
 - D-14 is still TBD: the controller input scheme must be chosen by playtesting
   on real phones. Do not hard-code a scheme as final.
 

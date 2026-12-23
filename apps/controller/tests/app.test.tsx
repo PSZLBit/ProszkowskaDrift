@@ -266,6 +266,24 @@ describe('App', () => {
     expect(root.querySelector('[data-control="forward"]')).not.toBeNull();
   });
 
+  it('shows the new slot of a moved player and mounts the custom pad again with it (D-72)', async () => {
+    show('K7M2Q');
+    join();
+    const settle = () =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    server('welcome', { slot: 1, label: 'P1', color: 'red', phase: 'ready', game: CUSTOM_GAME });
+    await settle();
+    expect(root.querySelector('.label')?.textContent).toBe('P1');
+    expect(mounted).toMatchObject({ slot: 1, color: 'red' });
+    const before = unmounts;
+    server('welcome', { slot: 2, label: 'P2', color: 'blue', phase: 'ready', game: CUSTOM_GAME });
+    await settle();
+    expect(unmounts).toBe(before + 1);
+    expect(mounted).toMatchObject({ slot: 2, label: 'P2', color: 'blue' });
+  });
+
   it('holds the phone the way a custom controller asks for (D-69)', () => {
     show('K7M2Q');
     join();

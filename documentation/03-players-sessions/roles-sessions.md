@@ -1,7 +1,7 @@
 # Players, Sessions, and Permissions
 
 Status: Implemented
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 A play session is a hosted room. A gamemaster signs in, creates the room, and
 shows the game on a TV or monitor. Players join with their own phones by QR code
@@ -68,9 +68,12 @@ Controller UI visibility is never used as authorization.
 ## Disconnect and Reconnect
 
 - A phone disconnect stops that player's car immediately. The slot remains
-  reserved for the room.
+  reserved for the room, unless the host changes to a game that has no room for
+  the away player (D-72).
+- When a player is removed, the players behind them move up between rounds, so
+  P2 becomes P1 (D-72). The phone and the screen show the new slot and colour.
 - The phone reconnects automatically with capped backoff, sends its token, and
-  resumes control of the same slot. If the round is still running, control
+  resumes control of its slot. If the round is still running, control
   resumes; if not, the player waits for the next round.
 - If all phones disconnect, the round pauses after a 10 s grace period. The
   gamemaster can resume, reset, or end the room.

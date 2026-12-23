@@ -1,7 +1,7 @@
 # Decision Log
 
 Status: Decided
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 Register of all team decisions. Newest entries on top.
 For larger decisions, create an ADR file in this folder using `_templates/adr.md`
@@ -10,6 +10,7 @@ and link it here. The ADR threshold is defined in
 
 | Date       | ID   | Decision                                                                                                                                  | Status  | Owner |
 | ---------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
+| 2026-12-23 | D-72 | Decided by Brzana and implemented (issue #138, found with TracerDS): the slots of a room work like a list. Changing to a smaller game is refused only while more players are connected than it takes, no longer because of a high slot number. When a player is gone, the players behind them move up in order (P2 becomes P1, P3 becomes P2). Details of the implementation: players move between rounds only, because cars and scores are per slot; a disconnected player keeps the place (D-24) until a smaller game has no room for it, since the room cannot tell a player who quit from a phone that lost its connection; a moved phone gets a second `welcome`, so no message changes and the protocol version stays 2. Amends D-24 and D-56. Rules: [`protocol.md`](../06-development/protocol.md#room-lifecycle). | Decided | Brzana |
 | 2026-12-22 | D-71 | Decided by Brzana (issue #146): a plan or comparison that a later decision superseded, or that was fully carried out, may be removed from the working tree once its valid content is in a current document. Links to it then point to its last version in Git. ADRs, decision-log rows, and sprint reviews are never removed. This amends the rule to keep every superseded file and follows the precedent of D-06. First use: `phaser-migration-plan.md`, `tech-stack-options.md`, and `hosted-platform-plan.md`. | Decided | Brzana |
 | 2026-12-21 | D-70 | Decided by Brzana and implemented (issue #135): the third hosted game is Army Rush (working title) in `games/army-rush`. Two armies run up their own half of the TV, split by a black line, through three lanes of random gates (`+N`, `−N`, `×N`, `÷N`), the same for both players and mirrored, and fight in the middle. A random factor of ±8% per army decides close battles, so there is no draw. A round is the best of three runs; a single player plays the CPU. The pad is a declarative layout with Left and Right, interim under D-14. The screen is drawn with Canvas 2D and code-drawn soldiers: no new dependency and no third-party art. Rules: [`army-rush.md`](../02-game-domain/army-rush.md). | Decided | Brzana |
 | 2026-12-21 | D-69 | Decided by Brzana and implemented, after trying the pad: the Super Bash Folds pad is landscape only, with the joystick on the left and the action buttons on the right; its upright arrangement is removed. For this a custom controller may name an `orientation` in the manifest, with the same shell behavior as a layout (lock where the browser allows, otherwise a hint to turn the phone). The field is optional and additive, so the protocol version does not change. Amends D-68; the scheme stays interim under D-14. | Decided | Brzana |
@@ -101,7 +102,6 @@ undecided. Hardware checks stay pending until they are run on the real devices.
 | Controller input scheme and feedback (D-14) | Unassigned (was TracerDS) | Playtest on real phones with the plan in [`game-design.md`](../02-game-domain/game-design.md#controller-input-scheme-open-d-14) and record the scheme in a new row | None for the decision (#18 was closed without one); pad changes in #139 and #142 |
 | Latency, frame rate, and free-plan quota (D-23, D-50, D-64) | Brzana | #108 was closed on 2026-12-21 as done manually, but no figures are recorded. Write them into the H7 table of [`testing.md`](../06-development/testing.md#hosted-acceptance-checks-h7), or measure again. Workers Paid or WebRTC only with a new row | None (#108 is closed) |
 | Game art for the hosted game (D-34, D-48, D-67) | Brzana | Check the licence, then decide where purchased art is stored and served; placeholders until then | #129 |
-| Changing to a game with fewer players when a high slot is taken | Brzana | Decide whether players move to free lower slots; `protocol.md` specifies the refusal today | #138 |
 | Player names in the Proszkowska Drift scoreboard and results (D-65) | Brzana | Not in the code although #124 is closed: build it or drop it with a new row | None (#124 is closed) |
 | Me page and invitation landing page (D-66) | Brzana | Not in the code although #126 is closed: build them or drop them with a new row | None (#126 is closed) |
 | MVP of Proszkowska Drift: five tasks, 24 spots, auto-skip, finish bonus, countdown, attract mode (D-19, D-26) | Brzana | Decide whether the MVP is still the goal after the pivot to several games | None (#32 is closed) |
@@ -135,11 +135,11 @@ history and have no active artifact.
 | [Decision log](decision-log.md) | D-06 |
 | [Vision and scope](../01-vision-scope/vision-scope.md) | D-26, D-49 |
 | [Game design](../02-game-domain/game-design.md) | D-14 (TBD), D-19, D-38, D-41, D-42, D-63 |
-| [Players, sessions, and permissions](../03-players-sessions/roles-sessions.md) | D-12, D-24, D-25, D-54, D-65 |
+| [Players, sessions, and permissions](../03-players-sessions/roles-sessions.md) | D-12, D-24, D-25, D-54, D-65, D-72 |
 | [Product requirements](../04-product/requirements.md) | D-19, D-26, D-38 |
 | [ADR-0006](adr-0006-hosted-web-platform.md) | D-49, D-50, D-51, D-54, D-66, D-67 |
 | [ADR-0004](adr-0004-host-command-roundid.md) | D-38 |
-| [Protocol](../06-development/protocol.md) | D-52, D-55, D-56, D-57, D-58, D-59, D-60, D-61, D-62, D-65 |
+| [Protocol](../06-development/protocol.md) | D-52, D-55, D-56, D-57, D-58, D-59, D-60, D-61, D-62, D-65, D-72 |
 | [Runtime architecture](../06-development/architecture.md) | D-23, D-24, D-49, D-50, D-56, D-57, D-64 |
 | [Testing strategy](../06-development/testing.md) | D-23, D-24, D-64, D-66 |
 | [Roadmap](../06-development/roadmap.md) | D-26, D-31, D-33, D-49 |

@@ -45,6 +45,7 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
   const [status, setStatus] = useState<HostConnectionStatus>({ kind: 'connecting', attempt: 1, unreachable: false });
   const [notice, setNotice] = useState<string | undefined>(undefined);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const kickPending = useRef(false);
   const [fullscreenActive, setFullscreenActive] = useState(fullscreen.isActive());
   useEffect(() => fullscreen.onChange(() => setFullscreenActive(fullscreen.isActive())), [fullscreen]);
   const [screen, setScreen] = useState<LoadedScreen['kind'] | 'missing' | undefined>(undefined);
@@ -67,14 +68,22 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
           unreachableRef.current();
         }
       }),
-      connection.on('room_state', (state) => dispatch({ type: 'room_state', ...state })),
+      connection.on('room_state', (state) => {
+        kickPending.current = false;
+        setNotice(undefined);
+        dispatch({ type: 'room_state', ...state });
+      }),
       connection.on('player_joined', (player) => dispatch({ type: 'player_joined', ...player })),
       connection.on('player_left', (left) => dispatch({ type: 'player_left', ...left })),
       connection.on('host_command', (echo) => {
+        kickPending.current = false;
         setNotice(undefined);
         dispatch({ type: 'host_command', ...echo });
       }),
-      connection.on('host_denied', (denied) => setNotice(denied.message)),
+      connection.on('host_denied', (denied) => {
+        kickPending.current = false;
+        setNotice(denied.message);
+      }),
     ];
     connection.start();
     return () => {
@@ -128,6 +137,15 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
   const can = availableCommands(room?.phase ?? 'ended');
   const command = (name: Parameters<HostConnection['command']>[0], slot?: number) => {
     connection.command(name, slot);
+  };
+  /**
+   * The next player moves into the slot of a removed one (D-72), so a double
+   * click, or a second click before the room answered, would remove them too.
+   */
+  const kick = (slot: number, clicks: number) => {
+    if (clicks <= 1 && !kickPending.current) {
+      kickPending.current = connection.command('kick', slot);
+    }
   };
   // The end of a room stays in the lobby layout: the page leaves the room right after.
   const lobby = !room || room.phase === 'attract' || room.phase === 'ready' || room.phase === 'ended';
@@ -245,7 +263,7 @@ export function RoomView({ stored, games, origin, createConnection, createTestSc
                     class="btn btn-text seat-remove"
                     aria-label={slot.name ? `Remove ${slot.label} (${slot.name})` : `Remove ${slot.label}`}
                     disabled={!online}
-                    onClick={() => command('kick', slot.slot)}
+                    onClick={(event) => kick(slot.slot, event.detail)}
                   >
                     Remove
                   </button>

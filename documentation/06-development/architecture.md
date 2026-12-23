@@ -1,7 +1,7 @@
 # Runtime Architecture
 
 Status: Implemented
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 This document describes the implemented hosted platform. Decisions are recorded
 in D-49 to D-66 and [ADR-0006](../05-architecture-decisions/adr-0006-hosted-web-platform.md).
@@ -96,7 +96,7 @@ is its own lazy chunk, so a phone or host page loads only the selected game.
    chunk.
 4. The host starts, pauses, resumes, resets, or ends the round. A game change
    between rounds sends `game_changed`, and the shell swaps the pad without a
-   page reload.
+   page reload. A player who moves to another slot gets a new `welcome` (D-72).
 5. The Worker finds the object by the room code. Sockets use the Hibernation API:
    the role, slot, and token hash of a connection are stored with the socket, and
    room state is in Durable Object storage, because hibernation clears memory.

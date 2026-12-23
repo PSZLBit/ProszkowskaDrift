@@ -76,7 +76,7 @@ describe('host connection', () => {
     room.disconnected('h2', T0);
     room.hostConnected('h3', T0);
     expect(sentTo(room.hostMessage('h3', { type: 'resume', hostToken: HOST_HASH }, T0), 'h3')).toMatchObject([
-      { type: 'room_state', slots: [{ slot: 1, connected: false, reserved: false }, {}, {}, {}] },
+      { type: 'room_state', slots: [{ slot: 1, connected: true, reserved: true }, { slot: 2, connected: false, reserved: false }, {}, {}] },
     ]);
   });
 });
@@ -194,14 +194,16 @@ describe('select_game', () => {
     ]);
   });
 
-  it('is denied while a slot above the new maxPlayers is assigned, until it is kicked', () => {
+  it('is denied while more players are connected than the new game takes, until one is kicked', () => {
     const room = newRoom();
     join(room, 'a', 'token-a');
     join(room, 'b', 'token-b');
     join(room, 'c', 'token-c');
+    const before = room.snapshot();
     expect(sentTo(room.hostMessage(HOST, { type: 'select_game', gameId: 'custom-game' }, T0), HOST)).toMatchObject([
       { type: 'host_denied', command: 'select_game', code: 'invalid_phase' },
     ]);
+    expect(room.snapshot()).toEqual(before);
     room.hostMessage(HOST, { type: 'host_command', command: 'kick', slot: 3 }, T0);
     expect(sentTo(room.hostMessage(HOST, { type: 'select_game', gameId: 'custom-game' }, T0), HOST)).toMatchObject([
       { type: 'room_state', gameId: 'custom-game' },

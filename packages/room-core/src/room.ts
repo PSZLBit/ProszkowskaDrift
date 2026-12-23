@@ -366,6 +366,7 @@ export class Room {
         this.toHost(effects, { type: 'host_command', command, slot: slot.slot });
         this.updatePresence(now);
         this.updateAllDisconnected(now);
+        this.closeGapsInLobby(effects);
         return;
       }
       case 'start':
@@ -377,6 +378,8 @@ export class Room {
           this.deny(effects, command, 'invalid_phase', `Cannot start from ${phase}.`);
           return;
         }
+        // Before the echo: the game reads its players when the round starts.
+        this.closeGaps(effects);
         this.state.phase = 'playing';
         this.state.roundId += 1;
         this.state.lastRoundAt = now;
@@ -412,6 +415,7 @@ export class Room {
     }
     this.updateAllDisconnected(now);
     this.toHost(effects, { type: 'host_command', command });
+    this.closeGapsInLobby(effects);
   }
 
   /** Port of `Session.SetPhase`: the host (the game) reports its phase. */
@@ -434,6 +438,7 @@ export class Room {
       ...(timeLeftMs === undefined ? {} : { timeLeftMs }),
       roundId: this.state.roundId,
     });
+    this.closeGapsInLobby(effects);
   }
 
   private selectGame(gameId: string, effects: Effect[]): void {
@@ -447,18 +452,88 @@ export class Room {
       this.deny(effects, 'select_game', 'not_authorized', `Unknown game ${gameId}.`);
       return;
     }
-    if (this.state.slots.some((slot) => slot.slot > game.maxPlayers && slot.tokenHash !== undefined)) {
-      this.deny(effects, 'select_game', 'invalid_phase', `Kick players above slot ${game.maxPlayers} first.`);
+    const connected = this.connectedCount();
+    if (connected > game.maxPlayers) {
+      this.deny(
+        effects,
+        'select_game',
+        'invalid_phase',
+        `${connected} players are connected, but this game takes at most ${game.maxPlayers}. Remove players first.`,
+      );
       return;
     }
+    // Connected players always stay; away players, in slot order, while there is room.
+    let awayPlaces = game.maxPlayers - connected;
+    const staying = this.players().filter((player) => player.connId !== undefined || awayPlaces-- > 0);
     this.state.game = game;
     this.schema = inputSchemaFor(game.controller);
-    this.state.slots = Array.from(
-      { length: game.maxPlayers },
-      (_, i) => this.state.slots[i] ?? makeSlot(i + 1),
-    );
-    this.toControllers(effects, { type: 'game_changed', game: this.gameRef() });
+    const moved = this.seat(staying);
+    for (const slot of this.state.slots) {
+      if (slot.connId !== undefined) {
+        const message: RoomToController = moved.has(slot) ? this.welcome(slot) : { type: 'game_changed', game: this.gameRef() };
+        effects.push({ kind: 'send', conn: slot.connId, message });
+      }
+    }
     this.toHost(effects, this.roomState());
+  }
+
+  // ---- Slot list (D-72) --------------------------------------------------
+
+  /** The players in slot order, connected or away. */
+  private players(): SlotRecord[] {
+    return this.state.slots.filter((slot) => slot.tokenHash !== undefined);
+  }
+
+  /** Gives the players slots 1, 2, ... in this order; returns the slots whose player had another one. */
+  private seat(players: readonly SlotRecord[]): Set<SlotRecord> {
+    const runtime = new Map(this.runtime);
+    this.runtime.clear();
+    const moved = new Set<SlotRecord>();
+    this.state.slots = Array.from({ length: this.state.game.maxPlayers }, (_, i) => {
+      const slot = makeSlot(i + 1);
+      const player = players[i];
+      if (!player) {
+        return slot;
+      }
+      slot.name = player.name;
+      slot.tokenHash = player.tokenHash;
+      slot.connId = player.connId;
+      // The input sequence and the rate window belong to the player, not to the slot.
+      const limits = runtime.get(player.slot);
+      if (limits) {
+        this.runtime.set(slot.slot, limits);
+      }
+      const connection = slot.connId === undefined ? undefined : this.connections.get(slot.connId);
+      if (connection) {
+        connection.slot = slot.slot;
+      }
+      if (player.slot !== slot.slot) {
+        moved.add(slot);
+      }
+      return slot;
+    });
+    return moved;
+  }
+
+  /** Moves the players behind a free slot up; a moved phone learns its new slot from a `welcome`. */
+  private closeGaps(effects: Effect[]): void {
+    const players = this.players();
+    if (players.every((player, i) => player.slot === i + 1)) {
+      return;
+    }
+    for (const slot of this.seat(players)) {
+      if (slot.connId !== undefined) {
+        effects.push({ kind: 'send', conn: slot.connId, message: this.welcome(slot) });
+      }
+    }
+    this.toHost(effects, this.roomState());
+  }
+
+  /** During a round and its results every player keeps the slot: the game's cars and scores are per slot. */
+  private closeGapsInLobby(effects: Effect[]): void {
+    if (this.state.phase === 'attract' || this.state.phase === 'ready') {
+      this.closeGaps(effects);
+    }
   }
 
   // ---- Controllers -------------------------------------------------------
@@ -544,16 +619,7 @@ export class Room {
     this.slotRuntime(slot.slot).sequence.reset();
     this.updateAllDisconnected(now);
 
-    effects.push({
-      kind: 'send',
-      conn,
-      message: {
-        type: 'welcome',
-        ...playerInfo(slot),
-        phase: this.state.phase,
-        game: this.gameRef(),
-      },
-    });
+    effects.push({ kind: 'send', conn, message: this.welcome(slot) });
     this.toHost(effects, { type: 'player_joined', ...playerInfo(slot) });
   }
 
@@ -817,6 +883,10 @@ export class Room {
   private gameRef(): GameRef {
     const { id, version, controller } = this.state.game;
     return { id, version, controller };
+  }
+
+  private welcome(slot: SlotRecord): RoomToController {
+    return { type: 'welcome', ...playerInfo(slot), phase: this.state.phase, game: this.gameRef() };
   }
 
   private roomState(): RoomToHost {
