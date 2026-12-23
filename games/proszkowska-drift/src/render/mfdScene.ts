@@ -272,6 +272,8 @@ export class MfdScene extends Phaser.Scene {
   private drawGround(): void {
     const ground = this.add.renderTexture(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT).setOrigin(0, 0);
     const variants = ART_FRAMES.asphalt;
+    // One batch: a drawFrame call per cell copies the whole texture each time, which blocks a slow GPU for seconds (#143).
+    ground.beginDraw();
     for (let row = -1; row <= MAP_ROWS; row++) {
       for (let column = 0; column < MAP_COLS; column++) {
         const hash = Math.abs((column * 73856093) ^ (row * 19349663)) % variants.length;
@@ -279,9 +281,10 @@ export class MfdScene extends Phaser.Scene {
         const edge = Math.min(column, MAP_COLS - 1 - column, row, MAP_ROWS - 1 - row);
         // The ring road and the kerb cells are a shade darker than the parking area.
         const tint = edge <= 2 ? 0xc4c4ca : 0xffffff;
-        ground.drawFrame(frame.sheet, this.frame(frame), column * TILE, row * TILE + MAP_OFFSET_Y, 1, tint);
+        ground.batchDrawFrame(frame.sheet, this.frame(frame), column * TILE, row * TILE + MAP_OFFSET_Y, 1, tint);
       }
     }
+    ground.endDraw();
   }
 
   /** Lane edges of the ring road and a dashed centre line that stops at the bumps. */
