@@ -3,6 +3,9 @@ import { STORAGE_STATE } from './global-setup.ts';
 
 const PHONE = devices['Pixel 7 landscape'];
 
+/** Upper bound for a game to start; each test's own timeout has room for it. */
+const GAME_READY_MS = 60_000;
+
 async function phone(browser: Browser, code: string, name?: string): Promise<Page> {
   const context = await browser.newContext({ ...PHONE });
   const page = await context.newPage();
@@ -34,6 +37,14 @@ declare global {
     __pdRush?: { stage(): string; lane(slot: number): number | null };
     __pdDrift?: { phase(): string; carCount(): number; carPosition(slot: number): { x: number; y: number } | null };
   }
+}
+
+/**
+ * Waits until the game's screen reports that it is ready. Software WebGL can
+ * block the host page while a game starts, so the limit is generous (#143).
+ */
+async function gameReady<T>(host: Page, probe: () => T, ready: T): Promise<void> {
+  await expect.poll(() => host.evaluate(probe), { timeout: GAME_READY_MS }).toEqual(ready);
 }
 
 test('a signed-out visit to the host page shows only sign-in', async ({ page }) => {
@@ -114,7 +125,7 @@ test('host controls look different when hovered and when pressed', async ({ brow
 
 test('a signed-in host plays a full round of Proszkowska Drift with two phones', async ({ browser }) => {
   // Phaser renders in software WebGL on CI; a full round plus a reload needs more than the default.
-  test.setTimeout(90_000);
+  test.setTimeout(130_000);
   const hostContext = await browser.newContext({ storageState: STORAGE_STATE });
   const host = await hostContext.newPage();
   // A five-second round (D-63), so the round ends on its own during the test.
@@ -130,8 +141,7 @@ test('a signed-in host plays a full round of Proszkowska Drift with two phones',
   await expect(host.locator('.player')).toHaveCount(4);
   await expect(host.locator('.screen canvas')).toHaveCount(1);
   await expect(host.locator('.test-screen')).toHaveCount(0);
-  // The Phaser chunk loads on first use, which can take a while on a cold dev server.
-  await expect.poll(() => host.evaluate(() => window.__pdDrift?.carCount()), { timeout: 20_000 }).toBe(4);
+  await gameReady(host, () => window.__pdDrift?.carCount(), 4);
 
   // Two phones join, the first with a name (D-65).
   const first = await phone(browser, code, 'Ana');
@@ -212,7 +222,7 @@ async function holdStick(page: Page, dx: number, check: () => Promise<void>): Pr
 
 test('switching the game between rounds swaps the pad, and two phones fight in Super Bash Folds', async ({ browser }) => {
   // Loads two games and a pair of fighters, drawn in software on CI.
-  test.setTimeout(120_000);
+  test.setTimeout(160_000);
   const hostContext = await browser.newContext({ storageState: STORAGE_STATE });
   const host = await hostContext.newPage();
   await host.goto('/');
@@ -244,7 +254,7 @@ test('switching the game between rounds swaps the pad, and two phones fight in S
   await first.setViewportSize({ width, height });
   await expect(first.getByText('Turn your phone to landscape')).toBeHidden();
   await expect(host.locator('.player')).toHaveCount(2);
-  await expect.poll(() => host.evaluate(() => window.__pdBash?.stage()), { timeout: 20_000 }).toBe('idle');
+  await gameReady(host, () => window.__pdBash?.stage(), 'idle');
 
   // The round opens with the fighter select: P1 moves one to the right, onto P2's fighter.
   await host.getByRole('button', { name: 'Start round' }).click();
@@ -282,14 +292,13 @@ test('switching the game between rounds swaps the pad, and two phones fight in S
 });
 
 test('players move up when P1 is gone, so a two-player game can start (#138)', async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(130_000);
   const hostContext = await browser.newContext({ storageState: STORAGE_STATE });
   const host = await hostContext.newPage();
   await host.goto('/');
   await createRoomButton(host).click();
   const code = (await host.getByLabel('Room code').textContent())!.trim();
-  // Phaser blocks the host page while it starts in software WebGL.
-  await expect.poll(() => host.evaluate(() => window.__pdDrift?.carCount()), { timeout: 20_000 }).toBe(4);
+  await gameReady(host, () => window.__pdDrift?.carCount(), 4);
   const ana = await phone(browser, code, 'Ana');
   await expect(player(host, 1).locator('.player-name')).toHaveText('Ana');
   const bea = await phone(browser, code, 'Bea');
@@ -312,7 +321,7 @@ test('players move up when P1 is gone, so a two-player game can start (#138)', a
   await expect(player(host, 2).locator('.player-name')).toHaveText('Cyd');
   await expect(bea.locator('.label')).toHaveText('P1');
   await expect(cyd.locator('.label')).toHaveText('P2');
-  await expect.poll(() => host.evaluate(() => window.__pdRush?.stage()), { timeout: 20_000 }).toBe('idle');
+  await gameReady(host, () => window.__pdRush?.stage(), 'idle');
 
   // Both really play: each phone moves its own army.
   await host.getByRole('button', { name: 'Start round' }).click();
@@ -340,7 +349,7 @@ test('players move up when P1 is gone, so a two-player game can start (#138)', a
 
 test('two phones play Army Rush to a winner', async ({ browser }) => {
   // Up to three runs of 15 seconds each, drawn in software on CI.
-  test.setTimeout(120_000);
+  test.setTimeout(160_000);
   const hostContext = await browser.newContext({ storageState: STORAGE_STATE });
   const host = await hostContext.newPage();
   await host.goto('/?roundSeconds=5');
@@ -350,7 +359,7 @@ test('two phones play Army Rush to a winner', async ({ browser }) => {
   const first = await phone(browser, code, 'Ana');
   const second = await phone(browser, code);
   await expect(player(host, 2).locator('.player-status')).toHaveText('Connected');
-  await expect.poll(() => host.evaluate(() => window.__pdRush?.stage()), { timeout: 20_000 }).toBe('idle');
+  await gameReady(host, () => window.__pdRush?.stage(), 'idle');
 
   await host.getByRole('button', { name: 'Start round' }).click();
   await expect(first.locator('.status')).toHaveText('Run 1: get ready');

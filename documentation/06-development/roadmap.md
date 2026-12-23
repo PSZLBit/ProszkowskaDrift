@@ -47,8 +47,8 @@ phase was its own issue and pull request.
 
 Work with an open issue:
 
-- Fix the flaky full-round end-to-end test; the last two Platform runs on `main`
-  failed (#143).
+- Confirm on CI that the full-round end-to-end test is stable after its fix
+  (#143), then make the Platform job required.
 - Pads: gamepad layout for Super Bash Folds (#139), forward above reverse in
   Proszkowska Drift (#142).
 - Army Rush: closer-looking battles (#141).
@@ -111,7 +111,7 @@ Post-MVP game features stay out of scope: racing, drift, extra task types (D-26)
 | Scope creep (racing, drift, extra quests) | High | High | Scope tiers; Post-MVP list; PM gate | PM |
 | Personal data leaks into scores/logs | Low | High | No player names in logs or D1; random tokens; truncate logs; clear between groups | PM/Backend |
 | iOS Safari lacks wake lock, vibration, or orientation lock for some versions | Medium | Medium | The controller works without them; check on real phones | Controller |
-| A merge with red CI goes live, because Workers Builds does not wait for it | Medium | High | Check CI before merging; fix #143, then make the Platform job required | Backend |
+| A merge with red CI goes live, because Workers Builds does not wait for it | Medium | High | Check CI before merging; make the Platform job required once the #143 fix has proved stable on CI | Backend |
 | AI-generated code quality | Medium | Medium | Review, tests, reproduce, no blind merges | Team |
 
 ## Dependencies and Gates

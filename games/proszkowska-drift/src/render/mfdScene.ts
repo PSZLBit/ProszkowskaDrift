@@ -13,6 +13,7 @@
 import Phaser from 'phaser';
 import { Car } from '../sim/car';
 import type { CarInput } from '../sim/car';
+import { frameSteps } from '../sim/frameSteps';
 import { rectHasPoint, type Rect } from '../geometry/geometry';
 import {
   BOUNDARY_WALL_RECTS,
@@ -150,12 +151,8 @@ export class MfdScene extends Phaser.Scene {
   }
 
   override update(_time: number, deltaMs: number): void {
-    const dt = Math.min(deltaMs, 100) / 1000;
     const controller = this.options.controller;
     this.respawnOnRoundChange();
-
-    const drivable = controller.drivable();
-    const samples = new Map<number, CarSample>();
     for (const [slot, entry] of this.cars) {
       const presence = controller.carPresence(slot);
       if (presence !== entry.presence) {
@@ -165,14 +162,25 @@ export class MfdScene extends Phaser.Scene {
         entry.badge.setAlpha(PRESENCE_ALPHA[presence]);
         entry.presence = presence;
       }
-      if (drivable && presence === 'driving') {
+    }
+    for (const dt of frameSteps(deltaMs)) this.simulate(dt);
+    for (const entry of this.cars.values()) this.placeCar(entry);
+    this.renderHud();
+  }
+
+  /** Advances the cars and the round by one step. The round can end in any step of a frame. */
+  private simulate(dt: number): void {
+    const controller = this.options.controller;
+    const drivable = controller.drivable();
+    const samples = new Map<number, CarSample>();
+    for (const [slot, entry] of this.cars) {
+      if (drivable && entry.presence === 'driving') {
         const result = entry.car.step(dt, this.inputFor(slot), ENVIRONMENT_RECTS);
         controller.handleCarStep(slot, result);
       } else {
         // Paused, results, lobby, or a disconnected slot (D-24): the car holds still.
         entry.car.stop();
       }
-      this.placeCar(entry);
       samples.set(slot, {
         position: entry.car.position,
         rotation: entry.car.rotation,
@@ -180,7 +188,6 @@ export class MfdScene extends Phaser.Scene {
       });
     }
     controller.update(dt, samples);
-    this.renderHud();
   }
 
   /**
@@ -272,6 +279,8 @@ export class MfdScene extends Phaser.Scene {
   private drawGround(): void {
     const ground = this.add.renderTexture(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT).setOrigin(0, 0);
     const variants = ART_FRAMES.asphalt;
+    // One batch: a drawFrame call per cell copies the whole texture each time, which blocks a slow GPU for seconds (#143).
+    ground.beginDraw();
     for (let row = -1; row <= MAP_ROWS; row++) {
       for (let column = 0; column < MAP_COLS; column++) {
         const hash = Math.abs((column * 73856093) ^ (row * 19349663)) % variants.length;
@@ -279,9 +288,10 @@ export class MfdScene extends Phaser.Scene {
         const edge = Math.min(column, MAP_COLS - 1 - column, row, MAP_ROWS - 1 - row);
         // The ring road and the kerb cells are a shade darker than the parking area.
         const tint = edge <= 2 ? 0xc4c4ca : 0xffffff;
-        ground.drawFrame(frame.sheet, this.frame(frame), column * TILE, row * TILE + MAP_OFFSET_Y, 1, tint);
+        ground.batchDrawFrame(frame.sheet, this.frame(frame), column * TILE, row * TILE + MAP_OFFSET_Y, 1, tint);
       }
     }
+    ground.endDraw();
   }
 
   /** Lane edges of the ring road and a dashed centre line that stops at the bumps. */
@@ -612,6 +622,8 @@ export function gameConfig(scene: MfdScene, parent: HTMLElement): Phaser.Types.C
     width: SCREEN_WIDTH,
     height: SCREEN_HEIGHT,
     backgroundColor: '#2b2d31',
+    // Real frame times: Phaser's smoothing shortens slow frames and frames of an unfocused window, which slows the round down (#143).
+    fps: { smoothStep: false },
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,

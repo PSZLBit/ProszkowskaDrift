@@ -1,7 +1,7 @@
 # Tooling and Quality Gate Plan
 
 Status: Implemented
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 Developer tooling for the project. A tool enters the repository only with a
 **trigger**, an **owner**, and — if it changes the stack or the merge gate — a
@@ -118,8 +118,8 @@ before the tests, and Cloudflare Workers Builds uses it as its build command
 The Platform and Docs jobs should be green before a merge, but the ruleset on
 `main` does not require them (checked 2026-12-22). Workers Builds deploys `main`
 without waiting for GitHub Actions, so a merge with a red Platform job reaches the
-live site. Making the job required is an open repository setting; the flaky
-end-to-end test (#143) has to be fixed first.
+live site. Making the job required is an open repository setting; the fix of the
+flaky end-to-end test (#143) has to prove stable on CI first.
 
 No containers, cloud runners, or paid services. If a check cannot run, the PR
 must say so (Definition of Done in `workflow.md`).

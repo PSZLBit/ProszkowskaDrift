@@ -1,7 +1,7 @@
 # Game Design — Proszkowska Drift MVP
 
 Status: Draft
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 This document defines the first playable game. Core rules are agreed in D-19;
 numeric values are initial tuning targets and should be changed only after a
@@ -264,6 +264,10 @@ Attract or Ready
   room remains the phase authority.
 - The MFD has no countdown phase. The round starts on the first `playing` frame;
   the game assigns tasks and starts the 180 s timer.
+- The timer and the cars follow real time at any frame rate: a slow frame is
+  simulated in several steps of at most 100 ms (`src/sim/frameSteps.ts`). Only a
+  stall of more than one second in one frame, or a hidden page, holds the round up
+  (#143).
 - `Playing`: validated input is applied, detection runs, and the timer counts
   down.
 - The round ends when the timer reaches 0, or when at least one player is
